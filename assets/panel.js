@@ -688,6 +688,11 @@
         if (c.documento_id) {
           await TW.sb.from("accesos_documentos").insert({ sitio_id: sitio.id, alumno_id: c.alumno_id, documento_id: c.documento_id, estado: "activa" });
         }
+        if (c.producto_id) {
+          var rp2 = await TW.sb.from("accesos_productos").select("id").eq("alumno_id", c.alumno_id).eq("producto_id", c.producto_id).maybeSingle();
+          if (rp2.data) await TW.sb.from("accesos_productos").update({ estado: "activa" }).eq("id", rp2.data.id);
+          else await TW.sb.from("accesos_productos").insert({ sitio_id: sitio.id, alumno_id: c.alumno_id, producto_id: c.producto_id, estado: "activa" });
+        }
         await TW.sb.from("comprobantes").update({ estado: "aprobado" }).eq("id", c.id);
         vistaComprobantes(cont); refrescarBadgePagos();
       });
@@ -872,7 +877,8 @@
   var CFG = {
     productos: {
       titulo: "Productos y servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
-      bajada: "Físicos, digitales o servicios. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
+      bajada: "Físicos, digitales o servicios. Si el producto es digital, cargá su entrega con el botón «Subir archivo» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
+      archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true },
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"], ["servicio", "Servicio"]] },
@@ -887,6 +893,8 @@
         { k: "variantes", et: "Talles y stock por talle", tipo: "talles2" },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio." },
         { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", desc: "Solo para físicos y servicios: si tu sitio los vende solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "entrega_url", et: "Entrega digital — URL pública (solo digitales gratis)", tipo: "text", desc: "El link que descarga el cliente de un digital gratuito. Con «Subir archivo» se completa solo." },
+        { k: "entrega_cloudinary_id", et: "Entrega digital — ID de Cloudinary (solo digitales pagos)", tipo: "text", desc: "El archivo privado que se entrega con enlace temporal cuando se aprueba el pago. Con «Subir archivo» se completa solo." },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "galeria", et: "Más imágenes (galería de la pantalla de detalle)", tipo: "galeria", max: 2, ayuda: "La imagen principal + hasta 2 más: máximo 3 imágenes por producto. En los servicios se muestra solo la imagen principal." },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
@@ -1839,7 +1847,8 @@
       "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
       "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label>" +
       "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +
-      "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p></div>" +
+      "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +
+      "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
@@ -2208,6 +2217,7 @@
           pago_anticipado_fisicos: !!f.get("pago_anticipado_fisicos"),
           pago_anticipado_servicios: !!f.get("pago_anticipado_servicios"),
           texto_boton_digital: (f.get("texto_boton_digital") || "").trim() || null,
+          gestion_whatsapp: !!f.get("gestion_whatsapp"),
           pais: f.get("pais") || "AR",
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
           pago_mp: null,

@@ -585,3 +585,30 @@ create table if not exists public.mensajes (
 -- Contacto activo en el sitio); lectura/gestion solo del dueno o admin.
 -- Limite anti-spam por trigger: 3 por hora y email, 30 por hora y sitio
 -- (funcion public.limitar_mensajes).
+
+-- 2026-11-29: entrega de productos digitales. El producto digital guarda
+-- su entrega (URL publica si es gratis, ID de Cloudinary privado si es
+-- pago, con el mismo mecanismo de «archivo» de los documentos) y el
+-- acceso del comprador vive en accesos_productos: se crea al aprobar el
+-- comprobante y api/firmar.js lo exige para firmar la descarga.
+alter table public.productos add column if not exists entrega_url text;
+alter table public.productos add column if not exists entrega_cloudinary_id text;
+create table if not exists public.accesos_productos (
+  id uuid primary key default gen_random_uuid(),
+  alumno_id uuid not null references public.perfiles (id) on delete cascade,
+  producto_id uuid not null references public.productos (id) on delete cascade,
+  sitio_id uuid not null references public.sitios (id) on delete cascade,
+  estado text not null default 'activa' check (estado in ('activa', 'cancelada')),
+  creada timestamptz not null default now(),
+  unique (alumno_id, producto_id)
+);
+alter table public.accesos_productos enable row level security;
+create policy accesos_productos_lectura on public.accesos_productos for select
+  using (alumno_id = auth.uid() or public.es_dueno(sitio_id));
+create policy accesos_productos_gestion on public.accesos_productos for all
+  using (public.es_dueno(sitio_id)) with check (public.es_dueno(sitio_id));
+create policy admin_total on public.accesos_productos for all to authenticated
+  using (public.es_admin_actual()) with check (public.es_admin_actual());
+drop trigger if exists al_comprar_producto on public.accesos_productos;
+create trigger al_comprar_producto after insert on public.accesos_productos
+  for each row execute function public.registrar_miembro();

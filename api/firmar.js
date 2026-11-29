@@ -26,12 +26,15 @@ module.exports = async function (req, res) {
 
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const esLeccion = !!cuerpo.leccion_id;
-  const id = cuerpo.leccion_id || cuerpo.documento_id;
+  const esProducto = !!cuerpo.producto_id;
+  const id = cuerpo.leccion_id || cuerpo.documento_id || cuerpo.producto_id;
   if (!id) return res.status(400).json({ error: "Falta el contenido" });
-  const tabla = esLeccion ? "lecciones" : "documentos";
+  const tabla = esLeccion ? "lecciones" : (esProducto ? "productos" : "documentos");
 
   const { data: item } = await admin.from(tabla).select("*").eq("id", id).maybeSingle();
-  if (!item || !item.cloudinary_id) return res.status(404).json({ error: "Contenido no encontrado" });
+  if (!item) return res.status(404).json({ error: "Contenido no encontrado" });
+  const cloudId = esProducto ? item.entrega_cloudinary_id : item.cloudinary_id;
+  if (!cloudId) return res.status(404).json({ error: "Contenido no encontrado" });
 
   const { data: sitio } = await admin.from("sitios").select("dueno_id, plan").eq("id", item.sitio_id).maybeSingle();
   if (!sitio) return res.status(404).json({ error: "Sitio no encontrado" });
@@ -48,13 +51,22 @@ module.exports = async function (req, res) {
       acceso = !!su;
     }
   }
-  if (!acceso && !esLeccion) {
+  if (!acceso && !esLeccion && !esProducto) {
     esPago = Number(item.precio) > 0;
     if (!esPago) acceso = true;
     else {
       const { data: ac } = await admin.from("accesos_documentos").select("id")
         .eq("alumno_id", uid).eq("documento_id", item.id).eq("estado", "activa").maybeSingle();
       acceso = !!ac;
+    }
+  }
+  if (!acceso && esProducto) {
+    esPago = Number(item.precio) > 0;
+    if (!esPago) acceso = true;
+    else {
+      const { data: ap } = await admin.from("accesos_productos").select("id")
+        .eq("alumno_id", uid).eq("producto_id", item.id).eq("estado", "activa").maybeSingle();
+      acceso = !!ap;
     }
   }
   if (!acceso) return res.status(403).json({ error: "Sin acceso a este contenido" });
@@ -71,12 +83,12 @@ module.exports = async function (req, res) {
   // En video/imagen el id va sin extension y el formato va separado.
   let publicId, formato;
   if (resourceType === "raw") {
-    publicId = item.cloudinary_id;
+    publicId = cloudId;
     formato = "";
   } else {
-    const punto = item.cloudinary_id.lastIndexOf(".");
-    publicId = punto > 0 ? item.cloudinary_id.slice(0, punto) : item.cloudinary_id;
-    formato = punto > 0 ? item.cloudinary_id.slice(punto + 1) : "";
+    const punto = cloudId.lastIndexOf(".");
+    publicId = punto > 0 ? cloudId.slice(0, punto) : cloudId;
+    formato = punto > 0 ? cloudId.slice(punto + 1) : "";
   }
 
   cloudinary.config({

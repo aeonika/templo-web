@@ -98,6 +98,15 @@
   var cobrable = TW.cobrable ? TW.cobrable(p, sitio.config) : true;
   var linkPago = cobrable ? p.link_pago : null;
   var metodos = TW.metodosEfectivos(p, sitio.config);
+  var esDigitalPago = p.tipo === "digital" && Number(p.precio) > 0;
+  var accesoCompra = false;
+  if (usuario && esDigitalPago) {
+    if (usuario.id === sitio.dueno_id) accesoCompra = true;
+    else {
+      var raccP = await TW.sb.from("accesos_productos").select("id").eq("alumno_id", usuario.id).eq("producto_id", p.id).eq("estado", "activa").maybeSingle();
+      accesoCompra = !!(raccP && raccP.data);
+    }
+  }
   var pagosHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago);
@@ -109,12 +118,12 @@
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
+        (esDigitalPago ? '<p class="s-pagos-nota">La aprobación puede tardar: el vendedor verifica cada comprobante a mano. Cuando se apruebe, tu descarga se habilita en esta misma página.</p>' : "") +
         '<p class="s-comp-estado" id="comp-estado"></p></div>';
     } else {
       comprobanteHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     }
   }
-  var esDigitalPago = p.tipo === "digital" && Number(p.precio) > 0;
   var accionHtml = agotado
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
     : (linkPago
@@ -125,9 +134,22 @@
     ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +
       '<button type="button" class="btn' + (linkPago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
     : "";
-  var bloqueCompra = esDigitalPago
-    ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "") + comprobanteHtml
-    : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml + comprobanteHtml;
+  var descargaHtml = "";
+  if (p.tipo === "digital" && (Number(p.precio) === 0 ? !!p.entrega_url : accesoCompra)) {
+    descargaHtml = (Number(p.precio) > 0 ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
+      '<div class="s-detalle-acciones"><button class="btn btn-acento" id="prod-descargar" type="button">Descargar</button></div>';
+  }
+  var gestionWa = esDigitalPago && !accesoCompra && !!(sitio.config && sitio.config.gestion_whatsapp) && !!sitio.whatsapp;
+  var comprobanteFinal = gestionWa
+    ? '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste?</p>' +
+      '<a class="btn btn-acento" href="https://wa.me/' + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, pagué el producto digital «" + p.nombre + "». Te envío el comprobante.") + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>' +
+      '<p class="s-pagos-nota">El vendedor verifica tu pago y te entrega el producto por WhatsApp.</p></div>'
+    : comprobanteHtml;
+  var bloqueCompra = descargaHtml
+    ? descargaHtml
+    : esDigitalPago
+      ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "") + comprobanteFinal
+      : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml + comprobanteHtml;
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/sitio/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
@@ -138,6 +160,16 @@
     bloqueCompra +
     "</div></div></div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  var btnDesc = document.getElementById("prod-descargar");
+  if (btnDesc) {
+    btnDesc.addEventListener("click", async function () {
+      btnDesc.textContent = "Abriendo…";
+      if (p.entrega_url) { window.open(p.entrega_url, "_blank"); btnDesc.textContent = "Descargar"; return; }
+      var urlD = await TW.urlFirmada({ producto_id: p.id });
+      if (urlD) { window.open(urlD, "_blank"); btnDesc.textContent = "Descargar"; }
+      else btnDesc.textContent = "Sin acceso";
+    });
+  }
 
   // ---------- carrito: cantidad, talle y agregar
   if (wa && !agotado && p.tipo !== "digital" && TW.iniciarCarrito) {
@@ -195,7 +227,7 @@
           nota: document.getElementById("comp-nota").value.trim()
         });
         if (r.error) throw new Error(r.error.message);
-        est.textContent = "Comprobante enviado. El vendedor lo revisa y te contacta.";
+        est.textContent = "Comprobante enviado. La verificación puede tardar porque es manual: cuando se apruebe, tu compra se habilita en esta página.";
         btnComp.textContent = "Enviado";
       } catch (e) {
         est.textContent = "No se pudo enviar: " + e.message;
