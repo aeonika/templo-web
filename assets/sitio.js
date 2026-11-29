@@ -37,7 +37,7 @@
   var esBoutique = sitio.maqueta === "boutique";
   var esEditorial = sitio.maqueta === "editorial";
   document.documentElement.dataset.maqueta = esPremium ? "premium" : esAurora ? "aurora" : esCorporativa ? "corporativa" : esUrbana ? "urbana" : esAbismo ? "abismo" : esBoutique ? "boutique" : esEditorial ? "editorial" : (sitio.tema || "crepusculo");
-  try { localStorage.setItem("tw_tema_" + sitio.slug, JSON.stringify({ tema: document.documentElement.dataset.tema, maqueta: document.documentElement.dataset.maqueta })); } catch (e) {}
+  try { localStorage.setItem("tw_tema_" + sitio.slug, JSON.stringify({ tema: document.documentElement.dataset.tema, maqueta: document.documentElement.dataset.maqueta, logo: sitio.logo_url || "", nombre: sitio.nombre || "" })); } catch (e) {}
   if (sitio.fondo_url) {
     var fondoHex = getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim();
     if (!fondoHex || fondoHex.indexOf("var(") === 0) fondoHex = "#0a0c11";
