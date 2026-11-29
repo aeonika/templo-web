@@ -1485,6 +1485,7 @@ html[data-maqueta="boutique"] .s-fondo-fijo { display: none; }
   html[data-maqueta="boutique"] .s-marca { flex-basis: 100%; justify-content: center; margin: 0; }
   html[data-maqueta="boutique"] .s-links { flex-basis: 100%; justify-content: center; }
   html[data-maqueta="boutique"] .s-links a { text-transform: uppercase; letter-spacing: .16em; font-size: 12.5px; font-weight: 500; }
+  html[data-maqueta="boutique"] .s-burger { position: absolute; top: 12px; right: 20px; }
 }
 @media (max-width: 860px) {
   html[data-maqueta="boutique"] .s-hero--portada .s-portada-img { position: relative; left: auto; right: auto; top: auto; transform: none; width: 100%; height: 330px; border-radius: 999px 999px 18px 18px; }
