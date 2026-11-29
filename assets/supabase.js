@@ -196,7 +196,7 @@
       var s = document.getElementById("splash");
       if (!s || !sitio) return;
       var img = document.getElementById("splash-logo");
-      if (img && sitio.logo_url) { img.src = sitio.logo_url; img.hidden = false; }
+      if (img && sitio.logo_url) { img.src = sitio.logo_url; img.hidden = false; img.classList.add("listo"); }
       var nom = document.getElementById("splash-nombre");
       if (nom) nom.textContent = sitio.nombre || "";
     },
