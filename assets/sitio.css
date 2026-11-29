@@ -411,11 +411,13 @@ html[data-maqueta="premium"] .s-tarjeta img { transition: transform 0.6s cubic-b
 html[data-maqueta="premium"] .s-tarjeta:hover img { transform: scale(1.045); }
 html[data-maqueta="premium"] .s-tarjeta h3::before, html[data-maqueta="premium"] .s-articulo h3::before { content: ""; display: block; width: 26px; height: 3px; border-radius: 2px; background: var(--acento); margin-bottom: 10px; }
 html[data-maqueta="premium"] .s-portada-img { animation: premium-zoom 22s ease-in-out infinite alternate; }
+html[data-maqueta="premium"] .s-hero-texto { animation: premium-subir 0.8s ease both; }
+@keyframes premium-subir { from { opacity: 0; transform: translateY(14px); } }
 @keyframes premium-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
 html[data-maqueta="premium"] .revelar { transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.6, 0.2, 1); }
 @starting-style { html[data-maqueta="premium"] .revelar.visible { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) {
-  html[data-maqueta="premium"] .s-portada-img { animation: none; }
+  html[data-maqueta="premium"] .s-portada-img, html[data-maqueta="premium"] .s-hero-texto { animation: none; }
   html[data-maqueta="premium"] .revelar { transition: none; }
 }
 

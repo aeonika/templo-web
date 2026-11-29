@@ -585,10 +585,7 @@
     var io = new IntersectionObserver(function (entradas) {
       entradas.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });
     }, { threshold: 0.12 });
-    revelables.forEach(function (el, i) {
-      if (el.getBoundingClientRect().top < window.innerHeight) return;
-      el.classList.add("revelar"); el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el);
-    });
+    revelables.forEach(function (el, i) { el.classList.add("revelar"); el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
     setTimeout(function () { revelables.forEach(function (el) { el.classList.add("visible"); }); }, 3000);
   }
   // Animacion del modulo Contacto: sus piezas entran escalonadas al
