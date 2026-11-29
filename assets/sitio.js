@@ -642,5 +642,5 @@
     Object.keys(porId).forEach(function (id) { var sec = document.getElementById(id); if (sec) spy.observe(sec); });
   }
 
-  if (window.__finSplash) window.__finSplash();
+  TW.finSplashFuentes();
 })();

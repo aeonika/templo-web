@@ -189,6 +189,20 @@
     // mientras llegan los datos reales; estos helpers lo retiran cuando
     // la pagina ya pinto su contenido verdadero.
     finSplash: function () { if (window.__finSplash) window.__finSplash(); },
+    // Como finSplash, pero espera a que las fuentes de la pagina esten
+    // cargadas: si el splash se levanta antes, los titulos se pintan con
+    // la fuente de reserva y al llegar la verdadera el contenido salta.
+    // Espera maxima 1,2 s para no demorar la entrada.
+    finSplashFuentes: function () {
+      var listo = false;
+      var levantar = function () { if (!listo) { listo = true; TW.finSplash(); } };
+      try {
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(levantar);
+          setTimeout(levantar, 1200);
+        } else levantar();
+      } catch (e) { levantar(); }
+    },
     // En las paginas de un sitio, la pantalla de carga adopta la
     // identidad del sitio (el fondo de su tema, su logo y su nombre)
     // apenas se lo lee de la base.

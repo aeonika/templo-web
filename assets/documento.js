@@ -97,7 +97,7 @@
       : infoDoc) +
     "</div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
-  if (window.__finSplash) window.__finSplash();
+  TW.finSplashFuentes();
 
   var btnLeer = document.getElementById("dd-leer");
   if (btnLeer) {

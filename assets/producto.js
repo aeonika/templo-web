@@ -163,7 +163,7 @@
     var bAddDet = document.getElementById("car-add-detalle");
     if (bAddDet) bAddDet.addEventListener("click", function () { if (TW._carritoAgregar) TW._carritoAgregar(p.id, talleSelDet(), cantDet, true); });
   }
-  if (window.__finSplash) window.__finSplash();
+  TW.finSplashFuentes();
 
   var imgGrande = document.getElementById("dprod-img");
   main.querySelectorAll("[data-dprod-src]").forEach(function (b) {

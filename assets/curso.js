@@ -191,5 +191,5 @@
       player.innerHTML = '<p class="aula-aviso">El documento se abrió en otra pestaña.</p>';
     }
   });
-  if (window.__finSplash) window.__finSplash();
+  TW.finSplashFuentes();
 })();
