@@ -67,9 +67,9 @@ a:focus-visible, .btn:focus-visible { outline: 2px solid var(--color-focus); out
   .nav { gap: 16px; }
   .nav-links { gap: 13px; }
   .nav-links a { font-size: 14px; }
-  .ns-nombre { max-width: 110px; }
+  .ns-nombre, .ns-rol { display: none; }
+  .nav-acciones .btn { padding-inline: 13px; }
 }
-@media (max-width: 1020px) { .ns-nombre { display: none; } }
 .nav-links a:hover { color: var(--color-accent-hi); }
 .nav-acciones { display: flex; gap: 10px; align-items: center; }
 
