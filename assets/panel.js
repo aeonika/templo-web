@@ -1841,7 +1841,8 @@
       "<label>Sistema de talles <select name='talle_sistema'>" +
       tallesDefs.map(function (t) { return "<option value='" + t[0] + "'" + ((configSitio.talle_sistema || "letras") === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") +
       "</select></label></div>" +
-      "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label></div>" +
+      "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
+      "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
@@ -2206,6 +2207,7 @@
           avatar_visible: !!f.get("avatar_visible"),
           talle_sistema: f.get("talle_sistema") || "letras",
           stock_bajo: Number(f.get("stock_bajo")) || 0,
+          mostrar_stock: !!f.get("mostrar_stock"),
           pais: f.get("pais") || "AR",
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
           pago_mp: null,

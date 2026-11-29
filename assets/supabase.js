@@ -579,6 +579,7 @@
       fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg><span class="car-count" hidden></span>';
       document.body.appendChild(fab);
 
+      var metodosGen = TW.metodosEfectivos(null, sitio.config);
       var fondo = document.createElement("div");
       fondo.className = "car-fondo";
       fondo.hidden = true;
@@ -587,8 +588,10 @@
         '<div class="car-items"></div>' +
         '<div class="car-pie"><div class="car-total"><span>Total</span><strong></strong></div>' +
         '<button type="button" class="btn btn-acento car-enviar">Pedir por WhatsApp</button>' +
+        (metodosGen.length ? TW.htmlPagosInteractivo(metodosGen, sitio.config && sitio.config.pais) : "") +
         '<button type="button" class="car-vaciar">Vaciar el pedido</button></div></aside>';
       document.body.appendChild(fondo);
+      if (metodosGen.length) TW.conectarPagosInteractivo(fondo.querySelector(".pg"), sitio.config && sitio.config.pais);
       var contItems = fondo.querySelector(".car-items");
       var badge = fab.querySelector(".car-count");
 
@@ -648,6 +651,11 @@
         });
         lineas.push("");
         lineas.push("*Total" + (sinPrecio() ? " parcial" : "") + ": " + TW.precio(total(), moneda()) + "*");
+        if (metodosGen.length) {
+          var nombresPago = [];
+          metodosGen.forEach(function (m) { if (m.servicio && nombresPago.indexOf(m.servicio) === -1) nombresPago.push(m.servicio); });
+          if (nombresPago.length) lineas.push("Pago: " + nombresPago.slice(0, 4).join(", "));
+        }
         window.open("https://wa.me/" + numero + "?text=" + encodeURIComponent(lineas.join("\n")), "_blank", "noopener");
       });
 

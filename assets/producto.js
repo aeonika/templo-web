@@ -68,6 +68,8 @@
   var stockHtml = "";
   if (agotado) stockHtml = '<p><span class="s-badge s-badge-agotado">Agotado</span></p>';
   else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + "!</span></p>";
+  var mostrarStockDet = !!(sitio.config && sitio.config.mostrar_stock);
+  var stockLineaDet = (mostrarStockDet && st !== null && st > 0) ? '<p class="s-stock">' + (Array.isArray(p.variantes) && p.variantes.length ? "Stock total: " : "Stock: ") + st + "</p>" : "";
   var tallesHtml = "";
   if (Array.isArray(p.variantes) && p.variantes.length) {
     var elegibleDet = !!wa && !agotado;
@@ -75,7 +77,7 @@
     tallesHtml = '<div class="s-talles' + (elegibleDet ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
       var conStock = Number(v.s) > 0;
       var sel = elegibleDet && conStock && !yaSelDet; if (sel) yaSelDet = true;
-      return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + "</span>";
+      return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStockDet && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
     }).join("") + "</div>";
   }
 
@@ -126,7 +128,7 @@
     '<div class="s-detalle">' + galeriaHtml +
     '<div class="s-detalle-info"><p class="s-tipo">' + tipo + "</p><h1>" + TW.esc(p.nombre) + "</h1>" +
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
-    precioHtml + stockHtml + tallesHtml +
+    precioHtml + stockHtml + stockLineaDet + tallesHtml +
     '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml +
     pagosHtml + comprobanteHtml +
     "</div></div></div></section>";

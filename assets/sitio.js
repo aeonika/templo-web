@@ -172,6 +172,8 @@
     var stockHtml = "";
     if (agotado) stockHtml = '<p><span class="s-badge s-badge-agotado">Agotado</span></p>';
     else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + '!</span></p>';
+    var mostrarStock = !!(sitio.config && sitio.config.mostrar_stock);
+    var stockLineaHtml = (mostrarStock && st !== null && st > 0) ? '<p class="s-stock">' + (Array.isArray(p.variantes) && p.variantes.length ? "Stock total: " : "Stock: ") + st + "</p>" : "";
     var tallesHtml = "";
     if (Array.isArray(p.variantes) && p.variantes.length) {
       var elegible = !!wa && !agotado;
@@ -179,7 +181,7 @@
       tallesHtml = '<div class="s-talles' + (elegible ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
         var conStock = Number(v.s) > 0;
         var sel = elegible && conStock && !yaSel; if (sel) yaSel = true;
-        return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + "</span>";
+        return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStock && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
       }).join("") + "</div>";
     }
     var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + p.id;
@@ -196,7 +198,7 @@
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
       "<p>" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
-      precioHtml + stockHtml + tallesHtml +
+      precioHtml + stockHtml + tallesHtml + stockLineaHtml +
       '<div class="s-tarjeta-acciones">' + acciones + '</div></div></article>';
   }
   function seccion(id, titulo, bajada, contenido) {
