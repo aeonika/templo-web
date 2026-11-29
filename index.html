@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TemploWeb: tu proyecto, en tu propio sitio</title>
+<title>Emprendika: tu proyecto, en tu propio sitio</title>
 <meta name="description" content="Cada negocio con su propio sitio web: tiendas, productos, cursos en video protegidos, servicios, blog y documentos. Sin saber programar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,7 +52,7 @@ setTimeout(window.__finSplash, 8000);
     <div class="hero-lado">
       <figure class="hero-imagen"><img id="hero-img" src="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/portada-corporativa.jpg" alt="Interior luminoso de una tienda local moderna, con estanterías de productos y luz natural"></figure>
       <div class="hero-vidrio" aria-hidden="true">
-      <div class="vidrio-barra"><span class="vidrio-nombre">Tienda Aurora</span><span class="vidrio-link">templo-web.app/aurora</span></div>
+      <div class="vidrio-barra"><span class="vidrio-nombre">Tienda Aurora</span><span class="vidrio-link">emprendika.app/aurora</span></div>
       <div class="vidrio-cuerpo">
         <p class="vidrio-titulo">Ofertas de la semana</p>
         <p class="vidrio-linea">Pedidos por WhatsApp · envíos en el día</p>
@@ -151,7 +151,7 @@ setTimeout(window.__finSplash, 8000);
     </div>
   </section>
 
-  <section id="novedades" class="banda">
+  <section id="novedades" class="banda" hidden>
     <div class="contenedor">
       <h2>Novedades de la plataforma</h2>
       <p class="banda-bajada">Lo último que publicaron los sitios de la plataforma.</p>
@@ -190,7 +190,7 @@ setTimeout(window.__finSplash, 8000);
         </div>
         <div class="plan plan-premium">
           <h3>Premium</h3>
-          <p class="plan-precio">Para vender en serio</p>
+          <p class="plan-precio">$ 16.000 / mes</p>
           <ul>
             <li>Todo lo del plan gratis</li>
             <li>Video y audio protegidos: acceso solo con suscripción activa</li>
@@ -216,7 +216,7 @@ setTimeout(window.__finSplash, 8000);
   <div class="contenedor pie-contenido">
     <p class="marca marca-nombre"></p>
     <p class="pie-linea">Una plataforma de Aeonika para negocios, maestros y profesionales.</p>
-    <p class="pie-creditos">La imagen de portada de esta página se elige desde la administración de la plataforma.</p>
+    <p class="pie-creditos">© 2026 Emprendika — Todos los derechos reservados.</p>
   </div>
 </footer>
 
@@ -226,6 +226,7 @@ setTimeout(window.__finSplash, 8000);
 <script>
 (async function () {
   if (!window.TW || !TW.sb) { if (window.__finSplash) __finSplash(); return; }
+  await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
   if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
   var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido"]);
@@ -359,7 +360,6 @@ setTimeout(window.__finSplash, 8000);
     poner(".pie-linea", C.pie.linea);
     poner(".pie-creditos", C.pie.creditos);
   }
-  await TW.aplicarMarca();
   // Estado de sesion en la barra principal: se pinta ANTES de levantar
   // el splash, para que el visitante con sesion nunca vea los botones
   // de invitado (nombre + rol: Master si es el dueno de la plataforma,
@@ -396,6 +396,8 @@ setTimeout(window.__finSplash, 8000);
     .order("creada", { ascending: false })
     .limit(8);
   if (r.error || !r.data || !r.data.length) return;
+  var seccion = document.getElementById("novedades");
+  if (seccion) seccion.hidden = false;
   caja.innerHTML = r.data.map(function (p) {
     var s = p.sitios || {};
     var fecha = new Date(p.creada).toLocaleDateString("es-AR", { day: "numeric", month: "short" });

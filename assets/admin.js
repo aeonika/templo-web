@@ -151,7 +151,7 @@
 
   var DEF_CONTENIDO = {
     hero: { titulo: "Tu proyecto, en tu propio", acento: "sitio", bajada: "Tu tienda, tus cursos, tus servicios y tu blog en un solo lugar, sin saber programar.", boton: "Crear mi sitio gratis", link_novedades: "Ver sitios y novedades", link_ejemplo: "Ejemplo real: una tienda de ropa" },
-    vidrio: { nombre: "Tienda Aurora", link: "templo-web.app/aurora", titulo: "Ofertas de la semana", linea: "Pedidos por WhatsApp · envíos en el día", filas: [["Combo desayuno artesanal", "$ 12.500"], ["Velas aromáticas de soja", "$ 6.900"], ["Curso de panadería en video", "Premium"]] },
+    vidrio: { nombre: "Tienda Aurora", link: "emprendika.app/aurora", titulo: "Ofertas de la semana", linea: "Pedidos por WhatsApp · envíos en el día", filas: [["Combo desayuno artesanal", "$ 12.500"], ["Velas aromáticas de soja", "$ 6.900"], ["Curso de panadería en video", "Premium"]] },
     ejemplos_titulo: "Sitios de ejemplo, hechos con la plataforma",
     para_quien: { titulo: "Un sitio para cada proyecto", bajada: "La misma plataforma, tres formas de usarla. El aspecto premium y el panel simple son los mismos para todos.", tarjetas: [
       { t: "Tiendas y emprendimientos", x: "Tu catálogo con precios y fotos, promociones de la semana y contacto directo por WhatsApp para recibir pedidos." },
@@ -174,9 +174,9 @@
     testimonios_bajada: "Capturas y fotos de quienes ya venden con su propio sitio.",
     planes: { titulo: "Planes",
       gratis: { nombre: "Gratis", precio: "$ 0", items: ["Tu sitio con todos los módulos", "Productos, servicios y blog", "Cursos con lecciones públicas", "Documentos gratuitos", "Feed público de novedades"], boton: "Empezar gratis" },
-      premium: { nombre: "Premium", precio: "Para vender en serio", items: ["Todo lo del plan gratis", "Video y audio protegidos: acceso solo con suscripción activa", "Enlaces de acceso que vencen en minutos, no para siempre", "Documentos pagos con entrega segura", "Feed privado para cada curso"], boton: "Crear mi sitio" } },
+      premium: { nombre: "Premium", precio: "$ 16.000 / mes", items: ["Todo lo del plan gratis", "Video y audio protegidos: acceso solo con suscripción activa", "Enlaces de acceso que vencen en minutos, no para siempre", "Documentos pagos con entrega segura", "Feed privado para cada curso"], boton: "Crear mi sitio" } },
     cierre: { titulo: "Tu sitio te está esperando", boton: "Crear mi sitio gratis" },
-    pie: { linea: "Una plataforma de Aeonika para negocios, maestros y profesionales.", creditos: "La imagen de portada de esta página se elige desde la administración de la plataforma." }
+    pie: { linea: "Una plataforma de Aeonika para negocios, maestros y profesionales.", creditos: "© 2026 Emprendika — Todos los derechos reservados." }
   };
 
   async function cargarContenido() {
