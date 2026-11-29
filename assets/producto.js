@@ -70,8 +70,12 @@
   else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + "!</span></p>";
   var tallesHtml = "";
   if (Array.isArray(p.variantes) && p.variantes.length) {
-    tallesHtml = '<div class="s-talles" aria-label="Talles">' + p.variantes.map(function (v) {
-      return '<span class="s-talle' + (Number(v.s) > 0 ? "" : " s-talle-sin") + '">' + TW.esc(v.t) + "</span>";
+    var elegibleDet = !!wa && !agotado;
+    var yaSelDet = false;
+    tallesHtml = '<div class="s-talles' + (elegibleDet ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
+      var conStock = Number(v.s) > 0;
+      var sel = elegibleDet && conStock && !yaSelDet; if (sel) yaSelDet = true;
+      return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + "</span>";
     }).join("") + "</div>";
   }
 
@@ -112,6 +116,10 @@
       ? '<a class="btn btn-acento" href="' + TW.esc(p.link_pago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
       : (wa ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
 
+  var compraHtml = (wa && !agotado)
+    ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +
+      '<button type="button" class="btn' + (p.link_pago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
+    : "";
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/sitio/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
@@ -119,10 +127,40 @@
     '<div class="s-detalle-info"><p class="s-tipo">' + tipo + "</p><h1>" + TW.esc(p.nombre) + "</h1>" +
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
     precioHtml + stockHtml + tallesHtml +
-    '<div class="s-detalle-acciones">' + accionHtml + "</div>" +
+    '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml +
     pagosHtml + comprobanteHtml +
     "</div></div></div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+
+  // ---------- carrito: cantidad, talle y agregar
+  if (wa && !agotado && TW.iniciarCarrito) {
+    var catDet = {};
+    catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: st };
+    TW.iniciarCarrito(sitio, catDet);
+    var cantDet = 1;
+    var nDet = document.getElementById("car-n");
+    function talleSelDet() { var selT = main.querySelector(".s-talle.sel"); return selT ? selT.dataset.talle : null; }
+    function topeDet() {
+      var t = talleSelDet();
+      if (t && Array.isArray(p.variantes)) { var v = p.variantes.filter(function (x) { return x.t === t; })[0]; return v ? Number(v.s) || 0 : 99; }
+      return st === null ? 99 : st;
+    }
+    function pintarCant() { if (nDet) nDet.textContent = cantDet; }
+    var bMenosDet = document.getElementById("car-menos");
+    var bMasDet = document.getElementById("car-mas");
+    if (bMenosDet) bMenosDet.addEventListener("click", function () { cantDet = Math.max(1, cantDet - 1); pintarCant(); });
+    if (bMasDet) bMasDet.addEventListener("click", function () { cantDet = Math.min(topeDet(), cantDet + 1); pintarCant(); });
+    main.querySelectorAll(".s-talles-sel .s-talle:not(.s-talle-sin)").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        main.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
+        chip.classList.add("sel");
+        if (cantDet > topeDet()) cantDet = Math.max(1, topeDet());
+        pintarCant();
+      });
+    });
+    var bAddDet = document.getElementById("car-add-detalle");
+    if (bAddDet) bAddDet.addEventListener("click", function () { if (TW._carritoAgregar) TW._carritoAgregar(p.id, talleSelDet(), cantDet, true); });
+  }
   if (window.__finSplash) window.__finSplash();
 
   var imgGrande = document.getElementById("dprod-img");

@@ -542,6 +542,130 @@
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !fondo.hidden) cerrar(); });
       botones.forEach(function (b) { b.addEventListener("click", function () { elegir(b.dataset.pais); }); });
     },
+    // Carrito de pedidos por WhatsApp: el visitante junta productos
+    // (con talle y cantidad), ve el total ya sumado y envia el pedido
+    // como un solo mensaje al WhatsApp del sitio. El estado vive en
+    // localStorage, por sitio. `catalogo`: mapa id -> {nombre, precio
+    // efectivo, moneda, imagen, variantes, stock}.
+    iniciarCarrito: function (sitio, catalogo) {
+      if (!sitio || !sitio.whatsapp || !catalogo) return;
+      if (document.querySelector(".car-fab")) return;
+      var TW = this;
+      var numero = String(sitio.whatsapp).replace(/[^0-9]/g, "");
+      var clave = "tw_carrito_" + sitio.slug;
+      var items = [];
+      try { items = JSON.parse(localStorage.getItem(clave) || "[]"); } catch (e) { items = []; }
+      if (!Array.isArray(items)) items = [];
+      items = items.filter(function (it) { return it && catalogo[it.id] && it.cant > 0; });
+
+      function stockDe(it) {
+        var prod = catalogo[it.id]; if (!prod) return 0;
+        if (it.talle && Array.isArray(prod.variantes)) {
+          for (var i = 0; i < prod.variantes.length; i++) if (prod.variantes[i].t === it.talle) return Number(prod.variantes[i].s) || 0;
+          return 0;
+        }
+        return prod.stock === null || prod.stock === undefined ? null : Number(prod.stock);
+      }
+      function guardar() { try { localStorage.setItem(clave, JSON.stringify(items)); } catch (e) {} }
+      function unidades() { return items.reduce(function (a, it) { return a + it.cant; }, 0); }
+      function total() { return items.reduce(function (a, it) { var prod = catalogo[it.id]; return a + (prod && prod.precio != null ? Number(prod.precio) * it.cant : 0); }, 0); }
+      function sinPrecio() { return items.some(function (it) { var prod = catalogo[it.id]; return !prod || prod.precio == null; }); }
+      function moneda() { for (var i = 0; i < items.length; i++) { var prod = catalogo[items[i].id]; if (prod && prod.precio != null) return prod.moneda; } return "ARS"; }
+
+      var fab = document.createElement("button");
+      fab.type = "button";
+      fab.className = "car-fab";
+      fab.setAttribute("aria-label", "Ver mi pedido");
+      fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg><span class="car-count" hidden></span>';
+      document.body.appendChild(fab);
+
+      var fondo = document.createElement("div");
+      fondo.className = "car-fondo";
+      fondo.hidden = true;
+      fondo.innerHTML = '<aside class="car-drawer" role="dialog" aria-modal="true" aria-label="Tu pedido">' +
+        '<div class="car-cab"><h2>Tu pedido</h2><button type="button" class="car-cerrar" aria-label="Cerrar">✕</button></div>' +
+        '<div class="car-items"></div>' +
+        '<div class="car-pie"><div class="car-total"><span>Total</span><strong></strong></div>' +
+        '<button type="button" class="btn btn-acento car-enviar">Pedir por WhatsApp</button>' +
+        '<button type="button" class="car-vaciar">Vaciar el pedido</button></div></aside>';
+      document.body.appendChild(fondo);
+      var contItems = fondo.querySelector(".car-items");
+      var badge = fab.querySelector(".car-count");
+
+      function pintar() {
+        var n = unidades();
+        badge.hidden = n === 0;
+        badge.textContent = n;
+        if (!items.length) {
+          contItems.innerHTML = '<p class="car-vacio">Todavía no agregaste productos.<br>Cuando agregues, tu pedido aparece acá con el total listo para enviar.</p>';
+        } else {
+          contItems.innerHTML = items.map(function (it, idx) {
+            var prod = catalogo[it.id];
+            return '<div class="car-item">' +
+              (prod.imagen ? '<img src="' + TW.esc(TW.imgUrl(prod.imagen, 200)) + '" alt="">' : "") +
+              '<div class="car-item-info"><p class="car-item-nombre">' + TW.esc(prod.nombre) + "</p>" +
+              '<p class="car-item-meta">' + (it.talle ? "Talle " + TW.esc(it.talle) + " · " : "") + (prod.precio != null ? TW.esc(TW.precio(prod.precio, prod.moneda)) + " c/u" : "Precio a consultar") + "</p>" +
+              '<div class="car-cant"><button type="button" data-car-menos="' + idx + '" aria-label="Quitar uno">−</button><span>' + it.cant + '</span><button type="button" data-car-mas="' + idx + '" aria-label="Agregar uno">+</button></div></div>' +
+              '<div class="car-item-der"><strong>' + (prod.precio != null ? TW.esc(TW.precio(Number(prod.precio) * it.cant, prod.moneda)) : "") + "</strong>" +
+              '<button type="button" class="car-quitar" data-car-quitar="' + idx + '" aria-label="Quitar del pedido">✕</button></div></div>';
+          }).join("");
+        }
+        fondo.querySelector(".car-total strong").textContent = TW.precio(total(), moneda());
+        fondo.querySelector(".car-total span").textContent = sinPrecio() ? "Total parcial" : "Total";
+        fondo.querySelector(".car-pie").style.display = items.length ? "" : "none";
+        guardar();
+      }
+      function abrir() {
+        pintar();
+        fondo.hidden = false;
+        document.body.style.overflow = "hidden";
+        requestAnimationFrame(function () { requestAnimationFrame(function () { fondo.classList.add("abierto"); }); });
+      }
+      function cerrar() {
+        fondo.classList.remove("abierto");
+        document.body.style.overflow = "";
+        setTimeout(function () { fondo.hidden = true; }, 320);
+      }
+      fab.addEventListener("click", abrir);
+      fondo.querySelector(".car-cerrar").addEventListener("click", cerrar);
+      fondo.addEventListener("click", function (ev) { if (ev.target === fondo) cerrar(); });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !fondo.hidden) cerrar(); });
+      contItems.addEventListener("click", function (ev) {
+        var bMenos = ev.target.closest("[data-car-menos]");
+        var bMas = ev.target.closest("[data-car-mas]");
+        var bQuitar = ev.target.closest("[data-car-quitar]");
+        if (bMenos) { var i1 = Number(bMenos.dataset.carMenos); items[i1].cant--; if (items[i1].cant <= 0) items.splice(i1, 1); pintar(); }
+        if (bMas) { var i2 = Number(bMas.dataset.carMas); var tope = stockDe(items[i2]); if (tope === null || items[i2].cant < tope) items[i2].cant++; pintar(); }
+        if (bQuitar) { items.splice(Number(bQuitar.dataset.carQuitar), 1); pintar(); }
+      });
+      fondo.querySelector(".car-vaciar").addEventListener("click", function () { items = []; pintar(); });
+      fondo.querySelector(".car-enviar").addEventListener("click", function () {
+        if (!items.length) return;
+        var lineas = ["Hola, quiero hacer un pedido en *" + sitio.nombre + "*:", ""];
+        items.forEach(function (it) {
+          var prod = catalogo[it.id]; if (!prod) return;
+          lineas.push("• " + prod.nombre + (it.talle ? " (Talle " + it.talle + ")" : "") + " × " + it.cant + (prod.precio != null ? " — " + TW.precio(Number(prod.precio) * it.cant, prod.moneda) : " — a consultar"));
+        });
+        lineas.push("");
+        lineas.push("*Total" + (sinPrecio() ? " parcial" : "") + ": " + TW.precio(total(), moneda()) + "*");
+        window.open("https://wa.me/" + numero + "?text=" + encodeURIComponent(lineas.join("\n")), "_blank", "noopener");
+      });
+
+      TW._carritoAgregar = function (id, talle, cant, abrirDespues) {
+        if (!catalogo[id]) return;
+        cant = Math.max(1, Number(cant) || 1);
+        var existe = null;
+        items.forEach(function (it) { if (it.id === id && (it.talle || null) === (talle || null)) existe = it; });
+        if (existe) existe.cant += cant; else { existe = { id: id, talle: talle || null, cant: cant }; items.push(existe); }
+        var tope = stockDe(existe);
+        if (tope !== null && existe.cant > tope) existe.cant = Math.max(1, tope);
+        pintar();
+        fab.classList.remove("car-pulso"); void fab.offsetWidth; fab.classList.add("car-pulso");
+        if (abrirDespues) abrir();
+      };
+      TW._carritoAbrir = abrir;
+      pintar();
+    },
     // Texto plano sin marcas de formato: para las tarjetas del indice,
     // donde la descripcion se muestra como resumen de una linea.
     // Acepta HTML (editor visual) o Markdown (contenido viejo).

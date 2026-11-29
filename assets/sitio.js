@@ -174,8 +174,12 @@
     else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + '!</span></p>';
     var tallesHtml = "";
     if (Array.isArray(p.variantes) && p.variantes.length) {
-      tallesHtml = '<div class="s-talles" aria-label="Talles">' + p.variantes.map(function (v) {
-        return '<span class="s-talle' + (Number(v.s) > 0 ? "" : " s-talle-sin") + '">' + TW.esc(v.t) + "</span>";
+      var elegible = !!wa && !agotado;
+      var yaSel = false;
+      tallesHtml = '<div class="s-talles' + (elegible ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
+        var conStock = Number(v.s) > 0;
+        var sel = elegible && conStock && !yaSel; if (sel) yaSel = true;
+        return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + "</span>";
       }).join("") + "</div>";
     }
     var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + p.id;
@@ -184,12 +188,16 @@
       : (p.link_pago
         ? '<a class="btn btn-acento" href="' + TW.esc(p.link_pago) + '" target="_blank" rel="noopener">Comprar</a>'
         : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar</a>' : ""));
+    var btnCarrito = (wa && !agotado) ? '<button type="button" class="btn car-add' + (p.link_pago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
+    var acciones = btnCarrito
+      ? (p.link_pago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
+      : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
       "<p>" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
       precioHtml + stockHtml + tallesHtml +
-      '<div class="s-tarjeta-acciones">' + boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a></div></div></article>';
+      '<div class="s-tarjeta-acciones">' + acciones + '</div></div></article>';
   }
   function seccion(id, titulo, bajada, contenido) {
     if (!contenido) return "";
@@ -468,6 +476,34 @@
   }
 
   main.innerHTML = html || '<p class="s-error">Este sitio todavia no publico contenido.</p>';
+
+  // ---------- carrito de pedidos por WhatsApp
+  if (wa && productos.length && TW.iniciarCarrito) {
+    var catalogoCarrito = {};
+    productos.forEach(function (p) {
+      var finC = p.oferta_hasta ? new Date(p.oferta_hasta).getTime() : null;
+      var enOf = p.precio != null && p.precio_oferta != null && Number(p.precio_oferta) < Number(p.precio) && (!finC || finC > Date.now());
+      catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: stockTotal(p) };
+    });
+    TW.iniciarCarrito(sitio, catalogoCarrito);
+    main.addEventListener("click", function (ev) {
+      var chip = ev.target.closest(".s-talles-sel .s-talle:not(.s-talle-sin)");
+      if (chip) {
+        chip.parentElement.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
+        chip.classList.add("sel");
+        return;
+      }
+      var btnAdd = ev.target.closest("[data-car-add]");
+      if (btnAdd && TW._carritoAgregar) {
+        var card = btnAdd.closest("article");
+        var sel = card ? card.querySelector(".s-talle.sel") : null;
+        TW._carritoAgregar(btnAdd.dataset.carAdd, sel ? sel.dataset.talle : null, 1, false);
+        var original = btnAdd.textContent;
+        btnAdd.textContent = "¡Agregado!";
+        setTimeout(function () { btnAdd.textContent = original; }, 1200);
+      }
+    });
+  }
   iniciarTestis();
   // La barra solo enlaza a secciones que existen de verdad: si un modulo
   // esta desactivado o quedo vacio, su seccion no se renderiza y el

@@ -1597,3 +1597,65 @@ html[data-maqueta="editorial"] .s-articulo-img { aspect-ratio: 3 / 2; object-fit
 html[data-maqueta="editorial"] .s-articulo-cuerpo { border-top: 2px solid var(--texto); margin-top: 14px; padding-top: 13px; }
 html[data-maqueta="editorial"] .s-articulo .fecha { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .16em; font-size: 11px; font-weight: 700; color: var(--acento); }
 html[data-maqueta="editorial"] .s-articulo h3 { font-family: "Playfair Display", Georgia, serif; font-size: 23px; line-height: 1.22; }
+
+/* ============================================================
+   CARRITO DE PEDIDOS POR WHATSAPP
+   Boton flotante (abajo a la izquierda; el de WhatsApp queda a
+   la derecha), panel lateral con cantidades y total sumado.
+   Todo se tiñe con las variables del tema; cada maqueta suma
+   su toque al final.
+   ============================================================ */
+.car-fab { position: fixed; left: 18px; bottom: 18px; z-index: 60; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--borde); background: var(--texto); color: var(--fondo); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--negro) 65%, transparent); transition: transform 0.2s ease; }
+.car-fab:hover { transform: translateY(-2px) scale(1.04); }
+.car-fab svg { width: 26px; height: 26px; }
+.car-count { position: absolute; top: -5px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--acento); color: var(--acento-texto); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.car-count[hidden] { display: none; }
+@keyframes car-pulso { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.car-pulso { animation: car-pulso 0.45s ease; }
+.car-fondo { position: fixed; inset: 0; z-index: 90; background: rgb(8 8 10 / 48%); opacity: 0; transition: opacity 0.3s ease; }
+.car-fondo[hidden] { display: none; }
+.car-fondo.abierto { opacity: 1; }
+.car-drawer { position: absolute; top: 0; right: 0; height: 100dvh; width: min(400px, 92vw); background: var(--fondo); color: var(--texto); border-left: 1px solid var(--borde); display: flex; flex-direction: column; transform: translateX(105%); transition: transform 0.32s cubic-bezier(.32, .72, .24, 1); box-shadow: -24px 0 48px -24px rgb(8 8 10 / 40%); }
+.car-fondo.abierto .car-drawer { transform: none; }
+.car-cab { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--borde); }
+.car-cab h2 { margin: 0; font-size: 21px; }
+.car-cerrar { background: none; border: 1px solid var(--borde); border-radius: var(--radio); width: 36px; height: 36px; cursor: pointer; color: var(--texto); font-size: 14px; }
+.car-items { flex: 1; overflow-y: auto; padding: 8px 20px; }
+.car-vacio { color: var(--muted); text-align: center; padding: 42px 10px; line-height: 1.6; }
+.car-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--borde); }
+.car-item img { width: 62px; height: 62px; object-fit: cover; border-radius: var(--radio); flex: none; }
+.car-item-info { flex: 1; min-width: 0; }
+.car-item-nombre { margin: 0; font-weight: 600; line-height: 1.3; }
+.car-item-meta { margin: 3px 0 8px; color: var(--muted); font-size: 13px; }
+.car-item-der { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
+.car-item-der strong { font-size: 15.5px; white-space: nowrap; }
+.car-quitar { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 4px; }
+.car-quitar:hover { color: var(--acento); }
+.car-cant { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+.car-cant button { width: 32px; height: 32px; border: none; background: var(--fondo-2); color: var(--texto); font-size: 17px; cursor: pointer; line-height: 1; }
+.car-cant button:hover { background: var(--borde); }
+.car-cant span { min-width: 30px; text-align: center; font-weight: 700; }
+.car-pie { border-top: 1px solid var(--borde); padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.car-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
+.car-total strong { font-size: 22px; }
+.car-enviar { width: 100%; padding: 14px; font-size: 15.5px; }
+.car-vaciar { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13.5px; text-decoration: underline; }
+.car-compra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 4px; }
+.car-compra .car-cant button { width: 38px; height: 42px; font-size: 19px; }
+.car-compra .car-cant span { min-width: 36px; font-size: 16px; }
+.s-talles-sel .s-talle { cursor: pointer; }
+.s-talle.sel { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+@media (prefers-reduced-motion: reduce) { .car-drawer, .car-fondo { transition: none; } .car-pulso { animation: none; } }
+/* Toques por maqueta */
+html[data-maqueta="urbana"] .car-fab { border-radius: 2px; border: 2.5px solid var(--borde); background: var(--acento); color: var(--texto); box-shadow: 5px 5px 0 var(--borde); }
+html[data-maqueta="urbana"] .car-count { border: 2px solid var(--borde); }
+html[data-maqueta="urbana"] .car-drawer { border-left: 2.5px solid var(--borde); box-shadow: -8px 0 0 0 color-mix(in srgb, var(--borde) 18%, transparent); }
+html[data-maqueta="urbana"] .car-cab h2 { font-family: var(--fuente-titulos); text-transform: uppercase; letter-spacing: .04em; }
+html[data-maqueta="urbana"] .car-cant, html[data-maqueta="urbana"] .car-cerrar { border: 2px solid var(--borde); border-radius: 2px; }
+html[data-maqueta="urbana"] .car-cant button { background: var(--fondo); }
+html[data-maqueta="urbana"] .car-cant button:hover { background: var(--acento); }
+html[data-maqueta="editorial"] .car-fab { border-radius: 0; }
+html[data-maqueta="editorial"] .car-drawer { border-left: 4px double var(--texto); }
+html[data-maqueta="editorial"] .car-cab h2 { font-family: "Playfair Display", Georgia, serif; }
+html[data-maqueta="abismo"] .car-fab { border-radius: 0; border-color: color-mix(in srgb, var(--acento) 60%, transparent); }
+html[data-maqueta="abismo"] .car-drawer { border-left: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); }
