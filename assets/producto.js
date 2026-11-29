@@ -114,16 +114,20 @@
       comprobanteHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     }
   }
+  var esDigitalPago = p.tipo === "digital" && Number(p.precio) > 0;
   var accionHtml = agotado
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
     : (linkPago
-      ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
-      : (wa ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
+      ? '<a class="btn' + (esDigitalPago ? "" : " btn-acento") + '" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
+      : (wa && !esDigitalPago ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
 
   var compraHtml = (wa && !agotado && p.tipo !== "digital")
     ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +
       '<button type="button" class="btn' + (linkPago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
     : "";
+  var bloqueCompra = esDigitalPago
+    ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "") + comprobanteHtml
+    : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml + comprobanteHtml;
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/sitio/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
@@ -131,8 +135,7 @@
     '<div class="s-detalle-info"><p class="s-tipo">' + tipo + "</p><h1>" + TW.esc(p.nombre) + "</h1>" +
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
     precioHtml + stockHtml + stockLineaDet + tallesHtml +
-    '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml +
-    pagosHtml + comprobanteHtml +
+    bloqueCompra +
     "</div></div></div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
 

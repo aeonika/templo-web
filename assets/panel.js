@@ -1837,7 +1837,9 @@
       "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
       "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label>" +
       "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
-      "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label></div>" +
+      "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label>" +
+      "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +
+      "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
@@ -2205,6 +2207,7 @@
           mostrar_stock: !!f.get("mostrar_stock"),
           pago_anticipado_fisicos: !!f.get("pago_anticipado_fisicos"),
           pago_anticipado_servicios: !!f.get("pago_anticipado_servicios"),
+          texto_boton_digital: (f.get("texto_boton_digital") || "").trim() || null,
           pais: f.get("pais") || "AR",
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
           pago_mp: null,

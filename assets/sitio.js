@@ -199,6 +199,9 @@
     var acciones = btnCarrito
       ? (linkPago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
+    if (p.tipo === "digital" && !agotado) {
+      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") + "</a>";
+    }
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
