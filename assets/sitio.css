@@ -184,6 +184,30 @@
   --t-lila-borde: #ddd0ec;
   --t-lila-acento: #7a5ea8;
   --t-lila-acento-texto: #ffffff;
+  --t-tinta-fondo: #fdfcf7;
+  --t-tinta-fondo-2: #f4f0e4;
+  --t-tinta-tarjeta: #fdfcf7;
+  --t-tinta-texto: #141310;
+  --t-tinta-muted: #6d675a;
+  --t-tinta-borde: #d9d3c0;
+  --t-tinta-acento: #a6192e;
+  --t-tinta-acento-texto: #ffffff;
+  --t-prensa-fondo: #fbfaf6;
+  --t-prensa-fondo-2: #eff0ea;
+  --t-prensa-tarjeta: #fbfaf6;
+  --t-prensa-texto: #10151a;
+  --t-prensa-muted: #5d6871;
+  --t-prensa-borde: #d3d8da;
+  --t-prensa-acento: #1d3fae;
+  --t-prensa-acento-texto: #ffffff;
+  --t-sepia-fondo: #faf5ec;
+  --t-sepia-fondo-2: #f1e8d5;
+  --t-sepia-tarjeta: #faf5ec;
+  --t-sepia-texto: #221709;
+  --t-sepia-muted: #7c6c50;
+  --t-sepia-borde: #ddcfb0;
+  --t-sepia-acento: #7a4a21;
+  --t-sepia-acento-texto: #ffffff;
 }
 html[data-tema="crepusculo"] { --fondo: var(--t-crepusculo-fondo); --fondo-2: var(--t-crepusculo-fondo-2); --tarjeta: var(--t-crepusculo-tarjeta); --texto: var(--t-crepusculo-texto); --muted: var(--t-crepusculo-muted); --borde: var(--t-crepusculo-borde); --acento: var(--t-crepusculo-acento); --acento-texto: var(--t-crepusculo-acento-texto); }
 html[data-tema="pergamino"] { --fondo: var(--t-pergamino-fondo); --fondo-2: var(--t-pergamino-fondo-2); --tarjeta: var(--t-pergamino-tarjeta); --texto: var(--t-pergamino-texto); --muted: var(--t-pergamino-muted); --borde: var(--t-pergamino-borde); --acento: var(--t-pergamino-acento); --acento-texto: var(--t-pergamino-acento-texto); }
@@ -207,6 +231,9 @@ html[data-tema="qlifot"] { --fondo: var(--t-qlifot-fondo); --fondo-2: var(--t-ql
 html[data-tema="rosa"] { --fondo: var(--t-rosa-fondo); --fondo-2: var(--t-rosa-fondo-2); --tarjeta: var(--t-rosa-tarjeta); --texto: var(--t-rosa-texto); --muted: var(--t-rosa-muted); --borde: var(--t-rosa-borde); --acento: var(--t-rosa-acento); --acento-texto: var(--t-rosa-acento-texto); --fuente-titulos: "Marcellus", Georgia, serif; --fuente-cuerpo: "Jost", system-ui, sans-serif; --radio: 16px; }
 html[data-tema="arena"] { --fondo: var(--t-arena-fondo); --fondo-2: var(--t-arena-fondo-2); --tarjeta: var(--t-arena-tarjeta); --texto: var(--t-arena-texto); --muted: var(--t-arena-muted); --borde: var(--t-arena-borde); --acento: var(--t-arena-acento); --acento-texto: var(--t-arena-acento-texto); --fuente-titulos: "Marcellus", Georgia, serif; --fuente-cuerpo: "Jost", system-ui, sans-serif; --radio: 16px; }
 html[data-tema="lila"] { --fondo: var(--t-lila-fondo); --fondo-2: var(--t-lila-fondo-2); --tarjeta: var(--t-lila-tarjeta); --texto: var(--t-lila-texto); --muted: var(--t-lila-muted); --borde: var(--t-lila-borde); --acento: var(--t-lila-acento); --acento-texto: var(--t-lila-acento-texto); --fuente-titulos: "Marcellus", Georgia, serif; --fuente-cuerpo: "Jost", system-ui, sans-serif; --radio: 16px; }
+html[data-tema="tinta"] { --fondo: var(--t-tinta-fondo); --fondo-2: var(--t-tinta-fondo-2); --tarjeta: var(--t-tinta-tarjeta); --texto: var(--t-tinta-texto); --muted: var(--t-tinta-muted); --borde: var(--t-tinta-borde); --acento: var(--t-tinta-acento); --acento-texto: var(--t-tinta-acento-texto); --fuente-titulos: "Playfair Display", Georgia, serif; --fuente-cuerpo: "Lora", Georgia, serif; --radio: 0px; }
+html[data-tema="prensa"] { --fondo: var(--t-prensa-fondo); --fondo-2: var(--t-prensa-fondo-2); --tarjeta: var(--t-prensa-tarjeta); --texto: var(--t-prensa-texto); --muted: var(--t-prensa-muted); --borde: var(--t-prensa-borde); --acento: var(--t-prensa-acento); --acento-texto: var(--t-prensa-acento-texto); --fuente-titulos: "Playfair Display", Georgia, serif; --fuente-cuerpo: "Lora", Georgia, serif; --radio: 0px; }
+html[data-tema="sepia"] { --fondo: var(--t-sepia-fondo); --fondo-2: var(--t-sepia-fondo-2); --tarjeta: var(--t-sepia-tarjeta); --texto: var(--t-sepia-texto); --muted: var(--t-sepia-muted); --borde: var(--t-sepia-borde); --acento: var(--t-sepia-acento); --acento-texto: var(--t-sepia-acento-texto); --fuente-titulos: "Playfair Display", Georgia, serif; --fuente-cuerpo: "Lora", Georgia, serif; --radio: 0px; }
 
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
@@ -1497,4 +1524,70 @@ html[data-maqueta="boutique"] .s-fondo-fijo { display: none; }
   html[data-maqueta="boutique"] .s-nav:has(.s-links > :nth-child(8)) .s-nav-in { flex-wrap: nowrap; justify-content: flex-start; padding-top: 0; padding-bottom: 0; }
   html[data-maqueta="boutique"] .s-nav:has(.s-links > :nth-child(8)) .s-marca { flex-basis: auto; margin: 0 auto 0 0; justify-content: flex-start; }
   html[data-maqueta="boutique"] .s-nav:has(.s-links > :nth-child(8)) .s-links { flex-basis: auto; }
+}
+
+/* ============================================================
+   MAQUETA EDITORIAL · diario clasico (tipo Monocle)
+   Cabecera-masthead con el nombre gigante entre filetes, nota
+   principal con el titular arriba y la foto a todo ancho,
+   tarjetas sin caja con filete superior, rio de articulos.
+   Tipografia: Playfair Display (titulares) + Lora (texto) +
+   Archivo (rotulos). Esquinas rectas en todo el sistema.
+   ============================================================ */
+html[data-maqueta="editorial"] .s-fondo-fijo { display: none; }
+html[data-maqueta="editorial"] .s-nav { background: var(--fondo); backdrop-filter: none; border-bottom: 1px solid var(--texto); }
+html[data-maqueta="editorial"] .s-marca { font-family: "Playfair Display", Georgia, serif; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
+html[data-maqueta="editorial"] .btn { border-radius: 0; text-transform: uppercase; letter-spacing: .12em; font-size: 12.5px; font-weight: 600; font-family: "Archivo", sans-serif; }
+html[data-maqueta="editorial"] .btn-acento, html[data-maqueta="editorial"] .s-links a.s-nav-cta { background: var(--texto); color: var(--fondo); border-radius: 0; }
+html[data-maqueta="editorial"] .s-seccion h2 { font-family: "Archivo", sans-serif; font-size: 15px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; text-align: left; border-top: 3px solid var(--texto); border-bottom: 1px solid var(--texto); padding: 12px 0 10px; }
+html[data-maqueta="editorial"] .s-seccion .bajada { font-style: italic; font-size: 17.5px; color: var(--muted); }
+/* Portada = nota principal: titular centrado, foto debajo a todo ancho */
+html[data-maqueta="editorial"] .s-hero { background: var(--fondo); border-bottom: 5px double var(--texto); padding: 54px 0 46px; }
+html[data-maqueta="editorial"] .s-hero--portada { display: flex; flex-direction: column; padding-bottom: 0; }
+html[data-maqueta="editorial"] .s-hero--portada::after { display: none; }
+html[data-maqueta="editorial"] .s-hero--portada .s-hero-in { order: 1; display: block; }
+html[data-maqueta="editorial"] .s-hero--portada .s-portada-img { order: 2; position: relative; inset: auto; width: 100%; max-width: 1120px; height: auto; aspect-ratio: 21 / 9; object-fit: cover; margin: 42px auto 0; }
+html[data-maqueta="editorial"] .s-hero-texto { max-width: 780px; margin: 0 auto; text-align: center; }
+html[data-maqueta="editorial"] .s-hero h1 { font-family: "Playfair Display", Georgia, serif; font-weight: 800; font-size: clamp(38px, 5.6vw, 62px); line-height: 1.08; }
+html[data-maqueta="editorial"] .s-hero-texto p, html[data-maqueta="editorial"] .s-hero-in > div > p { font-size: 19.5px; font-style: italic; color: var(--muted); line-height: 1.55; }
+html[data-maqueta="editorial"] .s-hero .s-avatar { margin: 0 auto; border-radius: 50%; }
+/* Tarjetas: sin caja, filete superior, rotulo de seccion */
+html[data-maqueta="editorial"] .s-tarjeta { background: transparent; border: none; border-radius: 0; box-shadow: none; }
+html[data-maqueta="editorial"] .s-tarjeta img { border-radius: 0; aspect-ratio: 3 / 2; object-fit: cover; width: 100%; }
+html[data-maqueta="editorial"] .s-tarjeta-cuerpo { padding: 15px 2px 0; border-top: 2px solid var(--texto); margin-top: 14px; }
+html[data-maqueta="editorial"] .s-tarjeta .s-tipo { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .18em; font-size: 11px; font-weight: 700; color: var(--acento); margin: 0 0 8px; }
+html[data-maqueta="editorial"] .s-tarjeta h3 { font-family: "Playfair Display", Georgia, serif; font-size: 24px; font-weight: 700; line-height: 1.22; }
+html[data-maqueta="editorial"] .s-tarjeta .s-precio { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 17px; color: var(--texto); }
+html[data-maqueta="editorial"] .s-filtros { gap: 2px; }
+html[data-maqueta="editorial"] .s-filtro { border: none; background: none; border-radius: 0; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-family: "Archivo", sans-serif; font-weight: 600; padding: 8px 12px; }
+html[data-maqueta="editorial"] .s-filtro.activo { background: var(--texto); color: var(--fondo); }
+html[data-maqueta="editorial"] .s-promo { border: 4px double var(--texto); border-radius: 0; background: var(--fondo-2); box-shadow: none; }
+html[data-maqueta="editorial"] .s-promo h3 { font-family: "Playfair Display", Georgia, serif; }
+html[data-maqueta="editorial"] .s-promo img { border-radius: 0; }
+html[data-maqueta="editorial"] .s-equipo-card img { border-radius: 0; }
+html[data-maqueta="editorial"] .s-articulo-img { border-radius: 0; }
+html[data-maqueta="editorial"] .s-footer { background: var(--texto); color: var(--fondo); border-top: 5px double var(--fondo); }
+@media (min-width: 861px) {
+  /* Masthead: nombre gigante centrado y fila de secciones con separadores */
+  html[data-maqueta="editorial"] .s-nav-in { flex-wrap: wrap; justify-content: center; padding-top: 20px; padding-bottom: 0; row-gap: 0; }
+  html[data-maqueta="editorial"] .s-marca { flex-basis: 100%; justify-content: center; margin: 0; font-size: 47px; }
+  html[data-maqueta="editorial"] .s-links { flex-basis: 100%; justify-content: center; border-top: 1px solid var(--texto); margin-top: 15px; padding: 7px 0 9px; }
+  html[data-maqueta="editorial"] .s-links a { text-transform: uppercase; letter-spacing: .14em; font-size: 12.5px; font-family: "Archivo", sans-serif; font-weight: 600; border-radius: 0; }
+  html[data-maqueta="editorial"] .s-links > a + a:not(.s-nav-cta) { border-left: 1px solid var(--borde); }
+  /* Nota principal de Destacados: primera tarjeta a todo ancho, en horizontal */
+  html[data-maqueta="editorial"] section#destacados .s-grilla > .s-tarjeta:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1fr; gap: 30px; align-items: start; }
+  html[data-maqueta="editorial"] section#destacados .s-grilla > .s-tarjeta:first-child img { aspect-ratio: 16 / 10; }
+  html[data-maqueta="editorial"] section#destacados .s-grilla > .s-tarjeta:first-child .s-tarjeta-cuerpo { margin-top: 0; }
+  html[data-maqueta="editorial"] section#destacados .s-grilla > .s-tarjeta:first-child h3 { font-size: 33px; }
+}
+@media (min-width: 861px) and (max-width: 1400px) {
+  /* Colapsada (menu hamburguesa): barra clasica de una fila, como los demas temas */
+  html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-nav-in { flex-wrap: nowrap; justify-content: flex-start; padding-top: 0; }
+  html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-marca { flex-basis: auto; margin: 0 auto 0 0; justify-content: flex-start; font-size: 24px; }
+  html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-links { flex-basis: auto; border-top: none; margin-top: 0; }
+}
+@media (max-width: 860px) {
+  html[data-maqueta="editorial"] .s-hero { padding: 40px 0 34px; }
+  html[data-maqueta="editorial"] .s-hero--portada .s-portada-img { aspect-ratio: 4 / 3; margin-top: 30px; }
+  html[data-maqueta="editorial"] .s-marca { font-size: 21px; }
 }

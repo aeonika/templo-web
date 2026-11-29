@@ -1609,7 +1609,8 @@
       ["corporativa", "Corporativa", "#f6f7f9", "#2e6be6", "Claro y profesional, como la página de una empresa: cajas blancas con borde, azul corporativo y todo ordenado."],
       ["urbana", "Urbana", "#f4f2ec", "#c8f31d", "Cartelera callejera: bordes gruesos, sombras duras, tipografía gigante en mayúsculas y un acento ácido. Ideal para indumentaria urbana y marcas jóvenes."],
       ["abismo", "Abismo", "#0b0908", "#b3122e", "Cámara ritual: negro profundo, esquinas afiladas, serif de ceremonia y el emblema sobre el nombre. Pensado para magia negra, sendero izquierdo y trabajos oscuros."],
-      ["boutique", "Boutique", "#fdf6f1", "#bc5a34", "Tienda de belleza: tonos empolvados, fotos en arco, tarjetas sin borde sobre fondos suaves y botones negros. Pensado para cosmética, skincare y perfumería."]
+      ["boutique", "Boutique", "#fdf6f1", "#bc5a34", "Tienda de belleza: tonos empolvados, fotos en arco, tarjetas sin borde sobre fondos suaves y botones negros. Pensado para cosmética, skincare y perfumería."],
+      ["editorial", "Editorial", "#fdfcf7", "#a6192e", "Diario clásico: cabecera gigante entre filetes, nota principal con foto a todo ancho, secciones con separadores y río de artículos. Pensado para revistas, blogs y creadores de contenido."]
     ];
     var paletasDefs = {
       clasica: [
@@ -1652,9 +1653,14 @@
         ["rosa", "Rosa empolvado", "#fdf6f1", "#bc5a34"],
         ["arena", "Arena cálida", "#faf6ee", "#9a7b2d"],
         ["lila", "Lila suave", "#f7f4fa", "#7a5ea8"]
+      ],
+      editorial: [
+        ["tinta", "Tinta y papel", "#fdfcf7", "#a6192e"],
+        ["prensa", "Azul prensa", "#fbfaf6", "#1d3fae"],
+        ["sepia", "Sepia", "#faf5ec", "#7a4a21"]
       ]
     };
-    var maquetaSitio = ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique"].indexOf(sitio.maqueta) !== -1 ? sitio.maqueta : "clasica";
+    var maquetaSitio = ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].indexOf(sitio.maqueta) !== -1 ? sitio.maqueta : "clasica";
     var urlSitio = "sitio/" + sitio.slug;
     var urlAbsoluta = new URL(urlSitio, location.href).href;
     var iconosPanel = [["vela", "Vela"], ["luna", "Luna"], ["estrella", "Estrella"], ["carta", "Carta de tarot"], ["libro", "Libro"], ["cristal", "Cristal"], ["ojo", "Ojo"], ["llave", "Llave"], ["pocion", "Poción"], ["planta", "Planta"], ["camion", "Envíos"], ["paquete", "Paquete"], ["remera", "Ropa"], ["comida", "Comida"], ["tarjeta", "Tarjeta / pagos"], ["billete", "Efectivo"], ["reloj", "Horario"], ["pin", "Ubicación"], ["escudo", "Garantía"], ["etiqueta", "Ofertas"], ["regalo", "Regalo"], ["calendario", "Reservas / turnos"], ["check", "Check"], ["corazon", "Corazón"], ["casa", "Local"]];
@@ -1778,7 +1784,7 @@
           "<span class='tema-prev' style='--tp-fondo:" + dd[2] + ";--tp-acento:" + dd[3] + "'><span class='tema-barra'></span><span class='tema-linea'></span><span class='tema-linea corta'></span></span>" +
           "<span class='tema-nombre'>Diseño " + dd[1] + "</span><span class='tema-desc'>" + dd[4] + "</span></label>";
       }).join("") + "</div>" +
-      ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique"].map(function (mq) {
+      ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].map(function (mq) {
         return "<div class='paletas' id='paletas-" + mq + "'" + (maquetaSitio === mq ? "" : " hidden") + ">" +
           paletasDefs[mq].map(function (pd) {
             return "<label class='paleta'><input type='radio' name='tema' value='" + pd[0] + "'" + (sitio.tema === pd[0] ? " checked" : "") + ">" +
@@ -1941,7 +1947,7 @@
     cont.querySelectorAll("[name=maqueta]").forEach(function (r) {
       r.addEventListener("change", function () {
         var mq = r.value;
-        ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique"].forEach(function (x) {
+        ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].forEach(function (x) {
           var caja = $("#paletas-" + x);
           if (caja) caja.hidden = x !== mq;
         });
