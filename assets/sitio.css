@@ -1659,3 +1659,7 @@ html[data-maqueta="editorial"] .car-drawer { border-left: 4px double var(--texto
 html[data-maqueta="editorial"] .car-cab h2 { font-family: "Playfair Display", Georgia, serif; }
 html[data-maqueta="abismo"] .car-fab { border-radius: 0; border-color: color-mix(in srgb, var(--acento) 60%, transparent); }
 html[data-maqueta="abismo"] .car-drawer { border-left: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); }
+html[data-maqueta="urbana"] .car-cab { border-bottom: 2.5px solid var(--borde); }
+html[data-maqueta="urbana"] .car-pie { border-top: 2.5px solid var(--borde); }
+html[data-maqueta="urbana"] .car-item { border-bottom: 2px solid var(--borde); }
+html[data-maqueta="urbana"] .car-item img { border: 2px solid var(--borde); border-radius: 2px; }
