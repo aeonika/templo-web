@@ -33,7 +33,7 @@
   document.getElementById("s-nav").innerHTML =
     '<div class="s-nav-in"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><nav class="s-links"><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></nav></div>';
-  TW.pintarSesionSitio(sitio);
+  var pSesionSitio = TW.pintarSesionSitio(sitio);
   document.getElementById("s-footer").innerHTML =
     '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
     '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
@@ -163,6 +163,7 @@
     var bAddDet = document.getElementById("car-add-detalle");
     if (bAddDet) bAddDet.addEventListener("click", function () { if (TW._carritoAgregar) TW._carritoAgregar(p.id, talleSelDet(), cantDet, true); });
   }
+  try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();
 
   var imgGrande = document.getElementById("dprod-img");

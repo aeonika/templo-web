@@ -26,6 +26,10 @@
   }
   var sitio = rs.data;
   var mod = sitio.modulos || {};
+  // Pintados tardios que deben terminar ANTES de levantar la pantalla
+  // de carga (la sesion de la barra y el boton de membresia del hero):
+  // si llegaran despues, la barra y el hero se moverian a la vista.
+  var pendientes = [];
   document.title = sitio.nombre + (TW.marcaNombre && TW.marcaNombre() ? " · " + TW.marcaNombre() : "");
   document.documentElement.dataset.tema = sitio.tema || "crepusculo";
   var MAQUETA_PREMIUM = ["dorado", "medianoche", "violeta", "esmeralda", "terracota"];
@@ -91,7 +95,7 @@
     enlaces.map(function (e) { return '<a href="' + e[1] + '">' + e[0] + "</a>"; }).join("") +
     (sitio.whatsapp ? '<a class="s-nav-cta" href="https://wa.me/' + String(sitio.whatsapp).replace(/[^0-9]/g, "") + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>WhatsApp</a>' : "") +
     '<span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></nav></div>';
-  TW.pintarSesionSitio(sitio);
+  pendientes.push(TW.pintarSesionSitio(sitio));
   var burger = document.getElementById("s-burger");
   if (burger) burger.addEventListener("click", function () {
     burger.setAttribute("aria-expanded", nav.classList.toggle("abierta") ? "true" : "false");
@@ -520,7 +524,7 @@
   // este sitio solamente; no conecta con otros sitios de la plataforma)
   var zonaMiembro = document.getElementById("s-miembro");
   if (zonaMiembro) {
-    (async function () {
+    pendientes.push((async function () {
       var u = await TW.usuario();
       if (!u) {
         zonaMiembro.innerHTML = '<a class="btn" href="/panel.html?s=' + encodeURIComponent(slug) + '">Unirse al sitio</a>';
@@ -546,7 +550,7 @@
         }
       };
       pintarMiembro();
-    })();
+    })());
   }
   // Filtros por categoria del catalogo
   main.querySelectorAll(".s-filtro").forEach(function (b) {
@@ -642,5 +646,6 @@
     Object.keys(porId).forEach(function (id) { var sec = document.getElementById(id); if (sec) spy.observe(sec); });
   }
 
+  try { await Promise.race([Promise.all(pendientes), new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();
 })();

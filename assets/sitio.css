@@ -250,7 +250,7 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .s-nav.con-sombra { box-shadow: 0 12px 32px -16px color-mix(in srgb, var(--negro) 55%, transparent); }
 .s-nav-in { max-width: 1120px; margin: 0 auto; padding: 0 20px; min-height: 64px; display: flex; align-items: center; gap: 28px; }
 .s-marca { font: 600 17px var(--fuente-titulos); color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; gap: 11px; letter-spacing: 0.01em; margin-right: auto; white-space: nowrap; }
-.s-marca img { height: 36px; width: auto; max-width: 150px; object-fit: contain; }
+.s-marca img { width: 36px; height: 36px; max-width: 150px; object-fit: contain; }
 .s-links { display: flex; align-items: center; gap: 4px; }
 .s-links a { color: var(--muted); text-decoration: none; font-size: 14.5px; font-weight: 500; padding: 8px 12px; border-radius: 8px; transition: color 0.18s ease, background 0.18s ease; white-space: nowrap; }
 .s-links a:hover { color: var(--texto); background: color-mix(in srgb, var(--texto) 6%, transparent); }
@@ -920,7 +920,7 @@ html[data-maqueta="aurora"] .s-feed-item:hover img { transform: scale(1.02); }
   .s-nav:has(.s-links > :nth-child(8)) .s-links { gap: 2px; }
   .s-nav:has(.s-links > :nth-child(8)) .s-links a { padding: 8px 7px; font-size: 13.5px; }
   .s-nav:has(.s-links > :nth-child(8)) .s-marca { font-size: 16px; }
-  .s-nav:has(.s-links > :nth-child(8)) .s-marca img { height: 32px; }
+  .s-nav:has(.s-links > :nth-child(8)) .s-marca img { width: 32px; height: 32px; }
 }
 
 

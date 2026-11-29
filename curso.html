@@ -26,7 +26,7 @@ try { var _ps = location.pathname.split("/").filter(Boolean); var _sl = _ps[1] |
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img class="splash-logo" id="splash-logo" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><p class="splash-nombre" id="splash-nombre"></p><div class="splash-giro"></div></div>
-<script>try { var _pp = location.pathname.split("/").filter(Boolean); var _psl = _pp[1] || new URLSearchParams(location.search).get("s") || ""; var _pt = JSON.parse(localStorage.getItem("tw_tema_" + _psl) || "null"); if (_pt) { var _li = document.getElementById("splash-logo"); if (_li && _pt.logo) { _li.src = _pt.logo; _li.classList.add("listo"); } var _ln = document.getElementById("splash-nombre"); if (_ln && _pt.nombre) _ln.textContent = _pt.nombre; } } catch (e) {}</script>
+<script>try { var _pp = location.pathname.split("/").filter(Boolean); var _psl = _pp[1] || new URLSearchParams(location.search).get("s") || ""; var _pt = JSON.parse(localStorage.getItem("tw_tema_" + _psl) || "null"); if (_pt) { var _li = document.getElementById("splash-logo"); if (_li && _pt.logo) { _li.src = _pt.logo; if (_li.complete && _li.naturalWidth > 0) _li.classList.add("listo"); else _li.onload = function () { _li.classList.add("listo"); }; } var _ln = document.getElementById("splash-nombre"); if (_ln && _pt.nombre) _ln.textContent = _pt.nombre; } } catch (e) {}</script>
 <header class="s-nav" id="s-nav"></header>
 <main id="s-main">
   <p class="s-cargando">Cargando el curso…</p>

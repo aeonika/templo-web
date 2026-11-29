@@ -192,14 +192,33 @@
     // Como finSplash, pero espera a que las fuentes de la pagina esten
     // cargadas: si el splash se levanta antes, los titulos se pintan con
     // la fuente de reserva y al llegar la verdadera el contenido salta.
-    // Espera maxima 1,2 s para no demorar la entrada.
+    // Espera maxima 1,5 s para no demorar la entrada.
     finSplashFuentes: function () {
       var listo = false;
       var levantar = function () { if (!listo) { listo = true; TW.finSplash(); } };
       try {
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(levantar);
-          setTimeout(levantar, 1200);
+        // Forzar el primer calculo de estilos: recien con la pagina
+        // maquetada el navegador empieza a descargar las fuentes que
+        // usa; sin esto, fonts.ready puede resolverse antes de que
+        // arranque ninguna descarga y el cambio de fuente (que mueve
+        // titulos, botones y tarjetas) queda a la vista del visitante.
+        void document.body.offsetHeight;
+        if (document.fonts && document.fonts.load) {
+          var cs = getComputedStyle(document.documentElement);
+          var fams = [];
+          ["--fuente-titulos", "--fuente-cuerpo"].forEach(function (v) {
+            var f = (cs.getPropertyValue(v) || "").split(",")[0].trim();
+            if (f && fams.indexOf(f) < 0) fams.push(f);
+          });
+          var cargas = [document.fonts.ready];
+          fams.forEach(function (f) {
+            [400, 500, 600, 700].forEach(function (w) {
+              cargas.push(document.fonts.load(w + " 24px " + f, "Ag").catch(function () {}));
+            });
+            cargas.push(document.fonts.load("italic 400 16px " + f, "Ag").catch(function () {}));
+          });
+          Promise.all(cargas).then(levantar);
+          setTimeout(levantar, 1500);
         } else levantar();
       } catch (e) { levantar(); }
     },
@@ -210,7 +229,14 @@
       var s = document.getElementById("splash");
       if (!s || !sitio) return;
       var img = document.getElementById("splash-logo");
-      if (img && sitio.logo_url) { img.src = sitio.logo_url; img.hidden = false; img.classList.add("listo"); }
+      if (img && sitio.logo_url) {
+        // El logo se muestra recien cuando la imagen termino de cargar:
+        // mostrarla a mitad de carga la pinta deformada por un instante.
+        img.hidden = false;
+        if (img.getAttribute("src") !== sitio.logo_url) { img.classList.remove("listo"); img.src = sitio.logo_url; }
+        if (img.complete && img.naturalWidth > 0) img.classList.add("listo");
+        else { img.onload = function () { img.classList.add("listo"); }; img.onerror = function () {}; }
+      }
       var nom = document.getElementById("splash-nombre");
       if (nom) nom.textContent = sitio.nombre || "";
     },
