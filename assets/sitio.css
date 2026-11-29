@@ -9,38 +9,6 @@ html { scrollbar-gutter: stable; }
   --fuente-titulos: "Cinzel", Georgia, serif;
   --fuente-cuerpo: "Poppins", system-ui, sans-serif;
   --radio: 14px; --negro: #000; --blanco: #fff;
-  --t-crepusculo-fondo: #030305;
-  --t-crepusculo-fondo-2: #0b0b13;
-  --t-crepusculo-tarjeta: #14141e;
-  --t-crepusculo-texto: #f0f0f5;
-  --t-crepusculo-muted: #9d9db2;
-  --t-crepusculo-borde: #26262f;
-  --t-crepusculo-acento: #00e5ff;
-  --t-crepusculo-acento-texto: #02181d;
-  --t-pergamino-fondo: #f6f1e7;
-  --t-pergamino-fondo-2: #efe7d6;
-  --t-pergamino-tarjeta: #fffdf7;
-  --t-pergamino-texto: #2b2118;
-  --t-pergamino-muted: #7a6a58;
-  --t-pergamino-borde: #ddd0b8;
-  --t-pergamino-acento: #9a6a1f;
-  --t-pergamino-acento-texto: #fffdf7;
-  --t-bosque-fondo: #0e1a14;
-  --t-bosque-fondo-2: #14261d;
-  --t-bosque-tarjeta: #183023;
-  --t-bosque-texto: #e8f2ea;
-  --t-bosque-muted: #9db8a6;
-  --t-bosque-borde: #274434;
-  --t-bosque-acento: #7fc98f;
-  --t-bosque-acento-texto: #0e1a14;
-  --t-obsidiana-fondo: #0a0a0c;
-  --t-obsidiana-fondo-2: #121215;
-  --t-obsidiana-tarjeta: #17171b;
-  --t-obsidiana-texto: #f2efe9;
-  --t-obsidiana-muted: #a49e93;
-  --t-obsidiana-borde: #2b2b31;
-  --t-obsidiana-acento: #d9a441;
-  --t-obsidiana-acento-texto: #0a0a0c;
   --t-dorado-fondo: #0d0906;
   --t-dorado-fondo-2: #141009;
   --t-dorado-tarjeta: #1a120a;
@@ -49,14 +17,6 @@ html { scrollbar-gutter: stable; }
   --t-dorado-borde: #3a2c1c;
   --t-dorado-acento: #c9a45c;
   --t-dorado-acento-texto: #1d1405;
-  --t-marfil-fondo: #f7f2e9;
-  --t-marfil-fondo-2: #efe8da;
-  --t-marfil-tarjeta: #fffdf7;
-  --t-marfil-texto: #241d14;
-  --t-marfil-muted: #7d7261;
-  --t-marfil-borde: #ddd2bd;
-  --t-marfil-acento: #8a3324;
-  --t-marfil-acento-texto: #fff8ee;
   --t-medianoche-fondo: #030305;
   --t-medianoche-fondo-2: #07090f;
   --t-medianoche-tarjeta: #0b0e14;
@@ -210,12 +170,7 @@ html { scrollbar-gutter: stable; }
   --t-sepia-acento: #7a4a21;
   --t-sepia-acento-texto: #ffffff;
 }
-html[data-tema="crepusculo"] { --fondo: var(--t-crepusculo-fondo); --fondo-2: var(--t-crepusculo-fondo-2); --tarjeta: var(--t-crepusculo-tarjeta); --texto: var(--t-crepusculo-texto); --muted: var(--t-crepusculo-muted); --borde: var(--t-crepusculo-borde); --acento: var(--t-crepusculo-acento); --acento-texto: var(--t-crepusculo-acento-texto); }
-html[data-tema="pergamino"] { --fondo: var(--t-pergamino-fondo); --fondo-2: var(--t-pergamino-fondo-2); --tarjeta: var(--t-pergamino-tarjeta); --texto: var(--t-pergamino-texto); --muted: var(--t-pergamino-muted); --borde: var(--t-pergamino-borde); --acento: var(--t-pergamino-acento); --acento-texto: var(--t-pergamino-acento-texto); }
-html[data-tema="bosque"] { --fondo: var(--t-bosque-fondo); --fondo-2: var(--t-bosque-fondo-2); --tarjeta: var(--t-bosque-tarjeta); --texto: var(--t-bosque-texto); --muted: var(--t-bosque-muted); --borde: var(--t-bosque-borde); --acento: var(--t-bosque-acento); --acento-texto: var(--t-bosque-acento-texto); }
-html[data-tema="obsidiana"] { --fondo: var(--t-obsidiana-fondo); --fondo-2: var(--t-obsidiana-fondo-2); --tarjeta: var(--t-obsidiana-tarjeta); --texto: var(--t-obsidiana-texto); --muted: var(--t-obsidiana-muted); --borde: var(--t-obsidiana-borde); --acento: var(--t-obsidiana-acento); --acento-texto: var(--t-obsidiana-acento-texto); }
 html[data-tema="dorado"] { --fondo: var(--t-dorado-fondo); --fondo-2: var(--t-dorado-fondo-2); --tarjeta: var(--t-dorado-tarjeta); --texto: var(--t-dorado-texto); --muted: var(--t-dorado-muted); --borde: var(--t-dorado-borde); --acento: var(--t-dorado-acento); --acento-texto: var(--t-dorado-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
-html[data-tema="marfil"] { --fondo: var(--t-marfil-fondo); --fondo-2: var(--t-marfil-fondo-2); --tarjeta: var(--t-marfil-tarjeta); --texto: var(--t-marfil-texto); --muted: var(--t-marfil-muted); --borde: var(--t-marfil-borde); --acento: var(--t-marfil-acento); --acento-texto: var(--t-marfil-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 10px; }
 html[data-tema="medianoche"] { --fondo: var(--t-medianoche-fondo); --fondo-2: var(--t-medianoche-fondo-2); --tarjeta: var(--t-medianoche-tarjeta); --texto: var(--t-medianoche-texto); --muted: var(--t-medianoche-muted); --borde: var(--t-medianoche-borde); --acento: var(--t-medianoche-acento); --acento-texto: var(--t-medianoche-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
 html[data-tema="violeta"] { --fondo: var(--t-violeta-fondo); --fondo-2: var(--t-violeta-fondo-2); --tarjeta: var(--t-violeta-tarjeta); --texto: var(--t-violeta-texto); --muted: var(--t-violeta-muted); --borde: var(--t-violeta-borde); --acento: var(--t-violeta-acento); --acento-texto: var(--t-violeta-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
 html[data-tema="esmeralda"] { --fondo: var(--t-esmeralda-fondo); --fondo-2: var(--t-esmeralda-fondo-2); --tarjeta: var(--t-esmeralda-tarjeta); --texto: var(--t-esmeralda-texto); --muted: var(--t-esmeralda-muted); --borde: var(--t-esmeralda-borde); --acento: var(--t-esmeralda-acento); --acento-texto: var(--t-esmeralda-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
@@ -542,26 +497,6 @@ html[data-maqueta="premium"] .s-tarjeta.destacada img { animation: premium-respl
 /* ============================== tema Marfil · editorial claro ==============================
    Papel y tinta: hojas con sombra suave, texto a la izquierda, un solo
    acento terracota. La contracara diurna del Premium. */
-html[data-tema="marfil"] .s-seccion h2 { color: var(--texto); }
-html[data-tema="marfil"] .s-tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--texto) 45%, transparent); text-align: left; overflow: hidden; transition: transform 0.25s ease, box-shadow 0.25s ease; }
-html[data-tema="marfil"] .s-tarjeta:hover { transform: translateY(-4px); box-shadow: 0 22px 38px -20px color-mix(in srgb, var(--texto) 50%, transparent); }
-html[data-tema="marfil"] .s-tarjeta img { aspect-ratio: 16 / 10; border-radius: 0; transition: transform 0.5s ease; }
-html[data-tema="marfil"] .s-tarjeta:hover img { transform: scale(1.04); }
-html[data-tema="marfil"] .s-tarjeta-cuerpo { text-align: left; padding: 18px 20px 20px; }
-html[data-tema="marfil"] .s-tarjeta h3 { color: var(--texto); }
-html[data-tema="marfil"] .s-tarjeta h3::before { background: var(--acento); margin-inline: 0; }
-html[data-tema="marfil"] .s-precio { color: var(--acento); }
-html[data-tema="marfil"] .s-articulo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--texto) 45%, transparent); padding: 14px; }
-html[data-tema="marfil"] .s-articulo:nth-child(even) { flex-direction: row-reverse; }
-html[data-tema="marfil"] .s-articulo-img { border-radius: 6px; }
-html[data-tema="marfil"] .btn-acento { background: var(--acento); color: var(--acento-texto); border-radius: 8px; box-shadow: none; }
-html[data-tema="marfil"] .btn-acento:hover { background: var(--acento); filter: brightness(1.08); }
-html[data-tema="marfil"] .s-nav-cta { border-radius: 999px; }
-html[data-tema="marfil"] .revelar { opacity: 1; transform: none; }
-html[data-tema="marfil"] .revelar:not(.visible) { @starting-style { opacity: 0; transform: translateY(14px); } }
-html[data-tema="marfil"] .revelar.visible { opacity: 1; transform: none; transition: opacity 0.6s ease, transform 0.6s ease; }
-@media (max-width: 700px) { html[data-tema="marfil"] .s-articulo:nth-child(even) { flex-direction: column; } }
-@media (prefers-reduced-motion: reduce) { html[data-tema="marfil"] .s-tarjeta, html[data-tema="marfil"] .s-tarjeta img { transition: none; } }
 
 /* ============================== Paletas sobre la maqueta Premium ==============================
    El diseño Premium (data-maqueta="premium") tiene sus paletas de color:
@@ -1583,7 +1518,7 @@ html[data-maqueta="editorial"] .s-footer { background: var(--texto); color: var(
   html[data-maqueta="editorial"] section#destacados .s-grilla > .s-tarjeta:first-child h3 { font-size: 33px; }
 }
 @media (min-width: 861px) and (max-width: 1400px) {
-  /* Colapsada (menu hamburguesa): barra clasica de una fila, como los demas temas */
+  /* Colapsada (menu hamburguesa): barra comun de una fila, como los demas temas */
   html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-nav-in { flex-wrap: nowrap; justify-content: flex-start; padding-top: 0; }
   html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-marca { flex-basis: auto; margin: 0 auto 0 0; justify-content: flex-start; font-size: 24px; }
   html[data-maqueta="editorial"] .s-nav:has(.s-links > :nth-child(8)) .s-links { flex-basis: auto; border-top: none; margin-top: 0; }

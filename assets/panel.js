@@ -1604,7 +1604,6 @@
       ["contacto", "Contacto", "Tu dirección, teléfono, horario, mapa de Google y redes en una sección propia, con animación"]
     ];
     var disenosDefs = [
-      ["clasica", "Clásica", "#030305", "#00e5ff", "El diseño original: directo y versátil, para cualquier rubro."],
       ["premium", "Gala", "#0d0906", "#c9a45c", "Títulos centrados, divisor ornamental y fotos con marco: el diseño de gala."],
       ["aurora", "Aurora", "#0d0a14", "#a78bfa", "Sin cajas: las fotos flotan sobre el fondo, el precio va en pastilla sobre la foto y los títulos son modernos. El diseño nuevo."],
       ["corporativa", "Corporativa", "#f6f7f9", "#2e6be6", "Claro y profesional, como la página de una empresa: cajas blancas con borde, azul corporativo y todo ordenado."],
@@ -1614,13 +1613,6 @@
       ["editorial", "Editorial", "#fdfcf7", "#a6192e", "Diario clásico: cabecera gigante entre filetes, nota principal con foto a todo ancho, secciones con separadores y río de artículos. Pensado para revistas, blogs y creadores de contenido."]
     ];
     var paletasDefs = {
-      clasica: [
-        ["crepusculo", "Oscuro cyan", "#030305", "#00e5ff"],
-        ["pergamino", "Papel y dorado", "#f6f1e7", "#9a6a1f"],
-        ["bosque", "Verde sereno", "#0e1a14", "#7fc98f"],
-        ["obsidiana", "Negro y dorado", "#0a0a0c", "#d9a441"],
-        ["marfil", "Claro terracota", "#f7f2e9", "#8a3324"]
-      ],
       premium: [
         ["dorado", "Dorado cálido", "#0d0906", "#c9a45c"],
         ["medianoche", "Oscuro cyan", "#030305", "#00e5ff"],
@@ -1661,7 +1653,7 @@
         ["sepia", "Sepia", "#faf5ec", "#7a4a21"]
       ]
     };
-    var maquetaSitio = ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].indexOf(sitio.maqueta) !== -1 ? sitio.maqueta : "clasica";
+    var maquetaSitio = ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].indexOf(sitio.maqueta) !== -1 ? sitio.maqueta : "corporativa";
     var urlSitio = "sitio/" + sitio.slug;
     var urlAbsoluta = new URL(urlSitio, location.href).href;
     var iconosPanel = [["vela", "Vela"], ["luna", "Luna"], ["estrella", "Estrella"], ["carta", "Carta de tarot"], ["libro", "Libro"], ["cristal", "Cristal"], ["ojo", "Ojo"], ["llave", "Llave"], ["pocion", "Poción"], ["planta", "Planta"], ["camion", "Envíos"], ["paquete", "Paquete"], ["remera", "Ropa"], ["comida", "Comida"], ["tarjeta", "Tarjeta / pagos"], ["billete", "Efectivo"], ["reloj", "Horario"], ["pin", "Ubicación"], ["escudo", "Garantía"], ["etiqueta", "Ofertas"], ["regalo", "Regalo"], ["calendario", "Reservas / turnos"], ["check", "Check"], ["corazon", "Corazón"], ["casa", "Local"]];
@@ -1785,7 +1777,7 @@
           "<span class='tema-prev' style='--tp-fondo:" + dd[2] + ";--tp-acento:" + dd[3] + "'><span class='tema-barra'></span><span class='tema-linea'></span><span class='tema-linea corta'></span></span>" +
           "<span class='tema-nombre'>Diseño " + dd[1] + "</span><span class='tema-desc'>" + dd[4] + "</span></label>";
       }).join("") + "</div>" +
-      ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].map(function (mq) {
+      ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].map(function (mq) {
         return "<div class='paletas' id='paletas-" + mq + "'" + (maquetaSitio === mq ? "" : " hidden") + ">" +
           paletasDefs[mq].map(function (pd) {
             return "<label class='paleta'><input type='radio' name='tema' value='" + pd[0] + "'" + (sitio.tema === pd[0] ? " checked" : "") + ">" +
@@ -1951,7 +1943,7 @@
     cont.querySelectorAll("[name=maqueta]").forEach(function (r) {
       r.addEventListener("change", function () {
         var mq = r.value;
-        ["clasica", "premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].forEach(function (x) {
+        ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].forEach(function (x) {
           var caja = $("#paletas-" + x);
           if (caja) caja.hidden = x !== mq;
         });
@@ -2191,7 +2183,7 @@
         nombre: f.get("nombre"), descripcion: f.get("descripcion") || "",
         quienes_somos: f.get("quienes_somos") || "", logo_url: f.get("logo_url") || null,
         foto_url: f.get("foto_url") || null, avatar_url: f.get("avatar_url") || null, whatsapp: f.get("whatsapp") || null,
-        email: f.get("email") || null, tema: f.get("tema"), maqueta: f.get("maqueta") || "clasica",
+        email: f.get("email") || null, tema: f.get("tema"), maqueta: f.get("maqueta") || "corporativa",
         acento: f.get("acento") || null, footer_texto: f.get("footer_texto") || "",
         fondo_url: f.get("fondo_url") || null,
         rasgos: rasgosNuevos,
