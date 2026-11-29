@@ -120,7 +120,7 @@
       ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
       : (wa ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
 
-  var compraHtml = (wa && !agotado)
+  var compraHtml = (wa && !agotado && p.tipo !== "digital")
     ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +
       '<button type="button" class="btn' + (linkPago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
     : "";
@@ -137,7 +137,7 @@
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
 
   // ---------- carrito: cantidad, talle y agregar
-  if (wa && !agotado && TW.iniciarCarrito) {
+  if (wa && !agotado && p.tipo !== "digital" && TW.iniciarCarrito) {
     var catDet = {};
     catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: st };
     TW.iniciarCarrito(sitio, catDet);
