@@ -1591,3 +1591,9 @@ html[data-maqueta="editorial"] .s-footer { background: var(--texto); color: var(
   html[data-maqueta="editorial"] .s-hero--portada .s-portada-img { aspect-ratio: 4 / 3; margin-top: 30px; }
   html[data-maqueta="editorial"] .s-marca { font-size: 21px; }
 }
+/* Editorial: articulos sin caja, con filete y fecha-rotulo */
+html[data-maqueta="editorial"] .s-articulo { background: transparent; border: none; border-radius: 0; padding: 0; box-shadow: none; }
+html[data-maqueta="editorial"] .s-articulo-img { aspect-ratio: 3 / 2; object-fit: cover; width: 100%; }
+html[data-maqueta="editorial"] .s-articulo-cuerpo { border-top: 2px solid var(--texto); margin-top: 14px; padding-top: 13px; }
+html[data-maqueta="editorial"] .s-articulo .fecha { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .16em; font-size: 11px; font-weight: 700; color: var(--acento); }
+html[data-maqueta="editorial"] .s-articulo h3 { font-family: "Playfair Display", Georgia, serif; font-size: 23px; line-height: 1.22; }
