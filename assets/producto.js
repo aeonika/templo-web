@@ -95,13 +95,15 @@
       }).join("") + "</div>" : "") + "</div>";
   }
 
+  var cobrable = TW.cobrable ? TW.cobrable(p, sitio.config) : true;
+  var linkPago = cobrable ? p.link_pago : null;
   var metodos = TW.metodosEfectivos(p, sitio.config);
   var pagosHtml = "";
-  if (Number(p.precio) > 0) {
+  if (Number(p.precio) > 0 && cobrable) {
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago);
   }
   var comprobanteHtml = "";
-  if (Number(p.precio) > 0) {
+  if (Number(p.precio) > 0 && cobrable) {
     if (usuario) {
       comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
@@ -114,13 +116,13 @@
   }
   var accionHtml = agotado
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
-    : (p.link_pago
-      ? '<a class="btn btn-acento" href="' + TW.esc(p.link_pago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
+    : (linkPago
+      ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
       : (wa ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
 
   var compraHtml = (wa && !agotado)
     ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +
-      '<button type="button" class="btn' + (p.link_pago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
+      '<button type="button" class="btn' + (linkPago ? "" : " btn-acento") + '" id="car-add-detalle">Agregar al carrito</button></div>'
     : "";
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +

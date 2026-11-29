@@ -474,6 +474,19 @@
       if (modo === "ambos") return TW.metodosDeSitio(cfg).concat(propios);
       return TW.metodosDeSitio(cfg);
     },
+    // Un producto se puede pagar por adelantado si es digital, si el
+    // sitio habilito el pago anticipado para su tipo (config
+    // pago_anticipado_fisicos / pago_anticipado_servicios) o si el
+    // producto mismo lo permite (pago_anticipado). Los demas se venden
+    // por WhatsApp: el vendedor confirma el stock o pasa el presupuesto
+    // antes de cobrar, y nadie paga por algo que no esta o no se cotizo.
+    cobrable: function (p, cfg) {
+      if (!p) return true;
+      if (p.pago_anticipado) return true;
+      if (p.tipo === "fisico") return !!(cfg && cfg.pago_anticipado_fisicos);
+      if (p.tipo === "servicio") return !!(cfg && cfg.pago_anticipado_servicios);
+      return true;
+    },
     // Dominio de cada servicio para traer su icono (favicon). Si el
     // servicio no esta en el mapa, se muestra la inicial como icono.
     LOGOS_METODO: { "Mercado Pago": "mercadopago.com.ar", "Cuenta DNI": "bancoprovincia.com.ar", "BNA+": "bna.com.ar", "Ualá": "uala.com.ar", "Brubank": "brubank.com", "Naranja X": "naranjax.com", "Personal Pay": "personalpay.com.ar", "Banco Galicia": "galicia.com.ar", "Banco Macro": "macro.com.ar", "Santander": "santander.com.ar", "BBVA": "bbva.com.ar", "Modo": "modo.com.ar", "Binance": "binance.com", "PayPal": "paypal.com", "Wise": "wise.com", "Payoneer": "payoneer.com", "Skrill": "skrill.com", "Cuenta RUT / BancoEstado": "bancoestado.cl", "Mach": "somosmach.cl", "Tenpo": "tenpo.cl", "Webpay / Transbank": "transbank.cl", "Banco de Chile": "bancochile.cl", "Khipu": "khipu.com", "Nequi": "nequi.com.co", "Daviplata": "daviplata.com", "Bancolombia": "bancolombia.com", "PSE": "pse.com.co", "Banco de Bogotá": "bancodebogota.com", "OXXO": "oxxo.com", "BBVA México": "bbva.mx", "Santander México": "santander.com.mx", "Banco Azteca": "bancoazteca.com.mx", "Clip": "clip.mx", "Yape": "yape.com.pe", "Plin": "plin.pe", "BCP": "viabcp.com", "Interbank": "interbank.pe", "BBVA Perú": "bbva.pe", "Prex": "prexcard.com", "OCA": "oca.com.uy", "Banco República (BROU)": "brou.com.uy", "Bizum": "bizum.es", "CaixaBank": "caixabank.es", "Revolut": "revolut.com", "Banco de Venezuela": "banvenez.com", "Banesco": "banesco.com", "Mercantil": "mercantilbanco.com", "Zelle": "zellepay.com", "Banco Unión": "bancounion.com.bo", "Tigo Money": "tigo.com", "Banco Itaú": "itau.com.py", "Visión Banco": "visionbanco.com", "Banco Pichincha": "pichincha.com", "Banco Guayaquil": "bancoguayaquil.com", "Produbanco": "produbanco.com.ec", "Banco Nacional": "bncr.fi.cr", "Banco de Costa Rica": "bancobcr.com" },

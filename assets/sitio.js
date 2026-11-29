@@ -189,14 +189,15 @@
       }).join("") + "</div>";
     }
     var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + p.id;
+    var linkPago = (TW.cobrable ? TW.cobrable(p, sitio.config) : true) ? p.link_pago : null;
     var boton = agotado
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
-      : (p.link_pago
-        ? '<a class="btn btn-acento" href="' + TW.esc(p.link_pago) + '" target="_blank" rel="noopener">Comprar</a>'
+      : (linkPago
+        ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
         : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar</a>' : ""));
-    var btnCarrito = (wa && !agotado) ? '<button type="button" class="btn car-add' + (p.link_pago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
+    var btnCarrito = (wa && !agotado) ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
     var acciones = btnCarrito
-      ? (p.link_pago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
+      ? (linkPago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +

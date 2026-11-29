@@ -72,6 +72,7 @@ create table if not exists public.productos (
   id uuid primary key default gen_random_uuid(),
   sitio_id uuid not null references public.sitios (id) on delete cascade,
   tipo text not null default 'fisico' check (tipo in ('fisico', 'digital', 'servicio')),
+  pago_anticipado boolean not null default false,
   nombre text not null,
   descripcion text not null default '',
   precio numeric(12, 2),

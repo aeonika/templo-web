@@ -872,7 +872,7 @@
   var CFG = {
     productos: {
       titulo: "Productos y servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
-      bajada: "Físicos, digitales o servicios. El botón de compra usa tu link de pago; sin link, el visitante consulta por WhatsApp. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
+      bajada: "Físicos, digitales o servicios. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"], ["servicio", "Servicio"]] },
@@ -886,6 +886,7 @@
         { k: "stock", et: "Stock total (vacío = sin control de stock)", tipo: "number" },
         { k: "variantes", et: "Talles y stock por talle", tipo: "talles2" },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio." },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", desc: "Solo para físicos y servicios: si tu sitio los vende solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "galeria", et: "Más imágenes (galería de la pantalla de detalle)", tipo: "galeria", max: 2, ayuda: "La imagen principal + hasta 2 más: máximo 3 imágenes por producto. En los servicios se muestra solo la imagen principal." },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
@@ -1842,7 +1843,9 @@
       tallesDefs.map(function (t) { return "<option value='" + t[0] + "'" + ((configSitio.talle_sistema || "letras") === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") +
       "</select></label></div>" +
       "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
-      "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label></div>" +
+      "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label>" +
+      "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
+      "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
@@ -2208,6 +2211,8 @@
           talle_sistema: f.get("talle_sistema") || "letras",
           stock_bajo: Number(f.get("stock_bajo")) || 0,
           mostrar_stock: !!f.get("mostrar_stock"),
+          pago_anticipado_fisicos: !!f.get("pago_anticipado_fisicos"),
+          pago_anticipado_servicios: !!f.get("pago_anticipado_servicios"),
           pais: f.get("pais") || "AR",
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
           pago_mp: null,
