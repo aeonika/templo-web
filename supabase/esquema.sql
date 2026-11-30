@@ -25,7 +25,7 @@ begin
     if intentos > 20 then cod := null; exit; end if;
   end loop;
   insert into public.perfiles (id, nombre, codigo)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'nombre', ''), cod)
+  values (new.id, coalesce(nullif(new.raw_user_meta_data ->> 'nombre', ''), new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', split_part(new.email, '@', 1)), cod)
   on conflict (id) do nothing;
   return new;
 end $$;

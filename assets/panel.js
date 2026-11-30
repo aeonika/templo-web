@@ -374,6 +374,23 @@
     if (window.TW && TW.finSplash) TW.finSplash();
   }
 
+  // Ingreso/registro con Google (OAuth): la primera vez crea la
+  // cuenta; despues entra directo. No usa correo ni contraseña.
+  document.querySelectorAll("[data-google]").forEach(function (b) {
+    b.addEventListener("click", async function () {
+      b.disabled = true;
+      var r = await TW.sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/panel.html" }
+      });
+      if (r.error) {
+        b.disabled = false;
+        var err = b.closest(".p-tarjeta").querySelector(".p-error");
+        if (err) err.textContent = "El ingreso con Google todavía no está activo.";
+      }
+    });
+  });
+
   $("#form-login").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var f = new FormData(ev.target);

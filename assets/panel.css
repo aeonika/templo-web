@@ -495,3 +495,10 @@ body.con-drawer { overflow: hidden; }
 .msj-card header time { opacity: .6; font-size: 13px; margin-left: auto; }
 .msj-card p { margin: 0 0 10px; white-space: pre-wrap; }
 .msj-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Ingreso con Google (OAuth) */
+.p-oauth { margin-top: 16px; }
+.p-oauth-sep { display: flex; align-items: center; gap: 10px; color: var(--color-ink-3, #8a8a93); font-size: 12px; margin-bottom: 12px; }
+.p-oauth-sep::before, .p-oauth-sep::after { content: ""; flex: 1; height: 1px; background: var(--color-rule, #d8d8de); }
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; border: 1px solid var(--color-rule, #d8d8de); color: #1f1f23; font-weight: 600; cursor: pointer; }
+.btn-google:hover { background: var(--color-paper-2, #f4f4f7); }
