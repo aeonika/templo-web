@@ -136,7 +136,7 @@
           nota: document.getElementById("comp-nota").value.trim()
         });
         if (r.error) throw new Error(r.error.message);
-        est.textContent = "Comprobante enviado. El maestro lo revisa y te activa el acceso.";
+        est.textContent = "Comprobante enviado. El maestro lo revisa y te activa el acceso. Seguí el estado en tu panel, en «Mis compras».";
         btnComp.textContent = "Enviado";
       } catch (e) {
         est.textContent = "No se pudo enviar: " + e.message;

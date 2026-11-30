@@ -227,7 +227,7 @@
           nota: document.getElementById("comp-nota").value.trim()
         });
         if (r.error) throw new Error(r.error.message);
-        est.textContent = "Comprobante enviado. La verificación puede tardar porque es manual: cuando se apruebe, tu compra se habilita en esta página.";
+        est.textContent = "Comprobante enviado. La verificación puede tardar porque es manual: cuando se apruebe, tu compra se habilita en esta página. Seguí el estado en tu panel, en «Mis compras».";
         btnComp.textContent = "Enviado";
       } catch (e) {
         est.textContent = "No se pudo enviar: " + e.message;
