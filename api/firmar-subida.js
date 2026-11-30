@@ -1,8 +1,10 @@
 // TemploWeb · firma de subidas a Cloudinary (Vercel Function).
 //
-// El panel del maestro sube archivos directo del navegador a
-// Cloudinary, pero la firma la genera aca: sin sesion valida y sin un
-// sitio propio no hay firma, y el API secret nunca sale del servidor.
+// El panel sube archivos directo del navegador a Cloudinary, pero la
+// firma la genera aca: sin sesion valida no hay firma, y el API secret
+// nunca sale del servidor. Lo pago se sube con type "authenticated"
+// (privado) y exige un sitio propio; sin sitio solo se firman imagenes
+// publicas (la foto de perfil), en la carpeta del usuario.
 // Lo pago se sube con type "authenticated" (privado); lo gratis, publico.
 const { createClient } = require("@supabase/supabase-js");
 const cloudinary = require("cloudinary").v2;
@@ -16,15 +18,18 @@ module.exports = async function (req, res) {
   const { data: ud, error: eUser } = await admin.auth.getUser(token);
   if (eUser || !ud.user) return res.status(401).json({ error: "Sesion invalida" });
 
-  const { data: sitio } = await admin.from("sitios").select("id")
-    .eq("dueno_id", ud.user.id).maybeSingle();
-  if (!sitio) return res.status(403).json({ error: "El usuario no tiene un sitio" });
-
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const resourceType = ["image", "video", "raw"].indexOf(cuerpo.resource_type) >= 0 ? cuerpo.resource_type : "raw";
   const privado = !!cuerpo.privado;
+
+  const { data: sitio } = await admin.from("sitios").select("id")
+    .eq("dueno_id", ud.user.id).maybeSingle();
+  let folder;
+  if (sitio) folder = "templo-web/" + sitio.id;
+  else if (!privado && resourceType === "image") folder = "templo-web/usuarios/" + ud.user.id;
+  else return res.status(403).json({ error: "El usuario no tiene un sitio" });
+
   const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "templo-web/" + sitio.id;
 
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD,

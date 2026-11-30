@@ -6,6 +6,7 @@
   "use strict";
   var user = null;
   var sitio = null;
+  var miPerfil = null;
   var tabActual = "inicio";
   var SERVICIOS_QR = ["Mercado Pago", "Cuenta DNI", "BNA+", "Ualá", "Brubank", "Naranja X", "Personal Pay", "Banco Galicia", "Banco Macro", "Santander", "BBVA", "Binance", "PayPal", "Wise", "Otro"];
   function ambitoDeServicio(s) { return ["Binance", "PayPal", "Wise"].indexOf(s) >= 0 ? "internacional" : "local"; }
@@ -351,6 +352,8 @@
       if (await unirseYVolver(user.id)) return;
       var r = await TW.sb.from("sitios").select("*").eq("dueno_id", user.id).maybeSingle();
       sitio = r.data || null;
+      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo").eq("id", user.id).maybeSingle();
+      miPerfil = rpf.data || null;
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
@@ -358,15 +361,15 @@
       if (dn) dn.textContent = sitio ? sitio.nombre : "Todavía no creaste tu sitio";
       if (dp) dp.textContent = sitio ? ("Plan " + (sitio.plan === "premium" ? "Premium" : "Gratis") + " · /sitio/" + sitio.slug) : "";
       if (dl && da) {
-        var imgD = sitio && (sitio.avatar_url || sitio.logo_url);
+        var imgD = sitio ? (sitio.avatar_url || sitio.logo_url)
+          : ((miPerfil && miPerfil.foto_url) || (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) || null);
         dl.hidden = !imgD; da.hidden = !!imgD;
         if (imgD) dl.src = imgD;
-        else da.textContent = sitio ? (sitio.nombre || "?").trim().charAt(0).toUpperCase() : "?";
+        else da.textContent = (sitio ? (sitio.nombre || "?") : ((miPerfil && miPerfil.nombre) || user.email || "?")).trim().charAt(0).toUpperCase();
       }
-      var rp = await TW.sb.from("perfiles").select("es_admin").eq("id", user.id).maybeSingle();
       var la = $("#link-admin");
-      if (la) la.hidden = !(rp.data && rp.data.es_admin);
-      if (rp.data && rp.data.es_admin) $("#p-usuario").textContent = (user.email || "") + " · Master";
+      if (la) la.hidden = !(miPerfil && miPerfil.es_admin);
+      if (miPerfil && miPerfil.es_admin) $("#p-usuario").textContent = (user.email || "") + " · Master";
       refrescarBadgePagos(); refrescarBadgeMensajes();
       try { await pintarTab(tabActual); } catch (e) {}
     }
@@ -613,6 +616,7 @@
     if (tab === "sitio") return vistaSitio(cont);
     if (tab === "aprendizaje") return vistaAprendizaje(cont);
     if (tab === "compras") return vistaCompras(cont);
+    if (tab === "perfil") return vistaPerfil(cont);
     if (!sitio) {
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
       return;
@@ -2436,6 +2440,71 @@
       pintar();
     });
     pintar();
+  }
+
+  // ============================================================ mi perfil
+  // Datos de la cuenta para TODOS los usuarios (con o sin sitio):
+  // nombre, foto, codigo de alumno y cambio de contraseña si el
+  // ingreso es con correo (con Google no hay contraseña local).
+  async function vistaPerfil(cont) {
+    var p = miPerfil || {};
+    var tieneClave = (user.identities || []).some(function (i) { return i.provider === "email"; });
+    var foto = p.foto_url || (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) || "";
+    cont.innerHTML =
+      "<h2>Mi perfil</h2><p class='bajada'>Tus datos en Emprendika: los mismos para comprar y para tu sitio.</p>" +
+      "<div class='p-bloque'><h3>Tus datos</h3>" +
+      "<div class='pf-cab'>" + (foto ? "<img class='pf-foto' id='pf-foto' src='" + esc(foto) + "' alt=''>" : "<span class='pf-foto pf-inicial' id='pf-foto'>" + esc(((p.nombre || user.email || "?").trim().charAt(0) || "?").toUpperCase()) + "</span>") +
+      "<div><label class='btn btn-fantasma btn-chico' for='pf-archivo'>Cambiar foto</label>" +
+      "<input type='file' id='pf-archivo' accept='image/*' hidden>" +
+      "<p class='p-nota'>Tu foto acompaña tu nombre en la plataforma.</p></div></div>" +
+      "<form id='pf-datos'><label>Tu nombre <input type='text' id='pf-nombre' required value='" + esc(p.nombre || "") + "'></label>" +
+      (p.codigo ? "<p class='p-nota'>Tu código de alumno: <strong>" + esc(p.codigo) + "</strong> — lo usa un maestro para darte un acceso a mano.</p>" : "") +
+      "<div class='p-acciones'><button class='btn btn-primario' type='submit'>Guardar datos</button></div>" +
+      "<p class='p-error' id='pf-msg'></p><p class='p-ok' id='pf-ok'></p></form></div>" +
+      "<div class='p-bloque'><h3>Ingreso</h3>" +
+      "<p class='bajada'>Correo: <strong>" + esc(user.email || "") + "</strong></p>" +
+      (tieneClave ?
+        "<form id='pf-clave'><label>Nueva contraseña <input type='password' id='pf-p1' minlength='6' autocomplete='new-password'></label>" +
+        "<label>Repetir contraseña <input type='password' id='pf-p2' minlength='6' autocomplete='new-password'></label>" +
+        "<div class='p-acciones'><button class='btn btn-primario' type='submit'>Cambiar contraseña</button></div>" +
+        "<p class='p-error' id='pf-msg2'></p><p class='p-ok' id='pf-ok2'></p></form>"
+        : "<p class='bajada'>Ingresás con tu cuenta de Google: no tenés contraseña en Emprendika.</p>") +
+      "</div>";
+    $("#pf-datos").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var nombre = $("#pf-nombre").value.trim();
+      var msg = $("#pf-msg"), ok = $("#pf-ok"); msg.textContent = ""; ok.textContent = "";
+      if (!nombre) { msg.textContent = "El nombre no puede quedar vacío."; return; }
+      var r = await TW.sb.from("perfiles").update({ nombre: nombre }).eq("id", user.id);
+      if (r.error) { msg.textContent = "No se pudo guardar: " + r.error.message; return; }
+      if (miPerfil) miPerfil.nombre = nombre;
+      ok.textContent = "Datos guardados.";
+    });
+    var arch = $("#pf-archivo");
+    arch.addEventListener("change", async function () {
+      if (!arch.files || !arch.files[0]) return;
+      var msg = $("#pf-msg"), ok = $("#pf-ok"); msg.textContent = ""; ok.textContent = "";
+      try {
+        var datos = await subirCloudinary(arch.files[0], false, { max: 800 });
+        var r2 = await TW.sb.from("perfiles").update({ foto_url: datos.secure_url }).eq("id", user.id);
+        if (r2.error) throw new Error(r2.error.message);
+        if (miPerfil) miPerfil.foto_url = datos.secure_url;
+        var img = document.getElementById("pf-foto");
+        if (img) { var nueva = document.createElement("img"); nueva.className = "pf-foto"; nueva.id = "pf-foto"; nueva.src = datos.secure_url; nueva.alt = ""; img.replaceWith(nueva); }
+        ok.textContent = "Foto actualizada.";
+      } catch (e) { msg.textContent = "No se pudo subir la foto: " + e.message; }
+    });
+    if (tieneClave) $("#pf-clave").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var p1 = $("#pf-p1").value, p2 = $("#pf-p2").value;
+      var msg = $("#pf-msg2"), ok = $("#pf-ok2"); msg.textContent = ""; ok.textContent = "";
+      if (p1.length < 6) { msg.textContent = "La contraseña debe tener al menos 6 caracteres."; return; }
+      if (p1 !== p2) { msg.textContent = "Las contraseñas no coinciden."; return; }
+      var r = await TW.sb.auth.updateUser({ password: p1 });
+      if (r.error) { msg.textContent = "No se pudo cambiar: " + r.error.message; return; }
+      $("#pf-p1").value = ""; $("#pf-p2").value = "";
+      ok.textContent = "Contraseña actualizada.";
+    });
   }
 
   // ============================================================ mis compras

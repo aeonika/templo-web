@@ -11,7 +11,8 @@ create table if not exists public.perfiles (
   nombre text not null default '',
   es_admin boolean not null default false,
   creado timestamptz not null default now(),
-  codigo text unique
+  codigo text unique,
+  foto_url text
 );
 
 create or replace function public.crear_perfil()
@@ -245,6 +246,21 @@ alter table public.publicaciones enable row level security;
 -- perfiles: lectura publica del nombre; edicion solo propia
 create policy perfiles_lectura on public.perfiles for select using (true);
 create policy perfiles_edicion on public.perfiles for update using (id = auth.uid());
+alter table public.perfiles add column if not exists foto_url text;
+-- El rol y el codigo no los cambia el propio usuario: solo un admin.
+create or replace function public.proteger_perfil()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if not public.es_admin_actual() then
+    new.es_admin := old.es_admin;
+    new.codigo := old.codigo;
+  end if;
+  return new;
+end $$;
+drop trigger if exists proteger_perfil on public.perfiles;
+create trigger proteger_perfil before update on public.perfiles
+  for each row execute function public.proteger_perfil();
 
 -- sitios: publico lee publicados; el dueno, todo lo suyo
 create policy sitios_lectura on public.sitios for select
