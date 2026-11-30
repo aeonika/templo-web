@@ -463,7 +463,7 @@
     if (b) b.click();
   }
   function contar(tabla, extra) {
-    var q = TW.sb.from(tabla).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
+    var q = TW.sb.from(tabla).select("*", { count: "exact", head: true }).eq("sitio_id", sitio.id);
     if (extra) q = extra(q);
     return q.then(function (r) { return r.count || 0; }, function () { return 0; });
   }
@@ -639,6 +639,14 @@
 
   function pintarTab(tab) {
     if (btnGuardarNav) btnGuardarNav.hidden = tab !== "sitio";
+    var barraVolver = document.getElementById("p-volver");
+    if (barraVolver) {
+      barraVolver.hidden = tab === "inicio";
+      var etiquetaTab = document.querySelector("#p-tabs [data-tab='" + tab + "'] span");
+      var titVolver = document.getElementById("p-volver-titulo");
+      if (titVolver) titVolver.textContent = etiquetaTab ? etiquetaTab.textContent : "";
+      document.getElementById("p-volver-btn").onclick = function () { irA("inicio"); };
+    }
     var cont = $("#p-contenido");
     cont.innerHTML = "";
     cont.classList.remove("entra");

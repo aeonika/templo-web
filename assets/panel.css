@@ -93,6 +93,9 @@ textarea.grande { min-height: 200px; }
 .p-tabs button svg { width: 19px; height: 19px; flex: none; }
 .p-tabs button:hover { background: var(--color-paper-2); transform: translateX(3px); }
 .p-tabs button.activa { background: var(--color-paper-2); border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-rule)); color: var(--color-ink); box-shadow: inset 3px 0 0 var(--color-accent); }
+.p-volver { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.p-volver[hidden] { display: none; }
+.p-volver-titulo { color: var(--color-muted); font-weight: 600; }
 .p-contenido h2 { font-size: 26px; margin: 0 0 6px; }
 .p-contenido .bajada { color: var(--color-muted); margin: 0 0 20px; }
 .p-bloque { background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: 22px; margin-bottom: 20px; box-shadow: var(--shadow-card); }
