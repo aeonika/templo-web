@@ -638,7 +638,7 @@
     });
     lista.querySelectorAll("[data-msj-borrar]").forEach(function (b) {
       b.addEventListener("click", async function () {
-        if (!window.confirm("¿Borrar este mensaje?")) return;
+        if (!(await TW.confirmar({ titulo: "Borrar mensaje", texto: "¿Borrar este mensaje?", botonOk: "Borrar", peligro: true }))) return;
         await TW.sb.from("mensajes").delete().eq("id", b.getAttribute("data-msj-borrar"));
         vistaMensajes(cont); refrescarBadgeMensajes();
       });
@@ -1279,7 +1279,7 @@
         }).join("");
         zona.querySelectorAll("[data-borrar-cat]").forEach(function (b) {
           b.addEventListener("click", async function () {
-            if (!confirm("¿Quitar la categoría «" + b.dataset.borrarCat + "» de la lista? Los productos que la usan la conservan.")) return;
+            if (!(await TW.confirmar({ titulo: "Quitar categoría", texto: "¿Quitar la categoría «" + b.dataset.borrarCat + "» de la lista? Los productos que la usan la conservan.", botonOk: "Quitar" }))) return;
             await TW.sb.from("categorias").delete().eq("sitio_id", sitio.id).eq("nombre", b.dataset.borrarCat);
             prepararCats(caja);
           });
@@ -1541,10 +1541,13 @@
       var bb = ev.target.closest("[data-borrar]");
       var bx = ev.target.closest("[data-extra]");
       var be = ev.target.closest("[data-editar]");
-      if (bb && confirm("¿Borrar este elemento? No se puede deshacer.")) {
-        await TW.sb.from(cfg.tabla).delete().eq("id", bb.dataset.borrar);
-        if (editando && editando.id === bb.dataset.borrar) { editando = null; formVisible = false; pintarForm(); }
-        pintarLista();
+      if (bb) {
+        var okEl = await TW.confirmar({ titulo: "Borrar elemento", texto: "¿Borrar este elemento? No se puede deshacer.", botonOk: "Borrar", peligro: true });
+        if (okEl) {
+          await TW.sb.from(cfg.tabla).delete().eq("id", bb.dataset.borrar);
+          if (editando && editando.id === bb.dataset.borrar) { editando = null; formVisible = false; pintarForm(); }
+          pintarLista();
+        }
         return;
       }
       if (bx && cfg.alExtra) { cfg.alExtra(bx.dataset.extra); return; }

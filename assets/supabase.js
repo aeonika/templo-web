@@ -801,6 +801,50 @@
       if (!resp.ok) return null;
       var json = await resp.json();
       return json.url || null;
+    },
+    // Modal de confirmacion propio (dialog nativo), reutilizable en
+    // toda la plataforma: TW.confirmar({ titulo, texto, botonOk,
+    // botonCancelar, peligro }) devuelve true si el usuario confirma.
+    // Con peligro, el boton de accion va en rojo semantico y el foco
+    // arranca en Cancelar. Los estilos viajan con la funcion para que
+    // funcione en cualquier pagina que cargue supabase.js.
+    confirmar: function (opciones) {
+      var op = opciones || {};
+      return new Promise(function (resolve) {
+        if (!document.getElementById("tw-modal-css")) {
+          var st = document.createElement("style");
+          st.id = "tw-modal-css";
+          st.textContent = ".tw-modal{border:1px solid var(--color-rule,#d8d8de);background:var(--color-paper-3,#fff);color:var(--color-ink,#22222c);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 60px -20px rgba(15,15,30,.35)}.tw-modal::backdrop{background:var(--scrim,rgba(18,18,28,.45))}.tw-modal[open]{animation:tw-modal-in .18s ease}@keyframes tw-modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.tw-modal[open]{animation:none}}.tw-modal-titulo{margin:0 0 8px;font-size:19px;line-height:1.25}.tw-modal-texto{margin:0 0 22px;color:var(--color-muted,#5a5a66);line-height:1.55;white-space:pre-line}.tw-modal-acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.tw-modal-btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:999px;font:600 14px inherit;border:1px solid var(--color-rule,#d8d8de);background:transparent;color:inherit;cursor:pointer}.tw-modal-btn.es-peligro{background:var(--color-dusk,#c22f2f);border-color:transparent;color:#fff}.tw-modal-btn.es-primario{background:var(--color-accent,#2f6bd8);border-color:transparent;color:#fff}";
+          document.head.appendChild(st);
+        }
+        var dlg = document.createElement("dialog");
+        dlg.className = "tw-modal";
+        dlg.innerHTML =
+          (op.titulo ? '<h3 class="tw-modal-titulo">' + TW.esc(op.titulo) + "</h3>" : "") +
+          (op.texto ? '<p class="tw-modal-texto">' + TW.esc(op.texto) + "</p>" : "") +
+          '<div class="tw-modal-acciones">' +
+          '<button type="button" class="tw-modal-btn" data-r="0">' + TW.esc(op.botonCancelar || "Cancelar") + "</button>" +
+          '<button type="button" class="tw-modal-btn ' + (op.peligro ? "es-peligro" : "es-primario") + '" data-r="1">' + TW.esc(op.botonOk || "Confirmar") + "</button>" +
+          "</div>";
+        document.body.appendChild(dlg);
+        var listo = false;
+        function cerrar(v) {
+          if (listo) return;
+          listo = true;
+          try { dlg.close(); } catch (e) {}
+          dlg.remove();
+          resolve(v);
+        }
+        dlg.addEventListener("click", function (ev) {
+          var b = ev.target.closest ? ev.target.closest("[data-r]") : null;
+          if (b) { cerrar(b.getAttribute("data-r") === "1"); return; }
+          if (ev.target === dlg) cerrar(false);
+        });
+        dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); cerrar(false); });
+        dlg.showModal();
+        var foco = dlg.querySelector(op.peligro ? '[data-r="0"]' : '[data-r="1"]');
+        if (foco) foco.focus();
+      });
     }
   };
   // Red de seguridad de imgUrl: si una version liviana de Cloudinary

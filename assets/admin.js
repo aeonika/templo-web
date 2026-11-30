@@ -520,14 +520,15 @@
         "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
         (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
         "<label class='check'><input type='checkbox' data-admin='" + u.id + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
-        (u.id !== user.id ? "<button class='btn btn-fantasma' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
+        (u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
         "</div>";
     }).join("");
     lista.addEventListener("change", async function (ev) {
       var chk = ev.target.closest("[data-admin]");
       if (!chk) return;
       if (chk.dataset.admin === user.id && !chk.checked) {
-        if (!confirm("Vas a quitarte el rol de administrador a vos mismo. ¿Seguir?")) { chk.checked = true; return; }
+        var okQ = await TW.confirmar({ titulo: "Quitarte el rol de admin", texto: "Vas a quitarte el rol de administrador a vos mismo. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
+        if (!okQ) { chk.checked = true; return; }
       }
       var r2 = await TW.sb.from("perfiles").update({ es_admin: chk.checked }).eq("id", chk.dataset.admin);
       if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.checked = !chk.checked; }
@@ -537,7 +538,8 @@
       var btn = ev.target.closest("[data-borrar]");
       if (!btn) return;
       var email = btn.dataset.email || "ese usuario";
-      if (!confirm("Vas a borrar la cuenta de " + email + ".\n\nSe eliminan su perfil, sus accesos y sus comprobantes. No se puede deshacer. ¿Seguir?")) return;
+      var okB = await TW.confirmar({ titulo: "Borrar cuenta", texto: "Vas a borrar la cuenta de " + email + ".\n\nSe eliminan su perfil, sus accesos y sus comprobantes. No se puede deshacer.", botonOk: "Borrar cuenta", peligro: true });
+      if (!okB) return;
       btn.disabled = true; btn.textContent = "Borrando…";
       try {
         var sesion = await TW.sb.auth.getSession();
