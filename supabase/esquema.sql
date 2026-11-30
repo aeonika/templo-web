@@ -628,3 +628,102 @@ create policy admin_total on public.accesos_productos for all to authenticated
 drop trigger if exists al_comprar_producto on public.accesos_productos;
 create trigger al_comprar_producto after insert on public.accesos_productos
   for each row execute function public.registrar_miembro();
+create table if not exists public.notificaciones (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references auth.users (id) on delete cascade,
+  tipo text not null default '',
+  titulo text not null default '',
+  texto text not null default '',
+  url text not null default '',
+  leida boolean not null default false,
+  creado timestamptz not null default now()
+);
+alter table public.notificaciones enable row level security;
+drop policy if exists notificaciones_lectura on public.notificaciones;
+create policy notificaciones_lectura on public.notificaciones for select to authenticated using (usuario_id = auth.uid());
+drop policy if exists notificaciones_edicion on public.notificaciones;
+create policy notificaciones_edicion on public.notificaciones for update to authenticated using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
+create index if not exists notificaciones_usuario_idx on public.notificaciones (usuario_id, creado desc);
+
+create or replace function public.notificar_comprobante() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_titulo text; v_slug text; v_url text;
+begin
+  if new.estado is not distinct from old.estado then return new; end if;
+  if new.estado not in ('aprobado', 'rechazado') then return new; end if;
+  select slug into v_slug from public.sitios where id = new.sitio_id;
+  if new.curso_id is not null then
+    select titulo into v_titulo from public.cursos where id = new.curso_id;
+    v_url := 'curso/' || coalesce(v_slug, '') || '/' || new.curso_id;
+  elsif new.documento_id is not null then
+    select titulo into v_titulo from public.documentos where id = new.documento_id;
+    v_url := 'documento/' || coalesce(v_slug, '') || '/' || new.documento_id;
+  elsif new.producto_id is not null then
+    select nombre into v_titulo from public.productos where id = new.producto_id;
+    v_url := 'producto/' || coalesce(v_slug, '') || '/' || new.producto_id;
+  else
+    return new;
+  end if;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    new.alumno_id,
+    case when new.estado = 'aprobado' then 'compra_aprobada' else 'compra_rechazada' end,
+    case when new.estado = 'aprobado' then '¡Compra aprobada!' else 'Comprobante rechazado' end,
+    case when new.estado = 'aprobado'
+      then 'Ya tenés acceso a «' || coalesce(v_titulo, 'tu compra') || '».'
+      else 'La tienda rechazó tu comprobante de «' || coalesce(v_titulo, 'tu compra') || '». Escribile para resolverlo.' end,
+    v_url);
+  return new;
+end $$;
+drop trigger if exists notificar_comprobante on public.comprobantes;
+create trigger notificar_comprobante after update of estado on public.comprobantes
+  for each row execute function public.notificar_comprobante();
+
+create or replace function public.notificar_acceso_documento() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_titulo text; v_slug text;
+begin
+  if exists (select 1 from public.comprobantes c where c.alumno_id = new.alumno_id and c.documento_id = new.documento_id and c.estado = 'aprobado') then return new; end if;
+  select titulo into v_titulo from public.documentos where id = new.documento_id;
+  select slug into v_slug from public.sitios where id = new.sitio_id;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    new.alumno_id, 'acceso', 'Te dieron un acceso',
+    'Ya podés abrir «' || coalesce(v_titulo, 'un documento') || '» en tu biblioteca.',
+    'documento/' || coalesce(v_slug, '') || '/' || new.documento_id);
+  return new;
+end $$;
+drop trigger if exists notificar_acceso_documento on public.accesos_documentos;
+create trigger notificar_acceso_documento after insert on public.accesos_documentos
+  for each row execute function public.notificar_acceso_documento();
+
+create or replace function public.notificar_acceso_producto() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_titulo text; v_slug text;
+begin
+  if exists (select 1 from public.comprobantes c where c.alumno_id = new.alumno_id and c.producto_id = new.producto_id and c.estado = 'aprobado') then return new; end if;
+  select nombre into v_titulo from public.productos where id = new.producto_id;
+  select slug into v_slug from public.sitios where id = new.sitio_id;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    new.alumno_id, 'acceso', 'Te dieron un acceso',
+    'Ya podés descargar «' || coalesce(v_titulo, 'un producto') || '» desde su página.',
+    'producto/' || coalesce(v_slug, '') || '/' || new.producto_id);
+  return new;
+end $$;
+drop trigger if exists notificar_acceso_producto on public.accesos_productos;
+create trigger notificar_acceso_producto after insert on public.accesos_productos
+  for each row execute function public.notificar_acceso_producto();
+
+create or replace function public.notificar_suscripcion() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_titulo text; v_slug text;
+begin
+  if new.estado is distinct from 'activa' then return new; end if;
+  if exists (select 1 from public.comprobantes c where c.alumno_id = new.alumno_id and c.curso_id = new.curso_id and c.estado = 'aprobado') then return new; end if;
+  select titulo into v_titulo from public.cursos where id = new.curso_id;
+  select slug into v_slug from public.sitios where id = new.sitio_id;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    new.alumno_id, 'acceso', 'Te suscribieron a un curso',
+    'Ya podés entrar al aula de «' || coalesce(v_titulo, 'un curso') || '».',
+    'curso/' || coalesce(v_slug, '') || '/' || new.curso_id);
+  return new;
+end $$;
+drop trigger if exists notificar_suscripcion on public.suscripciones;
+create trigger notificar_suscripcion after insert on public.suscripciones
+  for each row execute function public.notificar_suscripcion();
+
+select count(*) as triggers_notif from pg_trigger where tgname like 'notificar%';

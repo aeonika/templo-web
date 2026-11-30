@@ -370,7 +370,7 @@
       var la = $("#link-admin");
       if (la) la.hidden = !(miPerfil && miPerfil.es_admin);
       if (miPerfil && miPerfil.es_admin) $("#p-usuario").textContent = (user.email || "") + " · Master";
-      refrescarBadgePagos(); refrescarBadgeMensajes();
+      refrescarBadgePagos(); refrescarBadgeMensajes(); refrescarBadgeNotif();
       try { await pintarTab(tabActual); } catch (e) {}
     }
     // El splash se levanta recien con la primera pantalla ya armada:
@@ -489,17 +489,37 @@
       var nCur = await TW.sb.from("suscripciones").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "activa");
       var esComprador = (nComp.count || 0) + (nDoc.count || 0) + (nProd.count || 0) + (nCur.count || 0) > 0;
       if (esComprador) {
+        var nAprob = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "aprobado");
+        var rNotif = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(4);
+        var nombre1 = ((miPerfil && miPerfil.nombre) || "").trim().split(" ")[0];
+        var recientes = (rNotif.data || []).map(function (n) {
+          return "<div class='p-fila-lista'>" + (n.leida ? "" : "<span class='nt-punto'></span>") +
+            "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
+            "<div class='detalle'>" + esc(n.texto) + " · " +
+            new Date(n.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + "</div></div></div>";
+        }).join("");
         cont.innerHTML = "<div class='d-bienvenida d-anim'>" +
-          "<h2>Bienvenido a tu panel</h2>" +
-          "<p class='bajada'>Acá seguís tus compras en las tiendas de la plataforma: qué pediste, en qué estado está cada solicitud y lo que ya es tuyo.</p>" +
-          ((nPend.count || 0) > 0 ? "<p class='p-nota'>Tenés " + nPend.count + " solicitud" + (nPend.count === 1 ? "" : "es") + " en espera de revisión.</p>" : "") +
-          "<div class='p-acciones'><button class='btn btn-primario' id='d-compras'>Ver mis compras</button>" +
-          "<button class='btn btn-fantasma' id='d-aprender'>Mi aprendizaje</button></div></div>" +
-          "<div class='p-bloque d-anim' style='--i:1'><h3>¿También vendés?</h3>" +
+          "<h2>" + (nombre1 ? "Hola, " + esc(nombre1) : "Bienvenido a tu panel") + "</h2>" +
+          "<p class='bajada'>Tu actividad en las tiendas de la plataforma, de un vistazo: solicitudes, accesos y tu biblioteca.</p>" +
+          "<div class='p-acciones'><button class='btn btn-primario' id='d-compras'>Mis compras</button>" +
+          "<button class='btn btn-fantasma' id='d-aprender'>Mi aprendizaje</button>" +
+          "<button class='btn btn-fantasma' id='d-perfil'>Mi perfil</button></div></div>" +
+          "<div class='d-stats'>" +
+          "<div class='d-stat d-anim' style='--i:1'><span class='n'>" + (nPend.count || 0) + "</span><span>En espera</span></div>" +
+          "<div class='d-stat d-anim' style='--i:2'><span class='n'>" + (nAprob.count || 0) + "</span><span>Aprobadas</span></div>" +
+          "<div class='d-stat d-anim' style='--i:3'><span class='n'>" + (nDoc.count || 0) + "</span><span>Libros en tu biblioteca</span></div>" +
+          "<div class='d-stat d-anim' style='--i:4'><span class='n'>" + (nCur.count || 0) + "</span><span>Cursos activos</span></div>" +
+          "</div>" +
+          "<div class='p-bloque d-anim' style='--i:2'><h3>Actividad reciente</h3>" +
+          (recientes || "<p class='p-vacio'>Todavía no tenés actividad: cuando una tienda apruebe una compra tuya o te dé un acceso, el aviso aparece acá.</p>") +
+          "<div class='p-acciones'><button class='btn btn-fantasma btn-chico' id='d-notif'>Ver todas las notificaciones</button></div></div>" +
+          "<div class='p-bloque d-anim' style='--i:3'><h3>¿También vendés?</h3>" +
           "<p class='bajada'>Si además de comprar querés tu propia tienda, podés crear tu sitio gratis en Emprendika.</p>" +
           "<div class='p-acciones'><button class='btn btn-fantasma' id='d-crear'>Crear mi sitio</button></div></div>";
         $("#d-compras").addEventListener("click", function () { irA("compras"); });
         $("#d-aprender").addEventListener("click", function () { irA("aprendizaje"); });
+        $("#d-perfil").addEventListener("click", function () { irA("perfil"); });
+        $("#d-notif").addEventListener("click", function () { irA("notificaciones"); });
         $("#d-crear").addEventListener("click", function () { irA("sitio"); });
         return;
       }
@@ -616,6 +636,7 @@
     if (tab === "sitio") return vistaSitio(cont);
     if (tab === "aprendizaje") return vistaAprendizaje(cont);
     if (tab === "compras") return vistaCompras(cont);
+    if (tab === "notificaciones") return vistaNotificaciones(cont);
     if (tab === "perfil") return vistaPerfil(cont);
     if (!sitio) {
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
@@ -634,6 +655,16 @@
   }
 
   // Contador de comprobantes pendientes en el botón del menú.
+  async function refrescarBadgeNotif() {
+    var badge = document.getElementById("p-badge-notif");
+    if (!badge || !user) return;
+    var r = await TW.sb.from("notificaciones").select("id", { count: "exact", head: true })
+      .eq("usuario_id", user.id).eq("leida", false);
+    var n = r.count || 0;
+    badge.hidden = !n;
+    badge.textContent = n;
+  }
+
   async function refrescarBadgePagos() {
     var badge = document.getElementById("p-badge-pagos");
     if (!badge) return;
@@ -2507,6 +2538,44 @@
     });
   }
 
+  // ============================================================ notificaciones
+  // Avisos del comprador: la base los crea sola cuando una tienda
+  // aprueba o rechaza un comprobante, o cuando le dan un acceso.
+  async function vistaNotificaciones(cont) {
+    cont.innerHTML = "<h2>Notificaciones</h2><p class='bajada'>Avisos de tus compras y accesos: aprobaciones, rechazos y accesos nuevos.</p>" +
+      "<div class='p-acciones'><button class='btn btn-fantasma btn-chico' id='nt-todas' hidden>Marcar todas como leídas</button></div>" +
+      "<div id='nt-lista'><p class='p-vacio'>Cargando…</p></div>";
+    var r = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(50);
+    var datos = r.data || [];
+    var bt = document.getElementById("nt-todas");
+    if (bt && datos.some(function (n) { return !n.leida; })) {
+      bt.hidden = false;
+      bt.addEventListener("click", async function () {
+        await TW.sb.from("notificaciones").update({ leida: true }).eq("usuario_id", user.id).eq("leida", false);
+        refrescarBadgeNotif();
+        vistaNotificaciones(cont);
+      });
+    }
+    var lista = document.getElementById("nt-lista");
+    if (!lista) return;
+    lista.innerHTML = datos.length ? datos.map(function (n) {
+      return "<div class='p-fila-lista nt-fila" + (n.leida ? "" : " nt-nueva") + "' data-nt='" + n.id + "' data-url='" + esc(n.url || "") + "'>" +
+        (n.leida ? "" : "<span class='nt-punto'></span>") +
+        "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
+        "<div class='detalle'>" + esc(n.texto) + "</div>" +
+        "<div class='detalle'>" + new Date(n.creado).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "</div></div>" +
+        (n.url ? "<span class='btn btn-fantasma btn-chico'>Ver</span>" : "") + "</div>";
+    }).join("") : "<p class='p-vacio'>Todavía no tenés notificaciones.</p>";
+    lista.querySelectorAll("[data-nt]").forEach(function (f) {
+      f.addEventListener("click", async function () {
+        await TW.sb.from("notificaciones").update({ leida: true }).eq("id", f.dataset.nt);
+        refrescarBadgeNotif();
+        if (f.dataset.url) window.location.href = f.dataset.url;
+        else vistaNotificaciones(cont);
+      });
+    });
+  }
+
   // ============================================================ mis compras
   // Lo que el usuario pidio y compro en las tiendas de la plataforma:
   // solicitudes con su estado (en espera / aprobado / rechazado) y la
@@ -2514,7 +2583,8 @@
   async function vistaCompras(cont) {
     cont.innerHTML = "<h2>Mis compras</h2><p class='bajada'>Tus solicitudes a las tiendas de la plataforma y todo lo que ya es tuyo.</p>" +
       "<h3 class='d-sub'>Solicitudes</h3><div id='mc-sol'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 class='d-sub'>Mi colección</h3><div id='mc-col'><p class='p-vacio'>Cargando…</p></div>";
+      "<h3 class='d-sub'>Mi biblioteca</h3><div id='mc-libros'><p class='p-vacio'>Cargando…</p></div>" +
+      "<h3 class='d-sub'>Mis cursos y productos</h3><div id='mc-col'><p class='p-vacio'>Cargando…</p></div>";
     var chips = { pendiente: ["En espera", "p-chip-esp"], aprobado: ["Aprobado", "p-chip-ok"], rechazado: ["Rechazado", "p-chip-mal"] };
     var r = await TW.sb.from("comprobantes")
       .select("*, cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre ), sitios ( slug, nombre )")
@@ -2534,7 +2604,19 @@
         "<span class='p-chip " + chip[1] + "'>" + chip[0] + "</span>" + accion + "</div>";
     }).join("") : "<p class='p-vacio'>Todavía no pediste ningún acceso. Cuando compres en una tienda, el estado de tu solicitud aparece acá.</p>";
     var rs = await TW.sb.from("suscripciones").select("*, cursos(titulo), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
-    var rd = await TW.sb.from("accesos_documentos").select("*, documentos(titulo), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    var rd = await TW.sb.from("accesos_documentos").select("*, documentos(titulo, descripcion, imagen_url), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    var zonaLibros = document.getElementById("mc-libros");
+    if (zonaLibros) zonaLibros.innerHTML = (rd.data && rd.data.length) ? "<div class='mc-libros'>" + rd.data.map(function (a2) {
+      var d = a2.documentos || {};
+      var portada = d.imagen_url
+        ? "<img class='mc-libro-portada' src='" + esc(TW.imgUrl(d.imagen_url, 400)) + "' alt=''>"
+        : "<span class='mc-libro-portada mc-libro-tapa'><span>" + esc(d.titulo || "Documento") + "</span></span>";
+      return "<article class='mc-libro'><div class='mc-libro-escena'><span class='mc-libro-3d'><span class='mc-libro-atras'></span><span class='mc-libro-lomo'></span><span class='mc-libro-paginas'></span>" + portada + "<span class='mc-libro-brillo'></span></span></div>" +
+        "<div class='mc-libro-info'><h3>" + esc(d.titulo || "Documento") + "</h3>" +
+        "<p class='mc-libro-tienda'>de " + esc((a2.sitios && a2.sitios.nombre) || "una tienda") + "</p>" +
+        (d.descripcion ? "<p>" + esc(d.descripcion) + "</p>" : "") +
+        "<div class='p-acciones'><button class='btn btn-primario btn-chico' data-descargar-doc='" + a2.documento_id + "'>Abrir</button></div></div></article>";
+    }).join("") + "</div>" : "<p class='p-vacio'>Tu biblioteca está vacía: los documentos que adquieras aparecen acá, como libros.</p>";
     var rp = await TW.sb.from("accesos_productos").select("*, productos(nombre), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
     var col = "";
     col += (rs.data || []).map(function (sx) {
@@ -2542,18 +2624,13 @@
         '</span><div class="detalle">Curso · ' + esc((sx.sitios && sx.sitios.nombre) || "") + "</div></div>" +
         '<a class="btn btn-primario btn-chico" href="curso/' + encodeURIComponent((sx.sitios && sx.sitios.slug) || "") + "/" + sx.curso_id + '">Ir al aula</a></div>';
     }).join("");
-    col += (rd.data || []).map(function (a2) {
-      return '<div class="p-fila-lista"><div class="crece"><span class="titulo">' + esc((a2.documentos && a2.documentos.titulo) || "Documento") +
-        '</span><div class="detalle">Documento · ' + esc((a2.sitios && a2.sitios.nombre) || "") + "</div></div>" +
-        '<button class="btn btn-primario btn-chico" data-descargar-doc="' + a2.documento_id + '">Abrir</button></div>';
-    }).join("");
     col += (rp.data || []).map(function (ap) {
       return '<div class="p-fila-lista"><div class="crece"><span class="titulo">' + esc((ap.productos && ap.productos.nombre) || "Producto") +
         '</span><div class="detalle">Producto digital · ' + esc((ap.sitios && ap.sitios.nombre) || "") + "</div></div>" +
         '<a class="btn btn-primario btn-chico" href="producto/' + encodeURIComponent((ap.sitios && ap.sitios.slug) || "") + "/" + ap.producto_id + '">Ver y descargar</a></div>';
     }).join("");
     var zonaCol = document.getElementById("mc-col");
-    if (zonaCol) zonaCol.innerHTML = col || "<p class='p-vacio'>Tu colección está vacía: cuando una tienda apruebe tu comprobante, lo adquirido aparece acá.</p>";
+    if (zonaCol) zonaCol.innerHTML = col || "<p class='p-vacio'>Todavía no tenés cursos ni productos habilitados.</p>";
     if (!cont.dataset.mcListo) {
       cont.dataset.mcListo = "1";
       cont.addEventListener("click", async function (ev) {
