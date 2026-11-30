@@ -100,7 +100,8 @@ module.exports = async function (req, res) {
   const url = cloudinary.utils.private_download_url(publicId, formato, {
     type: "authenticated",
     resource_type: resourceType,
-    expires_at: Math.floor(Date.now() / 1000) + MINUTOS * 60
+    expires_at: Math.floor(Date.now() / 1000) + MINUTOS * 60,
+    attachment: resourceType === "raw"
   });
   return res.status(200).json({ url: url, vence_en_minutos: MINUTOS });
 };

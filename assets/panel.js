@@ -2636,7 +2636,7 @@
       return "<article class='mc-libro'><div class='mc-libro-escena'><span class='mc-libro-3d'><span class='mc-libro-atras'></span><span class='mc-libro-lomo'></span><span class='mc-libro-paginas'></span>" + portada + "<span class='mc-libro-brillo'></span></span></div>" +
         "<div class='mc-libro-info'><h3>" + esc(d.titulo || "Documento") + "</h3>" +
         "<p class='mc-libro-tienda'>de " + esc((a2.sitios && a2.sitios.nombre) || "una tienda") + "</p>" +
-        (d.descripcion ? "<p>" + esc(d.descripcion) + "</p>" : "") +
+        (d.descripcion ? "<p>" + esc(TW.textoPlano(d.descripcion)) + "</p>" : "") +
         "<div class='p-acciones'><button class='btn btn-primario btn-chico' data-descargar-doc='" + a2.documento_id + "'>Abrir</button></div></div></article>";
     }).join("") + "</div>" : "<p class='p-vacio'>Tu biblioteca está vacía: los documentos que adquieras aparecen acá, como libros.</p>";
     var rp = await TW.sb.from("accesos_productos").select("*, productos(nombre), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
