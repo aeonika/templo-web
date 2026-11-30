@@ -727,3 +727,25 @@ create trigger notificar_suscripcion after insert on public.suscripciones
   for each row execute function public.notificar_suscripcion();
 
 select count(*) as triggers_notif from pg_trigger where tgname like 'notificar%';
+
+-- Aviso al VENDEDOR: cada solicitud de compra nueva le llega al
+-- dueno del sitio (menos cuando compra en su propia tienda).
+create or replace function public.notificar_solicitud() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_dueno uuid; v_titulo text; v_nombre text;
+begin
+  select dueno_id into v_dueno from public.sitios where id = new.sitio_id;
+  if v_dueno is null or v_dueno = new.alumno_id then return new; end if;
+  select nombre into v_nombre from public.perfiles where id = new.alumno_id;
+  if new.curso_id is not null then select titulo into v_titulo from public.cursos where id = new.curso_id;
+  elsif new.documento_id is not null then select titulo into v_titulo from public.documentos where id = new.documento_id;
+  elsif new.producto_id is not null then select nombre into v_titulo from public.productos where id = new.producto_id;
+  end if;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    v_dueno, 'solicitud', 'Nueva solicitud de compra',
+    coalesce(nullif(v_nombre, ''), 'Un usuario') || ' quiere acceder a «' || coalesce(v_titulo, 'un ítem') || '». Revisá su comprobante.',
+    'panel.html');
+  return new;
+end $$;
+drop trigger if exists notificar_solicitud on public.comprobantes;
+create trigger notificar_solicitud after insert on public.comprobantes
+  for each row execute function public.notificar_solicitud();

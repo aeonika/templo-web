@@ -515,6 +515,9 @@ body.con-drawer { overflow: hidden; }
 /* Notificaciones */
 .nt-fila { cursor: pointer; }
 .nt-punto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--color-accent, #4f46e5); align-self: center; }
+.nt-punto.nt-ok { background: #16a34a; }
+.nt-punto.nt-mal { background: #dc2626; }
+.nt-punto.nt-esp { background: #d97706; }
 .nt-nueva .titulo { font-weight: 700; }
 
 /* Mi biblioteca: los documentos adquiridos como libros 3D, igual que

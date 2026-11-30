@@ -113,9 +113,9 @@
   if (btnAbrir) {
     btnAbrir.addEventListener("click", async function () {
       btnAbrir.textContent = "Abriendo…";
-      var url = await TW.urlFirmada({ documento_id: doc.id });
-      if (url) { window.open(url, "_blank"); btnAbrir.textContent = "Abrir documento"; }
-      else btnAbrir.textContent = "Sin acceso";
+      var rf = await TW.urlFirmada({ documento_id: doc.id }, true);
+      if (rf.url) { window.open(rf.url, "_blank"); btnAbrir.textContent = "Abrir documento"; }
+      else btnAbrir.textContent = rf.estado === 404 ? "El archivo todavía no está cargado" : rf.estado === 403 ? "Sin acceso" : "No se pudo abrir";
     });
   }
   var btnComp = document.getElementById("comp-enviar");

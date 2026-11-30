@@ -788,19 +788,25 @@
     },
     // Pide al servidor una URL firmada de Cloudinary (ver api/firmar.js).
     // Devuelve la URL temporal o null si el usuario no tiene acceso.
-    urlFirmada: async function (datos) {
-      if (!sb) return null;
+    // Sin `detallado` devuelve la URL o null. Con detallado=true
+    // devuelve { url, estado }: el estado HTTP separa «sin acceso»
+    // (403) de «la tienda no cargo el archivo» (404).
+    urlFirmada: async function (datos, detallado) {
+      if (!sb) return detallado ? { url: null, estado: 0 } : null;
       var sesion = await sb.auth.getSession();
       var token = sesion.data && sesion.data.session ? sesion.data.session.access_token : null;
-      if (!token) return null;
-      var resp = await fetch("/api/firmar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify(datos)
-      });
-      if (!resp.ok) return null;
+      if (!token) return detallado ? { url: null, estado: 401 } : null;
+      var resp;
+      try {
+        resp = await fetch("/api/firmar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify(datos)
+        });
+      } catch (e) { return detallado ? { url: null, estado: 0 } : null; }
+      if (!resp.ok) return detallado ? { url: null, estado: resp.status } : null;
       var json = await resp.json();
-      return json.url || null;
+      return detallado ? { url: json.url || null, estado: 200 } : (json.url || null);
     },
     // Inyecta una sola vez los estilos del modal propio (viajan con
     // supabase.js para que el modal funcione en cualquier pagina).

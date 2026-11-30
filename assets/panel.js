@@ -493,7 +493,7 @@
         var rNotif = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(4);
         var nombre1 = ((miPerfil && miPerfil.nombre) || "").trim().split(" ")[0];
         var recientes = (rNotif.data || []).map(function (n) {
-          return "<div class='p-fila-lista'>" + (n.leida ? "" : "<span class='nt-punto'></span>") +
+          return "<div class='p-fila-lista'><span class='nt-punto " + ntClase(n.tipo) + "'></span>" +
             "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
             "<div class='detalle'>" + esc(n.texto) + " · " +
             new Date(n.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + "</div></div></div>";
@@ -505,10 +505,10 @@
           "<button class='btn btn-fantasma' id='d-aprender'>Mi aprendizaje</button>" +
           "<button class='btn btn-fantasma' id='d-perfil'>Mi perfil</button></div></div>" +
           "<div class='d-stats'>" +
-          "<div class='d-stat d-anim' style='--i:1'><span class='n'>" + (nPend.count || 0) + "</span><span>En espera</span></div>" +
-          "<div class='d-stat d-anim' style='--i:2'><span class='n'>" + (nAprob.count || 0) + "</span><span>Aprobadas</span></div>" +
-          "<div class='d-stat d-anim' style='--i:3'><span class='n'>" + (nDoc.count || 0) + "</span><span>Libros en tu biblioteca</span></div>" +
-          "<div class='d-stat d-anim' style='--i:4'><span class='n'>" + (nCur.count || 0) + "</span><span>Cursos activos</span></div>" +
+          "<button type='button' class='d-stat d-anim' style='--i:1' data-ir='compras'><span class='d-stat-num'>" + (nPend.count || 0) + "</span><span class='d-stat-et'>En espera</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:2' data-ir='compras'><span class='d-stat-num'>" + (nAprob.count || 0) + "</span><span class='d-stat-et'>Aprobadas</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:3' data-ir='compras'><span class='d-stat-num'>" + (nDoc.count || 0) + "</span><span class='d-stat-et'>Libros en tu biblioteca</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:4' data-ir='aprendizaje'><span class='d-stat-num'>" + (nCur.count || 0) + "</span><span class='d-stat-et'>Cursos activos</span></button>" +
           "</div>" +
           "<div class='p-bloque d-anim' style='--i:2'><h3>Actividad reciente</h3>" +
           (recientes || "<p class='p-vacio'>Todavía no tenés actividad: cuando una tienda apruebe una compra tuya o te dé un acceso, el aviso aparece acá.</p>") +
@@ -516,6 +516,9 @@
           "<div class='p-bloque d-anim' style='--i:3'><h3>¿También vendés?</h3>" +
           "<p class='bajada'>Si además de comprar querés tu propia tienda, podés crear tu sitio gratis en Emprendika.</p>" +
           "<div class='p-acciones'><button class='btn btn-fantasma' id='d-crear'>Crear mi sitio</button></div></div>";
+        cont.querySelectorAll("[data-ir]").forEach(function (b) {
+          b.addEventListener("click", function () { b.blur(); irA(b.getAttribute("data-ir")); });
+        });
         $("#d-compras").addEventListener("click", function () { irA("compras"); });
         $("#d-aprender").addEventListener("click", function () { irA("aprendizaje"); });
         $("#d-perfil").addEventListener("click", function () { irA("perfil"); });
@@ -602,13 +605,22 @@
       aviso.innerHTML = "<button type='button' class='p-aviso-pagos d-anim' style='--i:7' id='d-ir-pagos'>Tenés " + rpend.count + " comprobante" + (rpend.count === 1 ? "" : "s") + " de pago esperando revisión. Tocá para verlos.</button>";
       document.getElementById("d-ir-pagos").addEventListener("click", function () { irA("pagos"); });
     }
+    var rn2 = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(3);
+    var notifHtml = (rn2.data || []).map(function (n) {
+      return "<div class='p-fila-lista nt-fila' data-ir='notificaciones'><span class='nt-punto " + ntClase(n.tipo) + "'></span>" +
+        "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
+        "<div class='detalle'>" + new Date(n.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + " · " + esc(n.texto) + "</div></div></div>";
+    }).join("");
     eventos.sort(function (a, b) { return new Date(b.cuando) - new Date(a.cuando); });
     var zona = document.getElementById("d-actividad");
     if (zona) {
-      zona.innerHTML = eventos.length ? eventos.slice(0, 5).map(function (e) {
+      zona.innerHTML = (notifHtml + (eventos.length ? eventos.slice(0, 5).map(function (e) {
         return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(e.tipo) + "</span>" +
           "<div class='detalle'>" + new Date(e.cuando).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + " · " + esc(String(e.texto || "").slice(0, 90)) + "</div></div></div>";
-      }).join("") : "<p class='p-vacio'>Todavía no hay actividad. Publicá una novedad o compartí tu sitio para empezar.</p>";
+      }).join("") : "")) || "<p class='p-vacio'>Todavía no hay actividad. Publicá una novedad o compartí tu sitio para empezar.</p>";
+      zona.querySelectorAll("[data-ir]").forEach(function (f) {
+        f.addEventListener("click", function () { irA("notificaciones"); });
+      });
     }
   }
 
@@ -655,6 +667,16 @@
   }
 
   // Contador de comprobantes pendientes en el botón del menú.
+  // Color semantico de cada aviso: verde = acceso/aprobado,
+  // rojo = rechazado, ambar = solicitud que espera revision.
+  function ntClase(tipo) {
+    return (tipo === "compra_aprobada" || tipo === "acceso") ? "nt-ok"
+      : tipo === "compra_rechazada" ? "nt-mal" : "nt-esp";
+  }
+  function textoFalloFirma(estado) {
+    return estado === 404 ? "Archivo no cargado" : estado === 403 ? "Sin acceso" : "No se pudo abrir";
+  }
+
   async function refrescarBadgeNotif() {
     var badge = document.getElementById("p-badge-notif");
     if (!badge || !user) return;
@@ -2560,7 +2582,7 @@
     if (!lista) return;
     lista.innerHTML = datos.length ? datos.map(function (n) {
       return "<div class='p-fila-lista nt-fila" + (n.leida ? "" : " nt-nueva") + "' data-nt='" + n.id + "' data-url='" + esc(n.url || "") + "'>" +
-        (n.leida ? "" : "<span class='nt-punto'></span>") +
+        "<span class='nt-punto " + ntClase(n.tipo) + "'></span>" +
         "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
         "<div class='detalle'>" + esc(n.texto) + "</div>" +
         "<div class='detalle'>" + new Date(n.creado).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "</div></div>" +
@@ -2637,9 +2659,9 @@
         var b = ev.target.closest("[data-descargar-doc]");
         if (!b) return;
         b.textContent = "Abriendo…";
-        var url2 = await TW.urlFirmada({ documento_id: b.dataset.descargarDoc });
-        if (url2) window.open(url2, "_blank");
-        b.textContent = url2 ? "Abrir" : "Sin acceso";
+        var rf2 = await TW.urlFirmada({ documento_id: b.dataset.descargarDoc }, true);
+        if (rf2.url) window.open(rf2.url, "_blank");
+        b.textContent = rf2.url ? "Abrir" : textoFalloFirma(rf2.estado);
       });
     }
   }
@@ -2671,9 +2693,9 @@
       var b = ev.target.closest("[data-abrir-doc]");
       if (!b) return;
       b.textContent = "Abriendo…";
-      var url = await TW.urlFirmada({ documento_id: b.dataset.abrirDoc });
-      if (url) window.open(url, "_blank");
-      b.textContent = url ? "Abrir" : "Sin acceso";
+      var rf3 = await TW.urlFirmada({ documento_id: b.dataset.abrirDoc }, true);
+      if (rf3.url) window.open(rf3.url, "_blank");
+      b.textContent = rf3.url ? "Abrir" : textoFalloFirma(rf3.estado);
     });
   }
 
