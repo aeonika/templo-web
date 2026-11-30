@@ -506,7 +506,7 @@
 
   // ============================================================ usuarios
   async function vistaUsuarios(cont) {
-    cont.innerHTML = "<h2>Usuarios</h2><p class='bajada'>Cuentas registradas, su sitio y su rol.</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
+    cont.innerHTML = "<h2>Usuarios</h2><p class='bajada'>Cuentas registradas, su sitio y su rol. Borrar elimina la cuenta con su perfil y sus accesos; no se puede borrar a quien tenga sitios.</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
     var r = await TW.sb.rpc("admin_usuarios");
     var lista = $("#a-lista");
     if (r.error || !r.data) { lista.innerHTML = "<p class='p-error'>No se pudieron cargar los usuarios.</p>"; return; }
@@ -520,6 +520,7 @@
         "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
         (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
         "<label class='check'><input type='checkbox' data-admin='" + u.id + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
+        (u.id !== user.id ? "<button class='btn btn-fantasma' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
         "</div>";
     }).join("");
     lista.addEventListener("change", async function (ev) {
@@ -531,6 +532,26 @@
       var r2 = await TW.sb.from("perfiles").update({ es_admin: chk.checked }).eq("id", chk.dataset.admin);
       if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.checked = !chk.checked; }
       else aviso(true, "Guardado.");
+    });
+    lista.addEventListener("click", async function (ev) {
+      var btn = ev.target.closest("[data-borrar]");
+      if (!btn) return;
+      var email = btn.dataset.email || "ese usuario";
+      if (!confirm("Vas a borrar la cuenta de " + email + ".\n\nSe eliminan su perfil, sus accesos y sus comprobantes. No se puede deshacer. ¿Seguir?")) return;
+      btn.disabled = true; btn.textContent = "Borrando…";
+      try {
+        var sesion = await TW.sb.auth.getSession();
+        var tokenB = sesion.data && sesion.data.session ? sesion.data.session.access_token : "";
+        var resp = await fetch("/api/borrar-usuario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tokenB },
+          body: JSON.stringify({ usuario_id: btn.dataset.borrar })
+        });
+        var json = await resp.json().catch(function () { return {}; });
+        if (!resp.ok) { aviso(false, json.error || "No se pudo borrar."); btn.disabled = false; btn.textContent = "Borrar"; return; }
+        aviso(true, "Cuenta borrada.");
+        vistaUsuarios(cont);
+      } catch (e) { aviso(false, "No se pudo borrar."); btn.disabled = false; btn.textContent = "Borrar"; }
     });
   }
 
