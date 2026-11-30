@@ -520,6 +520,7 @@
         "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
         (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
         "<label class='check'><input type='checkbox' data-admin='" + u.id + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
+        "<button class='btn btn-fantasma' data-restablecer='" + u.id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
         (u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
         "</div>";
     }).join("");
@@ -535,6 +536,24 @@
       else aviso(true, "Guardado.");
     });
     lista.addEventListener("click", async function (ev) {
+      var br = ev.target.closest("[data-restablecer]");
+      if (br) {
+        br.disabled = true; br.textContent = "Generando…";
+        try {
+          var sesionR = await TW.sb.auth.getSession();
+          var tokenR = sesionR.data && sesionR.data.session ? sesionR.data.session.access_token : "";
+          var respR = await fetch("/api/restablecer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tokenR },
+            body: JSON.stringify({ usuario_id: br.dataset.restablecer })
+          });
+          var jsonR = await respR.json().catch(function () { return {}; });
+          if (!respR.ok) aviso(false, jsonR.error || "No se pudo generar el enlace.");
+          else mostrarEnlaceRestablecer(br.dataset.email || "", jsonR.enlace);
+        } catch (e) { aviso(false, "No se pudo generar el enlace."); }
+        br.disabled = false; br.textContent = "Restablecer";
+        return;
+      }
       var btn = ev.target.closest("[data-borrar]");
       if (!btn) return;
       var email = btn.dataset.email || "ese usuario";
@@ -554,6 +573,34 @@
         aviso(true, "Cuenta borrada.");
         vistaUsuarios(cont);
       } catch (e) { aviso(false, "No se pudo borrar."); btn.disabled = false; btn.textContent = "Borrar"; }
+    });
+  }
+
+  // Dialogo con el enlace de restablecimiento recien generado: para
+  // copiarlo o mandarlo por WhatsApp sin pasar por el correo.
+  function mostrarEnlaceRestablecer(email, enlace) {
+    TW.cssModal();
+    var dlg = document.createElement("dialog");
+    dlg.className = "tw-modal";
+    dlg.innerHTML =
+      '<h3 class="tw-modal-titulo">Enlace de restablecimiento</h3>' +
+      '<p class="tw-modal-texto">Para ' + esc(email) + ". Vence en 1 hora y sirve una sola vez. Envíaselo por el medio en que estés hablando con el cliente.</p>" +
+      '<input class="tw-modal-enlace" id="a-enlace-rec" readonly value="' + esc(enlace) + '">' +
+      '<div class="tw-modal-acciones">' +
+      '<button type="button" class="tw-modal-btn" data-cerrar="1">Cerrar</button>' +
+      '<a class="tw-modal-btn" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Hola, acá podés restablecer tu contraseña: " + enlace) + '">Enviar por WhatsApp</a>' +
+      '<button type="button" class="tw-modal-btn es-primario" data-copiar="1">Copiar enlace</button>' +
+      "</div>";
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    dlg.addEventListener("click", async function (ev) {
+      if (ev.target.closest("[data-cerrar]")) { dlg.close(); dlg.remove(); return; }
+      var bc = ev.target.closest("[data-copiar]");
+      if (bc) {
+        var inp = dlg.querySelector("#a-enlace-rec");
+        try { await navigator.clipboard.writeText(inp.value); bc.textContent = "¡Copiado!"; }
+        catch (e) { inp.select(); if (document.execCommand) document.execCommand("copy"); bc.textContent = "¡Copiado!"; }
+      }
     });
   }
 

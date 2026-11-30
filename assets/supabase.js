@@ -802,6 +802,15 @@
       var json = await resp.json();
       return json.url || null;
     },
+    // Inyecta una sola vez los estilos del modal propio (viajan con
+    // supabase.js para que el modal funcione en cualquier pagina).
+    cssModal: function () {
+      if (document.getElementById("tw-modal-css")) return;
+      var st = document.createElement("style");
+      st.id = "tw-modal-css";
+      st.textContent = ".tw-modal{border:1px solid var(--color-rule,#d8d8de);background:var(--color-paper-3,#fff);color:var(--color-ink,#22222c);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 60px -20px rgba(15,15,30,.35)}.tw-modal::backdrop{background:var(--scrim,rgba(18,18,28,.45))}.tw-modal[open]{animation:tw-modal-in .18s ease}@keyframes tw-modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.tw-modal[open]{animation:none}}.tw-modal-titulo{margin:0 0 8px;font-size:19px;line-height:1.25}.tw-modal-texto{margin:0 0 22px;color:var(--color-muted,#5a5a66);line-height:1.55;white-space:pre-line}.tw-modal-acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.tw-modal-btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:999px;font:600 14px inherit;border:1px solid var(--color-rule,#d8d8de);background:transparent;color:inherit;cursor:pointer}.tw-modal-btn.es-peligro{background:var(--color-dusk,#c22f2f);border-color:transparent;color:#fff}.tw-modal-btn.es-primario{background:var(--color-accent,#2f6bd8);border-color:transparent;color:#fff}.tw-modal-btn{text-decoration:none}.tw-modal-campo{display:block;margin:0 0 12px;font-weight:600;font-size:13px}.tw-modal-campo input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border:1px solid var(--color-rule,#d8d8de);border-radius:10px;font:400 15px inherit;background:var(--color-paper-3,#fff);color:inherit}.tw-modal-error{color:var(--color-dusk,#c22f2f);margin:2px 0 10px;min-height:1.1em;font-size:14px}.tw-modal-enlace{width:100%;box-sizing:border-box;margin:0 0 18px;padding:9px 12px;border:1px solid var(--color-rule,#d8d8de);border-radius:10px;font:12px ui-monospace,Menlo,monospace;background:var(--color-paper-2,#f4f4f7);color:inherit}";
+      document.head.appendChild(st);
+    },
     // Modal de confirmacion propio (dialog nativo), reutilizable en
     // toda la plataforma: TW.confirmar({ titulo, texto, botonOk,
     // botonCancelar, peligro }) devuelve true si el usuario confirma.
@@ -811,12 +820,7 @@
     confirmar: function (opciones) {
       var op = opciones || {};
       return new Promise(function (resolve) {
-        if (!document.getElementById("tw-modal-css")) {
-          var st = document.createElement("style");
-          st.id = "tw-modal-css";
-          st.textContent = ".tw-modal{border:1px solid var(--color-rule,#d8d8de);background:var(--color-paper-3,#fff);color:var(--color-ink,#22222c);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 60px -20px rgba(15,15,30,.35)}.tw-modal::backdrop{background:var(--scrim,rgba(18,18,28,.45))}.tw-modal[open]{animation:tw-modal-in .18s ease}@keyframes tw-modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.tw-modal[open]{animation:none}}.tw-modal-titulo{margin:0 0 8px;font-size:19px;line-height:1.25}.tw-modal-texto{margin:0 0 22px;color:var(--color-muted,#5a5a66);line-height:1.55;white-space:pre-line}.tw-modal-acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.tw-modal-btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:999px;font:600 14px inherit;border:1px solid var(--color-rule,#d8d8de);background:transparent;color:inherit;cursor:pointer}.tw-modal-btn.es-peligro{background:var(--color-dusk,#c22f2f);border-color:transparent;color:#fff}.tw-modal-btn.es-primario{background:var(--color-accent,#2f6bd8);border-color:transparent;color:#fff}";
-          document.head.appendChild(st);
-        }
+        TW.cssModal();
         var dlg = document.createElement("dialog");
         dlg.className = "tw-modal";
         dlg.innerHTML =
@@ -845,8 +849,51 @@
         var foco = dlg.querySelector(op.peligro ? '[data-r="0"]' : '[data-r="1"]');
         if (foco) foco.focus();
       });
+    },
+    // Formulario de nueva contraseña: se abre solo cuando la pagina
+    // recibe una sesion de recuperacion (evento PASSWORD_RECOVERY,
+    // registrado al final de este archivo). Lo usa el enlace que el
+    // administrador genera desde Administracion -> Usuarios.
+    dialogoRecuperacion: function () {
+      if (document.querySelector(".tw-modal-rec")) return;
+      TW.cssModal();
+      var dlg = document.createElement("dialog");
+      dlg.className = "tw-modal tw-modal-rec";
+      dlg.innerHTML =
+        '<h3 class="tw-modal-titulo">Restablecer contraseña</h3>' +
+        '<p class="tw-modal-texto">Creá tu nueva contraseña para volver a entrar.</p>' +
+        '<label class="tw-modal-campo">Nueva contraseña<input type="password" id="tw-rec-p1" autocomplete="new-password"></label>' +
+        '<label class="tw-modal-campo">Repetir contraseña<input type="password" id="tw-rec-p2" autocomplete="new-password"></label>' +
+        '<p class="tw-modal-error" id="tw-rec-error"></p>' +
+        '<div class="tw-modal-acciones"><button type="button" class="tw-modal-btn es-primario" id="tw-rec-ok">Guardar contraseña</button></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); });
+      dlg.showModal();
+      var btn = dlg.querySelector("#tw-rec-ok");
+      btn.addEventListener("click", async function () {
+        var p1 = dlg.querySelector("#tw-rec-p1").value;
+        var p2 = dlg.querySelector("#tw-rec-p2").value;
+        var err = dlg.querySelector("#tw-rec-error");
+        if (p1.length < 6) { err.textContent = "La contraseña debe tener al menos 6 caracteres."; return; }
+        if (p1 !== p2) { err.textContent = "Las contraseñas no coinciden."; return; }
+        btn.disabled = true; btn.textContent = "Guardando…";
+        var r = await sb.auth.updateUser({ password: p1 });
+        if (r.error) { err.textContent = "No se pudo guardar: " + r.error.message; btn.disabled = false; btn.textContent = "Guardar contraseña"; return; }
+        dlg.innerHTML =
+          '<h3 class="tw-modal-titulo">Contraseña actualizada</h3>' +
+          '<p class="tw-modal-texto">Ya quedó guardada tu nueva contraseña y tu sesión quedó iniciada.</p>' +
+          '<div class="tw-modal-acciones"><button type="button" class="tw-modal-btn es-primario" id="tw-rec-cerrar">Listo</button></div>';
+        dlg.querySelector("#tw-rec-cerrar").addEventListener("click", function () { dlg.close(); dlg.remove(); });
+      });
     }
   };
+  // Si la pagina recibe una sesion de recuperacion (el enlace de
+  // restablecimiento), se abre el formulario de nueva contraseña.
+  if (sb) {
+    sb.auth.onAuthStateChange(function (ev) {
+      if (ev === "PASSWORD_RECOVERY") window.TW.dialogoRecuperacion();
+    });
+  }
   // Red de seguridad de imgUrl: si una version liviana de Cloudinary
   // fallara (por ejemplo, transformaciones restringidas en la cuenta),
   // la imagen reintenta una sola vez con su URL original.
