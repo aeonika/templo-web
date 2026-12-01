@@ -829,7 +829,8 @@ create policy canjes_lectura_propia on public.codigos_canjes for select to authe
 -- (solo admin), con rankings de sitios y reparto de planes.
 create table if not exists public.eventos (
   id bigint generated always as identity primary key,
-  sitio_id uuid not null references public.sitios (id) on delete cascade,
+  -- sitio_id nulo = visita a la landing de la propia plataforma.
+  sitio_id uuid references public.sitios (id) on delete cascade,
   tipo text not null check (tipo in ('visita','producto','curso','documento','articulo')),
   item_id uuid,
   creado timestamptz not null default now()
@@ -841,3 +842,4 @@ create policy eventos_leer on public.eventos for select to authenticated
   using (public.es_dueno(sitio_id) or public.es_admin_actual());
 -- Las funciones estadisticas_sitio(int) y estadisticas_plataforma(int)
 -- viven en la base (security definer, execute para authenticated).
+alter table public.eventos alter column sitio_id drop not null;

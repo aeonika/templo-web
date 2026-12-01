@@ -118,7 +118,7 @@
     }
     caja.innerHTML = "<h3 style='margin-top:26px'>Movimiento de la plataforma · últimos 30 días</h3>" +
       "<div class='a-stats'>" +
-      [["Visitas totales", d.visitas_total], ["Ventas", d.ventas_cantidad], ["Ingresos estimados", TW.precio(d.ingresos) || "$ 0"],
+      [["Visitas totales", d.visitas_total], ["Visitas a la landing de Emprendika", d.visitas_landing || 0], ["Ventas", d.ventas_cantidad], ["Ingresos estimados", TW.precio(d.ingresos) || "$ 0"],
        ["Sitios nuevos", d.sitios_nuevos], ["Usuarios nuevos", d.usuarios_nuevos],
        ["Planes: Básico " + (planes.basico || 0) + " · Premium " + (planes.premium || 0) + " · Pro " + (planes.pro || 0), ""]]
       .map(function (s) {
