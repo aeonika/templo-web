@@ -255,7 +255,7 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .s-tarjeta img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .s-tarjeta-cuerpo { padding: 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .s-tarjeta h3 { margin: 0; font-size: 19px; }
-.s-tarjeta p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+.s-tarjeta p { margin: 0; color: var(--muted); font-size: 15px; }
 .s-precio { font-weight: 600; font-size: 17px; }
 .s-tipo { font-size: 13px; color: var(--muted); }
 
@@ -584,7 +584,8 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .s-comp-estado { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
 .s-pagos-sub { font-weight: 600; font-size: 14px; color: var(--muted); margin: 14px 0 8px; }
 .s-doc h3 a { color: inherit; text-decoration: none; }
-.s-tarjeta-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.s-tarjeta { height: 100%; }
+.s-tarjeta-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: auto; padding-top: 6px; }
 .s-galeria { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .s-galeria img { width: 150px; height: 150px; object-fit: cover; border-radius: 12px; border: 1px solid var(--borde); }
 .s-detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
