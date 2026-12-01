@@ -1107,3 +1107,10 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- (el item sigue aplicando a productos fisicos). Migracion aplicada:
 -- turnos reactivado en «Lectura de Cartas» y turnos_modo recalculado
 -- para conservar el comportamiento vigente de cada servicio.
+
+-- 2026-12-01 (metricas admin): comprobantes.monto guarda la FOTO del
+-- precio al aprobar (trigger fijar_monto): las estadisticas suman el
+-- monto guardado y ya no se mueven si el dueno cambia un precio.
+-- estadisticas_plataforma suma ademas ingresos_saas = planes activos
+-- (plan_vence nulo o vigente) valuados a planes_config. La metrica
+-- vieja «Ingresos estimados» es ventas de las TIENDAS, no del SaaS.
