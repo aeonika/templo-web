@@ -1130,9 +1130,9 @@
   var CFG = {
     productos: {
       titulo: "Productos y servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
-      dosColumnas: true, colLado: ["Estado", "Precio y stock", "Venta y entrega", "Avanzado"],
+      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"],
       bajada: "Físicos, digitales o servicios. Si el producto es digital, cargá su entrega con el botón «Subir archivo» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
-      archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true },
+      archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del producto digital" },
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"], ["servicio", "Servicio"]] },
@@ -1199,7 +1199,7 @@
     documentos: {
       titulo: "Documentos", tabla: "documentos", orden: "creado", nuevoTexto: "Nuevo documento",
       bajada: "Tu repositorio. Precio 0 = gratis, con URL pública. Con precio, subí el archivo como privado y se entrega solo a quien tenga acceso, con enlace temporal.",
-      archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunPrecio: true },
+      archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del documento" },
       campos: [
         { k: "titulo", et: "Título", tipo: "text" },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
@@ -1238,7 +1238,7 @@
     lecciones: {
       titulo: "Lecciones", tabla: "lecciones", orden: "orden", nuevoTexto: "Nueva lección",
       bajada: "Video, audio, documento o texto. Las vistas previas se ven sin suscripción. El resto: subí el archivo como privado (queda el ID de Cloudinary) y solo lo abren los alumnos activos, con enlace temporal.",
-      archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunCheck: "no" },
+      archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunCheck: "no", titulo: "Archivo de la lección" },
       campos: [
         { k: "titulo", et: "Título", tipo: "text" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["video", "Video"], ["audio", "Audio"], ["documento", "Documento"], ["texto", "Texto"]] },
@@ -1251,6 +1251,31 @@
       resumen: function (x) { return x.tipo + (x.es_preview ? " · preview" : ""); }
     }
   };
+
+  // Quitar una imagen cargada (no solo reemplazarla): delegacion unica
+  // para los campos .c-img de los formularios y las fotos de Mi sitio.
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".c-quitar-img");
+    if (b) {
+      var zona = b.closest(".c-img");
+      if (zona) {
+        var txt = zona.querySelector('input[type="text"]');
+        if (txt) { txt.value = ""; txt.dispatchEvent(new Event("input", { bubbles: true })); }
+        var prev = zona.querySelector(".c-img-prev");
+        if (prev) { prev.hidden = true; prev.removeAttribute("src"); }
+      }
+      b.hidden = true;
+      return;
+    }
+    var bs = ev.target.closest(".c-quitar-sitio");
+    if (bs) {
+      var inp = document.getElementById(bs.dataset.quitarUrl);
+      if (inp) inp.value = "";
+      var blq = bs.closest(".c-imgbloque");
+      if (blq) { var im = blq.querySelector("img"); if (im) { im.hidden = true; im.removeAttribute("src"); } }
+      bs.hidden = true;
+    }
+  });
 
   function campoHtml(c, valor) {
     var v = valor !== undefined && valor !== null ? valor : (c.def !== undefined ? c.def : "");
@@ -1291,33 +1316,26 @@
         '<span class="c-cats" id="cr-cats"></span></div>';
     }
     if (c.tipo === "imagen") {
+      if (c.grande) {
+        return '<div class="c-campo">' + c.et +
+          '<span class="c-img c-slot"><span class="c-slot-chip">Principal</span>' +
+          '<label class="c-slot-zona"><img class="c-img-prev" src="' + esc(v) + '" alt=""' + (v ? "" : " hidden") + '>' +
+          '<span class="c-slot-vacio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg><span>Agregar imagen</span><small>Tocá para subirla desde tu dispositivo</small></span>' +
+          '<input type="file" class="c-img-file" data-max="' + (c.max || 1600) + '" accept="image/*" hidden></label>' +
+          '<button type="button" class="c-quitar-img c-slot-x" aria-label="Quitar imagen"' + (v ? "" : " hidden") + '>×</button>' +
+          '<span class="c-slot-pie"><button type="button" class="c-url-toggle" data-url-toggle="">o pegar una URL</button>' +
+          '<input type="text" class="c-url-input" name="' + c.k + '" value="' + esc(v) + '" placeholder="https://…" hidden></span></span>' +
+          (c.ayuda ? '<span class="c-ayuda">' + c.ayuda + "</span>" : "") +
+          '<span class="c-ayuda c-img-estado"></span></div>';
+      }
       return '<div class="c-campo">' + c.et +
-        '<span class="c-img' + (c.grande ? " c-img-grande" : "") + '"><img class="c-mini c-img-prev" src="' + esc(v) + '" alt=""' + (v ? "" : " hidden") + ">" +
+        '<span class="c-img"><img class="c-mini c-img-prev" src="' + esc(v) + '" alt=""' + (v ? "" : " hidden") + '">' +
         '<label class="btn btn-fantasma c-subir">Subir imagen<input type="file" class="c-img-file" data-max="' + (c.max || 1600) + '" accept="image/*" hidden></label>' +
         '<button type="button" class="c-url-toggle" data-url-toggle="">o pegar una URL</button>' +
+        '<button type="button" class="btn btn-fantasma c-quitar-img"' + (v ? "" : " hidden") + '>Quitar</button>' +
         '<input type="text" class="c-url-input" name="' + c.k + '" value="' + esc(v) + '" placeholder="https://…" hidden></span>' +
         (c.ayuda ? '<span class="c-ayuda">' + c.ayuda + "</span>" : "") +
         '<span class="c-ayuda c-img-estado"></span></div>';
-    }
-    if (c.tipo === "talles") {
-      var tv = Array.isArray(v) ? v.map(function (x) { return x.t + ":" + x.s; }).join(", ") : "";
-      return "<label>" + c.et + '<input type="text" name="' + c.k + '" value="' + esc(tv) + '" placeholder="S:5, M:3, L:0"></label>';
-    }
-    if (c.tipo === "talles2") {
-      return '<div class="c-campo">' + c.et +
-        '<div class="t-editor" data-talles><input type="hidden" name="' + c.k + '" value="[]">' +
-        '<div class="t-filas"></div>' +
-        '<div class="t-plantillas" data-t-plantillas></div>' +
-        '<div class="t-custom"><input type="text" data-t-nuevo placeholder="Talle especial: 4XL, Único, A medida…">' +
-        '<button type="button" class="btn btn-fantasma btn-chico" data-t-add>Agregar</button></div>' +
-        '<span class="c-ayuda">Tocá los talles de la plantilla para sumarlos y cargá el stock de cada uno. Si no cargás talles, manda el stock total.</span>' +
-        "</div></div>";
-    }
-    if (c.tipo === "metodos") {
-      return '<div class="c-campo">' + c.et +
-        '<div class="mt-editor" data-metodos><div class="mt-cards"></div>' +
-        '<button type="button" class="btn btn-fantasma btn-chico" data-mt-add>+ Agregar método</button>' +
-        '<span class="c-ayuda">Se usan solo si en «Métodos de pago» elegís «Personalizados» o «Del sitio + personalizados». Cada método: un país, un servicio de ese país, como link o como QR.</span></div></div>';
     }
     if (c.tipo === "galeria") {
       return '<div class="c-campo">' + c.et +
@@ -1731,8 +1749,12 @@
       }
       caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3><form id='cr-f'>" +
         partesForm.join("") +
-        (cfg.archivo ? '<label>Subir archivo a Cloudinary <input type="file" id="cr-archivo"></label>' +
-          '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago se sube como privado y se completa el ID; si es gratis, la URL pública.</p>' : "") +
+        (cfg.archivo ? '<div class="p-archivo" id="cr-archivo-card"><h4 class="p-seccion-t">' + (cfg.archivo.titulo || "Archivo para entregar") + '</h4>' +
+          '<p class="p-archivo-estado" id="cr-archivo-estado"></p>' +
+          '<div class="p-archivo-acciones"><label class="btn btn-fantasma c-subir">Subir archivo<input type="file" id="cr-archivo" hidden></label>' +
+          '<button type="button" class="btn btn-fantasma" id="cr-archivo-quitar" hidden>Quitar archivo</button></div>' +
+          '<input type="hidden" id="cr-archivo-borrar" value="">' +
+          '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
         '<button class="btn btn-fantasma" type="button" id="cr-cancelar">Cancelar</button>' +
         "</div><p class='p-error' id='cr-error'></p></form>";
@@ -1748,6 +1770,7 @@
           subirCloudinary(arch, false, { max: Number(inp.dataset.max) || 1600 }).then(function (datos) {
             txt.value = datos.secure_url;
             if (prev) { prev.src = datos.secure_url; prev.hidden = false; }
+            var qb = zona.querySelector(".c-quitar-img"); if (qb) qb.hidden = false;
             if (est) est.textContent = "Imagen subida y comprimida: se guarda con el formulario.";
           }).catch(function (e2) { if (est) est.textContent = "No se pudo subir: " + e2.message; });
         });
@@ -1756,8 +1779,34 @@
         txt.addEventListener("input", function () {
           var prev = txt.closest(".c-img").querySelector(".c-img-prev");
           if (prev) { prev.src = txt.value; prev.hidden = !txt.value; }
+          var qb2 = txt.closest(".c-img").querySelector(".c-quitar-img"); if (qb2) qb2.hidden = !txt.value;
         });
       });
+      var cardArch = caja.querySelector("#cr-archivo-card");
+      if (cardArch && cfg.archivo) {
+        var estA = caja.querySelector("#cr-archivo-estado");
+        var tieneA = !!(editando && (editando[cfg.archivo.campoId] || editando[cfg.archivo.campoUrl]));
+        estA.textContent = tieneA ? "Archivo cargado ✓ — se entrega según el precio: privado si es pago, público si es gratis." : "Todavía no cargaste ningún archivo.";
+        estA.className = "p-archivo-estado" + (tieneA ? " ok" : " falta");
+        var bqA = caja.querySelector("#cr-archivo-quitar");
+        if (bqA) {
+          bqA.hidden = !tieneA;
+          bqA.addEventListener("click", function () {
+            caja.querySelector("#cr-archivo-borrar").value = "1";
+            estA.textContent = "El archivo se quita al guardar.";
+            estA.className = "p-archivo-estado falta";
+            bqA.hidden = true;
+          });
+        }
+        var inpA = caja.querySelector("#cr-archivo");
+        if (inpA) inpA.addEventListener("change", function () {
+          if (inpA.files && inpA.files[0]) {
+            estA.textContent = "Archivo elegido: " + inpA.files[0].name + " — se sube al guardar.";
+            estA.className = "p-archivo-estado ok";
+            caja.querySelector("#cr-archivo-borrar").value = "";
+          }
+        });
+      }
       // Los editores de metodos de pago y de galeria existen en
       // productos, cursos y documentos: se conectan para todo CRUD
       // (cada preparar* no hace nada si su editor no esta en el form).
@@ -1783,6 +1832,8 @@
             var w2 = envoltorio(c2.k);
             if (w2) w2.style.display = c2.soloTipo.indexOf(tAct) >= 0 ? "" : "none";
           });
+          var wAr = caja.querySelector("#cr-archivo-card");
+          if (wAr) wAr.style.display = tAct === "digital" ? "" : "none";
           if (sitio.config && sitio.config.talle_sistema === "ninguno") {
             var wv = envoltorio("variantes");
             if (wv) wv.style.display = "none";
@@ -1815,6 +1866,8 @@
         }
         obj.sitio_id = sitio.id;
         if (fijo) Object.assign(obj, fijo);
+        var cImgReq = cfg.campos.filter(function (c3) { return c3.k === "imagen_url"; })[0];
+        if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
         if (!editando && TW.planLimite) {
           var limT = TW.planLimite(sitio, cfg.tabla);
@@ -1835,6 +1888,8 @@
             }
             else obj[cfg.archivo.campoUrl] = datos.secure_url;
           }
+          var borrA = cfg.archivo ? $("#cr-archivo-borrar") : null;
+          if (borrA && borrA.value === "1" && !archivo) { obj[cfg.archivo.campoId] = null; if (cfg.archivo.campoUrl) obj[cfg.archivo.campoUrl] = null; }
           var r = editando
             ? await TW.sb.from(cfg.tabla).update(obj).eq("id", editando.id)
             : await TW.sb.from(cfg.tabla).insert(obj);
@@ -2115,25 +2170,29 @@
       "<div class='c-imgbloque'><span class='c-imgb-et'>Imagen de fondo (opcional)</span>" +
       "<div class='c-fondo-fila'><img class='c-mini c-fondo-mini' id='c-fondo-mini' alt='Fondo actual' src='" + esc(sitio.fondo_url || "") + "'" + (sitio.fondo_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir imagen<input type='file' id='c-fondo-file' accept='image/*' hidden></label>" +
-      "<button type='button' class='c-url-toggle' data-url-toggle='c-fondo-url'>o pegar una URL</button></div>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-fondo-url'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-fondo-url'" + (sitio.fondo_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='fondo_url' id='c-fondo-url' class='c-url-input' value='" + esc(sitio.fondo_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-fondo-estado'>Se muestra detrás de todo tu sitio, con un velo para que el texto se lea.</span></div>" +
       "<div class='c-imgbloque'><span class='c-imgb-et'>Logo</span>" +
       "<div class='c-fondo-fila'><img class='c-mini' id='c-logo-img' alt='' src='" + esc(sitio.logo_url || "") + "'" + (sitio.logo_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir logo<input type='file' id='c-logo-file' accept='image/*' hidden></label>" +
-      "<button type='button' class='c-url-toggle' data-url-toggle='c-logo'>o pegar una URL</button></div>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-logo'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-logo'" + (sitio.logo_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='logo_url' id='c-logo' class='c-url-input' value='" + esc(sitio.logo_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-logo-estado'>Tu logo va en la barra de tu sitio y como icono de la pestaña. Se ajusta solo al alto de la barra: puede ser ancho, cuadrado o con fondo transparente, y no se recorta.</span></div>" +
       "<div class='c-imgbloque'><span class='c-imgb-et'>Portada</span>" +
       "<div class='c-fondo-fila'><img class='c-mini' id='c-foto-img' alt='' src='" + esc(sitio.foto_url || "") + "'" + (sitio.foto_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir portada<input type='file' id='c-foto-file' accept='image/*' hidden></label>" +
-      "<button type='button' class='c-url-toggle' data-url-toggle='c-foto'>o pegar una URL</button></div>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-foto'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-foto'" + (sitio.foto_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='foto_url' id='c-foto' class='c-url-input' value='" + esc(sitio.foto_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-foto-estado'>Es la imagen principal de tu sitio: ocupa todo el encabezado. Tamaño sugerido: 1600 × 900 px. Al subirla se comprime sola, con buena calidad y poco peso.</span></div>" +
       "<div class='c-imgbloque'><span class='c-imgb-et'>Foto de perfil</span>" +
       "<div class='c-fondo-fila'><img class='c-mini c-perfil-mini' id='c-perfil-img' alt='' src='" + esc(sitio.avatar_url || "") + "'" + (sitio.avatar_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir foto<input type='file' id='c-perfil-file' accept='image/*' hidden></label>" +
-      "<button type='button' class='c-url-toggle' data-url-toggle='c-perfil'>o pegar una URL</button></div>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-perfil'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-perfil'" + (sitio.avatar_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='avatar_url' id='c-perfil' class='c-url-input' value='" + esc(sitio.avatar_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-perfil-estado'>Una foto tuya o de tu marca: se muestra en un círculo junto al nombre de tu sitio. Tamaño sugerido: 800 × 800 px.</span>" +
       "<label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Mostrar en el sitio</span><span class='mod-desc'>Prende o apaga el círculo con tu foto en la web, sin borrar la foto</span></span>" +
@@ -2148,7 +2207,8 @@
       "<div class='c-imgbloque' id='c-og-bloque'" + (sitio.og_usar_portada !== false ? " hidden" : "") + "><span class='c-imgb-et'>Imagen para compartir</span>" +
       "<div class='c-fondo-fila'><img class='c-mini' id='c-og-img' alt='' src='" + esc(sitio.og_imagen_url || "") + "'" + (sitio.og_imagen_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir imagen<input type='file' id='c-og-file' accept='image/*' hidden></label>" +
-      "<button type='button' class='c-url-toggle' data-url-toggle='c-og'>o pegar una URL</button></div>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-og'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-og'" + (sitio.og_imagen_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='og_imagen_url' id='c-og' class='c-url-input' value='" + esc(sitio.og_imagen_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-og-estado'>Tamaño sugerido: 1200 × 630 px. Solo se usa en las vistas previas: no cambia la portada de tu sitio.</span></div></div>" +
       "<div class='p-bloque'><h3>Contacto</h3>" +
@@ -2613,6 +2673,7 @@
       "<div class='c-campo'>Imagen (opcional)" +
       "<span class='c-img'><label class='btn btn-fantasma c-subir'>Subir imagen<input type='file' id='feed-img-file' accept='image/*' hidden></label>" +
       "<button type='button' class='c-url-toggle' data-url-toggle=''>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-img' hidden>Quitar</button>" +
       "<input type='text' name='imagen_url' class='c-url-input' placeholder='https://…' hidden></span>" +
       "<span class='c-ayuda' id='feed-img-estado'>Tamaño sugerido: 1600 × 900 px. Al subirla se comprime sola, con buena calidad y poco peso.</span></div>" +
       "<div class='p-dos'><label>Alcance <select name='alcance'><option value='publico'>Público</option><option value='curso'>Solo alumnos de un curso</option></select></label>" +
@@ -2639,6 +2700,7 @@
       if (est) est.textContent = "Comprimiendo y subiendo…";
       subirCloudinary(arch, false, { max: 1600 }).then(function (datos) {
         document.querySelector("#f-feed [name='imagen_url']").value = datos.secure_url;
+        var fq = document.querySelector("#f-feed .c-quitar-img"); if (fq) fq.hidden = false;
         if (est) est.textContent = "Imagen subida y comprimida: se publica con el texto.";
       }).catch(function (e2) { if (est) est.textContent = "No se pudo subir: " + e2.message; });
     });
