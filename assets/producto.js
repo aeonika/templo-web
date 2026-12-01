@@ -180,18 +180,33 @@
   var zonaTurnos = document.getElementById("p-turnos");
   if (zonaTurnos) iniciarTurnos();
   async function iniciarTurnos() {
-    var horarios = (sitio.config && sitio.config.horarios) || {};
+    var cfgS = sitio.config || {};
+    var horarios = cfgS.horarios || {};
+    var excepciones = {};
+    (Array.isArray(cfgS.turnos_excepciones) ? cfgS.turnos_excepciones : []).forEach(function (e) { if (e && e.fecha) excepciones[e.fecha] = e; });
+    var ventana = Number(cfgS.turnos_ventana_dias) > 0 ? Math.min(60, Math.round(Number(cfgS.turnos_ventana_dias))) : 14;
+    var antelMin = Number(cfgS.turnos_antelacion_hs) > 0 ? Number(cfgS.turnos_antelacion_hs) * 60 : 0;
+    var buffer = Number(cfgS.turnos_buffer_min) > 0 ? Number(cfgS.turnos_buffer_min) : 0;
     var dur = Number(p.duracion_min) > 0 ? Number(p.duracion_min) : 60;
     function iso(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
     function aMin(h) { var x = String(h).split(":"); return Number(x[0]) * 60 + Number(x[1] || 0); }
     function aHora(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+    function rangosDe(v) {
+      if (!Array.isArray(v)) return [];
+      if (typeof v[0] === "string") return [v];
+      return v.filter(function (r) { return Array.isArray(r) && r[0] && r[1]; });
+    }
     var diasSem = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
     var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     var dias = [];
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < ventana; i++) {
       var f = new Date(hoy); f.setDate(f.getDate() + i);
-      var r = horarios[f.getDay()];
-      if (r && r[0] && r[1]) dias.push({ fecha: iso(f), rango: r, etiqueta: diasSem[f.getDay()] + " " + f.getDate() });
+      var fechaI = iso(f);
+      var ex = excepciones[fechaI];
+      var rangos = null;
+      if (ex) { if (ex.tipo === "especial") rangos = rangosDe(ex.rangos); }
+      else rangos = rangosDe(horarios[f.getDay()]);
+      if (rangos && rangos.length) dias.push({ fecha: fechaI, rangos: rangos, etiqueta: diasSem[f.getDay()] + " " + f.getDate(), idx: i });
     }
     if (!dias.length) {
       zonaTurnos.innerHTML = "<h2>Reservar turno</h2><p>Los horarios de atención se consultan por WhatsApp.</p>";
@@ -199,7 +214,12 @@
     }
     var ocupados = {};
     var rOc = await TW.sb.rpc("turnos_ocupados", { p_sitio: sitio.id, p_producto: p.id, p_desde: dias[0].fecha, p_hasta: dias[dias.length - 1].fecha });
-    (rOc.data || []).forEach(function (o) { ocupados[o.fecha + "|" + String(o.hora).slice(0, 5)] = true; });
+    (rOc.data || []).forEach(function (o) {
+      var k = o.fecha;
+      if (!ocupados[k]) ocupados[k] = [];
+      ocupados[k].push(aMin(o.hora));
+    });
+    var ahoraAbs = Math.floor((new Date() - hoy) / 60000) + antelMin;
     var selFecha = null, selHora = null;
     zonaTurnos.innerHTML = "<h2>Reservar turno</h2>" +
       "<p class='t-nota'>Elegí el día y el horario. La reserva queda pendiente hasta que te la confirmen por WhatsApp.</p>" +
@@ -217,16 +237,22 @@
       form.hidden = true;
       var d = dias.filter(function (x) { return x.fecha === selFecha; })[0];
       if (!d) { cHoras.innerHTML = ""; return; }
-      var ini = aMin(d.rango[0]), fin = aMin(d.rango[1]);
-      var ahora = new Date();
-      var minAhora = ahora.getHours() * 60 + ahora.getMinutes() + 30;
-      var esHoy = selFecha === iso(ahora);
+      var ocup = ocupados[selFecha] || [];
+      var vistos = {};
       var slots = [];
-      for (var m = ini; m + dur <= fin; m += dur) {
-        if (esHoy && m < minAhora) continue;
-        if (ocupados[selFecha + "|" + aHora(m)]) continue;
-        slots.push(aHora(m));
-      }
+      d.rangos.forEach(function (r) {
+        var ini = aMin(r[0]), fin = aMin(r[1]);
+        for (var m = ini; m + dur <= fin; m += dur) {
+          if (d.idx * 1440 + m < ahoraAbs) continue;
+          var pisa = ocup.some(function (o) { return m < o + dur + buffer && o < m + dur; });
+          if (pisa) continue;
+          var hh = aHora(m);
+          if (vistos[hh]) continue;
+          vistos[hh] = true;
+          slots.push(hh);
+        }
+      });
+      slots.sort();
       cHoras.innerHTML = slots.length ? slots.map(function (h) { return "<button type='button' class='s-talle' data-hora='" + h + "'>" + h + "</button>"; }).join("") : "<p class='t-nota'>No quedan horarios libres este día.</p>";
       cHoras.querySelectorAll("[data-hora]").forEach(function (b) {
         b.addEventListener("click", function () {

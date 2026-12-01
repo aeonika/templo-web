@@ -887,31 +887,73 @@
   async function vistaTurnos(cont) {
     cont.innerHTML = "<h2>Turnos</h2>" +
       "<p class='bajada'>Las reservas de tus servicios con turno. Cargá tu horario de atención: la página de cada servicio que acepte turnos (pestaña Servicios) muestra solo los horarios libres y el cliente reserva desde ahí. Cada reserva llega como pendiente y la confirmás vos.</p>" +
-      "<div class='p-bloque'><h3>Horario de atención</h3><div id='t-horarios'></div>" +
+      "<div class='p-bloque'><h3>Horario de atención</h3><p class='bajada'>Tu semana habitual. Un día puede tener más de un tramo (mañana y tarde, por ejemplo): los horarios libres que ve el cliente salen de estos tramos, cortados según la duración de cada servicio.</p><div id='t-horarios'></div>" +
       "<div class='t-hor-acciones'><button class='btn btn-primario' id='t-hor-guardar' type='button'>Guardar horario</button></div>" +
       "<p class='p-ok' id='t-hor-ok'></p><p class='p-error' id='t-hor-error'></p></div>" +
+      "<div class='p-bloque'><h3>Reglas de reserva</h3>" +
+      "<label class='t-regla'>Se puede reservar hasta <input type='number' id='t-v-dias' min='1' max='60'> días hacia adelante</label>" +
+      "<label class='t-regla'>Antelación mínima para reservar: <input type='number' id='t-v-ant' min='0' max='168'> horas</label>" +
+      "<label class='t-regla'>Descanso entre un turno y el siguiente: <input type='number' id='t-v-buf' min='0' max='240'> minutos</label>" +
+      "<div class='t-hor-acciones'><button class='btn btn-primario' id='t-reg-guardar' type='button'>Guardar reglas</button></div>" +
+      "<p class='p-ok' id='t-reg-ok'></p><p class='p-error' id='t-reg-error'></p></div>" +
+      "<div class='p-bloque'><h3>Fechas especiales</h3>" +
+      "<p class='bajada'>Cerrá días puntuales (feriados, vacaciones) o abrí un día que normalmente no atendés, con su propio horario. Manda sobre el horario semanal.</p>" +
+      "<div id='t-ex-lista'></div>" +
+      "<div class='t-ex-nueva'><input type='date' id='t-ex-fecha'><select id='t-ex-tipo'><option value='cerrado'>Cerrado</option><option value='especial'>Horario especial</option></select><input type='time' id='t-ex-desde' value='09:00'><span>a</span><input type='time' id='t-ex-hasta' value='13:00'><button class='btn btn-primario' id='t-ex-add' type='button'>Agregar</button></div>" +
+      "<p class='p-error' id='t-ex-error'></p></div>" +
       "<div class='p-bloque'><h3>Reservas</h3><p class='p-error' id='t-aviso'></p><div id='t-reservas'><p class='bajada'>Cargando…</p></div></div>";
     var DIAS_T = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+    function rangosDeT(v) {
+      if (!Array.isArray(v)) return [];
+      if (typeof v[0] === "string") return [v];
+      return v.filter(function (r) { return Array.isArray(r) && r[0] && r[1]; });
+    }
     var horarios = (sitio.config && sitio.config.horarios) || {};
     var cajaH = document.getElementById("t-horarios");
+    function filaRangoT(r) {
+      return "<span class='t-rango'><input type='time' class='t-r-desde' value='" + (r ? r[0] : "09:00") + "'><span>a</span><input type='time' class='t-r-hasta' value='" + (r ? r[1] : "18:00") + "'><button type='button' class='c-chip-x t-r-x' aria-label='Quitar tramo'>×</button></span>";
+    }
+    function cablearRangosT(fila) {
+      fila.querySelectorAll(".t-r-x").forEach(function (x) {
+        x.onclick = function () { var r = x.closest(".t-rango"); if (r) r.remove(); };
+      });
+    }
     cajaH.innerHTML = DIAS_T.map(function (d) {
-      var r = horarios[d[0]];
-      return "<div class='t-dia-fila'><label class='t-dia-switch'><input type='checkbox' class='t-dia-on' data-dia='" + d[0] + "'" + (r ? " checked" : "") + "> " + d[1] + "</label>" +
-        "<label>De <input type='time' class='t-dia-desde' data-dia='" + d[0] + "' value='" + (r ? r[0] : "09:00") + "'></label>" +
-        "<label>a <input type='time' class='t-dia-hasta' data-dia='" + d[0] + "' value='" + (r ? r[1] : "18:00") + "'></label></div>";
+      var rs = rangosDeT(horarios[d[0]]);
+      return "<div class='t-dia-fila' data-dia-fila='" + d[0] + "'><label class='t-dia-switch'><input type='checkbox' class='t-dia-on'" + (rs.length ? " checked" : "") + "> " + d[1] + "</label>" +
+        "<span class='t-rangos'>" + (rs.length ? rs.map(filaRangoT).join("") : filaRangoT(null)) + "</span>" +
+        "<button type='button' class='btn btn-fantasma btn-chico' data-add-rango>+ Tramo</button></div>";
     }).join("");
+    cajaH.querySelectorAll(".t-dia-fila").forEach(function (fila) {
+      cablearRangosT(fila);
+      fila.querySelector("[data-add-rango]").addEventListener("click", function () {
+        var tmp = document.createElement("span");
+        tmp.innerHTML = filaRangoT(null);
+        fila.querySelector(".t-rangos").appendChild(tmp.firstChild);
+        cablearRangosT(fila);
+        fila.querySelector(".t-dia-on").checked = true;
+      });
+    });
     document.getElementById("t-hor-guardar").addEventListener("click", async function () {
       var okE = document.getElementById("t-hor-ok"), errE = document.getElementById("t-hor-error");
       okE.textContent = ""; errE.textContent = "";
       var nuevo = {};
       var invalido = "";
-      cajaH.querySelectorAll(".t-dia-on").forEach(function (sw) {
-        if (!sw.checked) return;
-        var d = sw.dataset.dia;
-        var desde = cajaH.querySelector(".t-dia-desde[data-dia='" + d + "']").value;
-        var hasta = cajaH.querySelector(".t-dia-hasta[data-dia='" + d + "']").value;
-        if (!desde || !hasta || desde >= hasta) { invalido = "Revisá los horarios: la hora de inicio tiene que ser anterior a la de fin."; return; }
-        nuevo[d] = [desde, hasta];
+      cajaH.querySelectorAll(".t-dia-fila").forEach(function (fila) {
+        if (invalido) return;
+        if (!fila.querySelector(".t-dia-on").checked) return;
+        var rs = [];
+        fila.querySelectorAll(".t-rango").forEach(function (rg) {
+          var d = rg.querySelector(".t-r-desde").value, h = rg.querySelector(".t-r-hasta").value;
+          if (d && h) rs.push([d, h]);
+        });
+        if (!rs.length) { invalido = "Hay un día activo sin tramos: agregale un horario o desactivalo."; return; }
+        rs.sort();
+        for (var i = 0; i < rs.length; i++) {
+          if (rs[i][0] >= rs[i][1]) { invalido = "Cada tramo tiene que empezar antes de terminar."; return; }
+          if (i > 0 && rs[i][0] < rs[i - 1][1]) { invalido = "Los tramos de un mismo día no pueden pisarse."; return; }
+        }
+        nuevo[fila.dataset.diaFila] = rs;
       });
       if (invalido) { errE.textContent = invalido; return; }
       var cfgNueva = Object.assign({}, sitio.config || {}, { horarios: nuevo });
@@ -919,6 +961,70 @@
       if (r.error) { errE.textContent = "No se pudo guardar el horario."; return; }
       sitio.config = cfgNueva;
       okE.textContent = "Horario guardado.";
+    });
+    // ---------- reglas de reserva ----------
+    var cfgT0 = sitio.config || {};
+    document.getElementById("t-v-dias").value = Number(cfgT0.turnos_ventana_dias) > 0 ? Number(cfgT0.turnos_ventana_dias) : 14;
+    document.getElementById("t-v-ant").value = Number(cfgT0.turnos_antelacion_hs) > 0 ? Number(cfgT0.turnos_antelacion_hs) : 0;
+    document.getElementById("t-v-buf").value = Number(cfgT0.turnos_buffer_min) > 0 ? Number(cfgT0.turnos_buffer_min) : 0;
+    document.getElementById("t-reg-guardar").addEventListener("click", async function () {
+      var okE = document.getElementById("t-reg-ok"), errE = document.getElementById("t-reg-error");
+      okE.textContent = ""; errE.textContent = "";
+      var dias = Math.round(Number(document.getElementById("t-v-dias").value));
+      var ant = Math.round(Number(document.getElementById("t-v-ant").value));
+      var buf = Math.round(Number(document.getElementById("t-v-buf").value));
+      if (!(dias >= 1 && dias <= 60)) { errE.textContent = "La ventana de reserva va de 1 a 60 días."; return; }
+      if (!(ant >= 0 && ant <= 168)) { errE.textContent = "La antelación va de 0 a 168 horas."; return; }
+      if (!(buf >= 0 && buf <= 240)) { errE.textContent = "El descanso va de 0 a 240 minutos."; return; }
+      var cfgNueva = Object.assign({}, sitio.config || {}, { turnos_ventana_dias: dias, turnos_antelacion_hs: ant, turnos_buffer_min: buf });
+      var r = await TW.sb.from("sitios").update({ config: cfgNueva }).eq("id", sitio.id);
+      if (r.error) { errE.textContent = "No se pudieron guardar las reglas."; return; }
+      sitio.config = cfgNueva;
+      okE.textContent = "Reglas guardadas.";
+    });
+    // ---------- fechas especiales ----------
+    function excepcionesDe() { return Array.isArray(sitio.config && sitio.config.turnos_excepciones) ? sitio.config.turnos_excepciones.slice() : []; }
+    async function guardarExcepciones(arr) {
+      var cfgNueva = Object.assign({}, sitio.config || {}, { turnos_excepciones: arr });
+      var r = await TW.sb.from("sitios").update({ config: cfgNueva }).eq("id", sitio.id);
+      if (!r.error) sitio.config = cfgNueva;
+      return !r.error;
+    }
+    function pintarExcepciones() {
+      var caja = document.getElementById("t-ex-lista");
+      if (!caja) return;
+      var arr = excepcionesDe().sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+      var futuras = arr.filter(function (e) { var h = new Date(); var iso = h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0") + "-" + String(h.getDate()).padStart(2, "0"); return e.fecha >= iso; });
+      caja.innerHTML = futuras.length ? futuras.map(function (e) {
+        var f = new Date(e.fecha + "T12:00:00");
+        var txt = f.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+        var det = e.tipo === "especial" ? "Horario especial: " + (e.rangos && e.rangos[0] ? e.rangos[0][0] + " a " + e.rangos[0][1] : "") : "Cerrado";
+        return "<div class='t-ex-fila'><span><strong>" + esc(txt) + "</strong> · " + esc(det) + "</span><button class='btn btn-peligro btn-chico' data-ex-del='" + e.fecha + "' type='button'>Quitar</button></div>";
+      }).join("") : "<p class='bajada'>No hay fechas especiales cargadas.</p>";
+      caja.querySelectorAll("[data-ex-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          var arr2 = excepcionesDe().filter(function (e) { return e.fecha !== b.dataset.exDel; });
+          if (await guardarExcepciones(arr2)) pintarExcepciones();
+        });
+      });
+    }
+    pintarExcepciones();
+    document.getElementById("t-ex-add").addEventListener("click", async function () {
+      var errE = document.getElementById("t-ex-error");
+      errE.textContent = "";
+      var fecha = document.getElementById("t-ex-fecha").value;
+      var tipo = document.getElementById("t-ex-tipo").value;
+      if (!fecha) { errE.textContent = "Elegí la fecha."; return; }
+      var entrada = { fecha: fecha, tipo: tipo };
+      if (tipo === "especial") {
+        var d = document.getElementById("t-ex-desde").value, h = document.getElementById("t-ex-hasta").value;
+        if (!d || !h || d >= h) { errE.textContent = "El horario especial tiene que empezar antes de terminar."; return; }
+        entrada.rangos = [[d, h]];
+      }
+      var arr = excepcionesDe().filter(function (e) { return e.fecha !== fecha; });
+      arr.push(entrada);
+      if (await guardarExcepciones(arr)) pintarExcepciones();
+      else errE.textContent = "No se pudo guardar la fecha especial.";
     });
     function minutosDe(hh) { var p = String(hh).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
     async function pintarReservas() {
@@ -963,12 +1069,13 @@
         var yo = filas.filter(function (x) { return x.id === id; })[0];
         if (yo) {
           var dur = Number(yo.productos && yo.productos.duracion_min) > 0 ? Number(yo.productos.duracion_min) : 60;
+          var bufT = Number(sitio.config && sitio.config.turnos_buffer_min) > 0 ? Number(sitio.config.turnos_buffer_min) : 0;
           var ini = minutosDe(yo.hora), fin = ini + dur;
           var choque = filas.filter(function (x) {
             if (x.id === id || x.estado !== "confirmada" || x.fecha !== yo.fecha || x.producto_id !== yo.producto_id) return false;
             var d2 = Number(x.productos && x.productos.duracion_min) > 0 ? Number(x.productos.duracion_min) : 60;
             var i2 = minutosDe(x.hora);
-            return ini < i2 + d2 && i2 < fin;
+            return ini < i2 + d2 + bufT && i2 < fin + bufT;
           })[0];
           if (choque) { if (aviso) aviso.textContent = "Ese horario se pisa con otro turno ya confirmado de este servicio (" + String(choque.hora).slice(0, 5) + "). Cancelá el otro o pedile otro horario al cliente."; return; }
         }

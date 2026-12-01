@@ -981,3 +981,11 @@ returns table (fecha date, hora time) language sql security definer set search_p
 $$;
 -- El horario de atencion vive en sitios.config.horarios:
 -- { "1": ["09:00","18:00"], ... } con la clave = dia JS (0 = domingo).
+
+-- 2026-12-01 (ampliacion): el horario semanal admite VARIOS tramos por
+-- dia: sitios.config.horarios = { "1": [["09:00","13:00"],["16:00","20:00"]] }
+-- (el formato viejo de un solo par ["09:00","18:00"] se sigue leyendo).
+-- sitios.config.turnos_excepciones = [{fecha, tipo: "cerrado"} |
+-- {fecha, tipo: "especial", rangos: [["09:00","13:00"]]}] manda sobre
+-- la semana. Reglas: turnos_ventana_dias (def 14), turnos_antelacion_hs
+-- (def 0) y turnos_buffer_min (def 0), tambien en sitios.config.
