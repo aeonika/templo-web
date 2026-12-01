@@ -94,14 +94,14 @@ export default async function middleware(req) {
 
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
-      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro");
+      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada");
     var itemFila = Promise.resolve(null);
     if (esItem && seccion === "producto") itemFila = fila("productos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock");
+      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion");
     if (esItem && seccion === "curso") itemFila = fila("cursos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda");
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
     if (esItem && seccion === "documento") itemFila = fila("documentos_indice", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda");
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : "d") + "=" + encodeURIComponent(itemId);
@@ -118,12 +118,15 @@ export default async function middleware(req) {
     var canon = url.origin + (esSitio ? "/sitio/" + slug
       : "/" + seccion + "/" + slug + "/" + itemId);
     var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null };
+    var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url
+      : (sitio.foto_url || sitio.avatar_url || sitio.logo_url || "");
 
     if (esSitio) {
-      m.titulo = sitio.nombre + " · " + marca;
-      m.desc = cortar(plano(sitio.descripcion) ||
-        ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 170);
-      m.imagen = sitio.foto_url || sitio.avatar_url || sitio.logo_url || "";
+      m.titulo = plano(sitio.seo_titulo) || (sitio.nombre + " · " + marca);
+      m.desc = sitio.seo_descripcion ? cortar(plano(sitio.seo_descripcion), 200)
+        : cortar(plano(sitio.descripcion) ||
+          ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 170);
+      m.imagen = imgSitio;
       m.jsonld = { "@context": "https://schema.org", "@type": "Store",
         name: sitio.nombre, description: m.desc, url: canon };
       if (m.imagen) m.jsonld.image = m.imagen;
@@ -134,10 +137,10 @@ export default async function middleware(req) {
           (!item.oferta_hasta || new Date(item.oferta_hasta).getTime() > Date.now())) {
         precio = item.precio_oferta;
       }
-      m.titulo = item.nombre + " · " + sitio.nombre;
-      m.desc = cortar(plano(item.descripcion) ||
-        (item.nombre + " en " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || "";
+      m.titulo = plano(item.seo_titulo) || (item.nombre + " · " + sitio.nombre);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
+        : cortar(plano(item.descripcion) || (item.nombre + " en " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || imgSitio;
       m.tipoOg = "product";
       m.jsonld = { "@context": "https://schema.org", "@type": "Product",
         name: item.nombre, description: m.desc, url: canon };
@@ -147,10 +150,10 @@ export default async function middleware(req) {
         availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
           ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
     } else if (seccion === "curso") {
-      m.titulo = item.titulo + " · " + sitio.nombre;
-      m.desc = cortar(plano(item.descripcion) ||
-        (item.titulo + " — un curso de " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || "";
+      m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
+        : cortar(plano(item.descripcion) || (item.titulo + " — un curso de " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || imgSitio;
       m.jsonld = { "@context": "https://schema.org", "@type": "Course",
         name: item.titulo, description: m.desc, url: canon,
         provider: { "@type": "Organization", name: sitio.nombre } };
@@ -159,10 +162,10 @@ export default async function middleware(req) {
         price: Number(item.precio), priceCurrency: item.moneda || "ARS",
         availability: "https://schema.org/InStock" };
     } else {
-      m.titulo = item.titulo + " · " + sitio.nombre;
-      m.desc = cortar(plano(item.descripcion) ||
-        (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || "";
+      m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
+        : cortar(plano(item.descripcion) || (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || imgSitio;
       m.tipoOg = "product";
       m.jsonld = { "@context": "https://schema.org", "@type": "Product",
         name: item.titulo, description: m.desc, url: canon };

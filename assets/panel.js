@@ -1005,6 +1005,8 @@
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
+        { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
         { k: "orden", et: "Orden", tipo: "number" },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
@@ -1058,6 +1060,8 @@
         { k: "pagos_modo", et: "Métodos de pago de este documento", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este documento)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
+        { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
         { k: "url_publica", et: "URL pública (solo documentos gratis)", tipo: "text" },
         { k: "cloudinary_id", et: "ID de Cloudinary (documentos pagos)", tipo: "text" },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
@@ -1076,6 +1080,8 @@
         { k: "pagos_modo", et: "Métodos de pago de este curso", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este curso)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
+        { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
       resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, x.moneda) : "Gratis") + (x.publicado ? "" : " · borrador"); }
@@ -1114,7 +1120,7 @@
           '<div class="ql-mount' + (c.tipo === "textarea-grande" ? " grande" : "") + '" data-rico-campo="' + c.k + '">' + htmlIni + "</div>" +
           '<span class="c-ayuda">Escribí y seleccioná el texto para darle formato con los botones de arriba: se ve tal como va a quedar.</span></div>';
       }
-      return "<label>" + c.et + '<textarea name="' + c.k + '"' + (c.tipo === "textarea-grande" ? ' class="grande"' : "") + ">" + esc(v) + "</textarea></label>";
+      return "<label>" + c.et + '<textarea name="' + c.k + '"' + (c.tipo === "textarea-grande" ? ' class="grande"' : "") + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : "") + ">" + esc(v) + "</textarea>" + (c.desc ? '<span class="c-ayuda">' + c.desc + "</span>" : "") + "</label>";
     }
     if (c.tipo === "fecha") {
       var fv = v ? String(v).slice(0, 16) : "";
@@ -1167,7 +1173,7 @@
         '<button type="button" class="btn btn-fantasma btn-chico" data-g-add>+ Agregar imagen</button>' +
         '<span class="c-ayuda">' + (c.ayuda || "Imágenes extra que se ven en la pantalla de detalle, además de la principal.") + '</span></div></div>';
     }
-    return "<label>" + c.et + '<input type="' + (c.tipo === "number" ? "number" : "text") + '" name="' + c.k + '" value="' + esc(v) + '"' + (c.tipo === "number" ? ' step="any" min="0"' : "") + "></label>";
+    return "<label>" + c.et + '<input type="' + (c.tipo === "number" ? "number" : "text") + '" name="' + c.k + '" value="' + esc(v) + '"' + (c.tipo === "number" ? ' step="any" min="0"' : "") + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : "") + ">" + (c.desc ? '<span class="c-ayuda">' + c.desc + "</span>" : "") + "</label>";
   }
   function leerCampos(form, campos) {
     var f = new FormData(form);
@@ -1929,6 +1935,19 @@
       "<span class='c-ayuda' id='c-perfil-estado'>Una foto tuya o de tu marca: se muestra en un círculo junto al nombre de tu sitio. Tamaño sugerido: 800 × 800 px.</span>" +
       "<label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Mostrar en el sitio</span><span class='mod-desc'>Prende o apaga el círculo con tu foto en la web, sin borrar la foto</span></span>" +
       "<input type='checkbox' class='mod-switch' name='avatar_visible'" + (configSitio.avatar_visible !== false ? " checked" : "") + "></label></div></div>" +
+      "<div class='p-bloque'><h3>SEO y vista previa social</h3>" +
+      "<p class='p-ayuda'>Así aparece tu sitio cuando lo comparten en WhatsApp o Facebook y cuando sale en Google. Si dejás los textos vacíos, se arman solos desde el nombre y la descripción de tu sitio.</p>" +
+      "<label>Título para buscadores y redes (opcional) <input type='text' name='seo_titulo' value='" + esc(sitio.seo_titulo || "") + "' placeholder='Vacío = el nombre de tu sitio'></label>" +
+      "<label>Descripción corta (opcional) <textarea name='seo_descripcion' rows='3' placeholder='Vacío = el comienzo de la descripción de tu sitio'>" + esc(sitio.seo_descripcion || "") + "</textarea></label>" +
+      "<span class='c-ayuda'>La frase que acompaña al título al compartir: unas 160 letras alcanzan.</span>" +
+      "<label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Usar mi portada como imagen al compartir</span><span class='mod-desc'>Es la imagen de la vista previa en WhatsApp, Facebook y Google. Apagalo si querés una imagen distinta, solo para compartir.</span></span>" +
+      "<input type='checkbox' class='mod-switch' name='og_usar_portada' id='c-og-tilde'" + (sitio.og_usar_portada !== false ? " checked" : "") + "></label>" +
+      "<div class='c-imgbloque' id='c-og-bloque'" + (sitio.og_usar_portada !== false ? " hidden" : "") + "><span class='c-imgb-et'>Imagen para compartir</span>" +
+      "<div class='c-fondo-fila'><img class='c-mini' id='c-og-img' alt='' src='" + esc(sitio.og_imagen_url || "") + "'" + (sitio.og_imagen_url ? "" : " hidden") + ">" +
+      "<label class='btn btn-fantasma c-subir'>Subir imagen<input type='file' id='c-og-file' accept='image/*' hidden></label>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-og'>o pegar una URL</button></div>" +
+      "<input type='text' name='og_imagen_url' id='c-og' class='c-url-input' value='" + esc(sitio.og_imagen_url || "") + "' placeholder='https://…' hidden>" +
+      "<span class='c-ayuda' id='c-og-estado'>Tamaño sugerido: 1200 × 630 px. Solo se usa en las vistas previas: no cambia la portada de tu sitio.</span></div></div>" +
       "<div class='p-bloque'><h3>Contacto</h3>" +
       "<div class='p-dos'><label>WhatsApp (solo números, con código de país) <input type='text' name='whatsapp' value='" + esc(sitio.whatsapp || "") + "'></label>" +
       "<label>Email de contacto <input type='text' name='email' value='" + esc(sitio.email || "") + "'></label></div>" +
@@ -2075,7 +2094,7 @@
     });
     var acT = $("#c-acento-texto"), acC = $("#c-acento-color");
     if (acT && acC) acC.addEventListener("input", function () { acT.value = acC.value; });
-    [["#c-logo", "#c-logo-img"], ["#c-foto", "#c-foto-img"], ["#c-perfil", "#c-perfil-img"]].forEach(function (par) {
+    [["#c-logo", "#c-logo-img"], ["#c-foto", "#c-foto-img"], ["#c-perfil", "#c-perfil-img"], ["#c-og", "#c-og-img"]].forEach(function (par) {
       var inp = $(par[0]), img = $(par[1]);
       if (inp && img) inp.addEventListener("input", function () { img.src = inp.value; img.hidden = !inp.value; });
     });
@@ -2101,6 +2120,19 @@
         if (foEst) foEst.textContent = "Foto subida y comprimida. Tocá «Guardar sitio» para aplicarla.";
       }).catch(function (e2) { if (foEst) foEst.textContent = "No se pudo subir: " + e2.message; });
     });
+    var ogFile = $("#c-og-file"), ogUrl = $("#c-og"), ogEst = $("#c-og-estado"), ogImg = $("#c-og-img");
+    if (ogFile) ogFile.addEventListener("change", function () {
+      var arch = ogFile.files[0];
+      if (!arch) return;
+      if (ogEst) ogEst.textContent = "Comprimiendo y subiendo…";
+      subirCloudinary(arch, false, { max: 1200 }).then(function (datos) {
+        ogUrl.value = datos.secure_url;
+        if (ogImg) { ogImg.src = datos.secure_url; ogImg.hidden = false; }
+        if (ogEst) ogEst.textContent = "Imagen subida. Tocá «Guardar sitio» para aplicarla.";
+      }).catch(function (e2) { if (ogEst) ogEst.textContent = "No se pudo subir: " + e2.message; });
+    });
+    var ogTilde = $("#c-og-tilde"), ogBloque = $("#c-og-bloque");
+    if (ogTilde && ogBloque) ogTilde.addEventListener("change", function () { ogBloque.hidden = ogTilde.checked; });
     var pfFile = $("#c-perfil-file"), pfUrl = $("#c-perfil"), pfEst = $("#c-perfil-estado"), pfImg = $("#c-perfil-img");
     if (pfFile) pfFile.addEventListener("change", function () {
       var arch = pfFile.files[0];
@@ -2305,6 +2337,10 @@
         email: f.get("email") || null, tema: f.get("tema"), maqueta: f.get("maqueta") || "corporativa",
         acento: f.get("acento") || null, footer_texto: f.get("footer_texto") || "",
         fondo_url: f.get("fondo_url") || null,
+        seo_titulo: (f.get("seo_titulo") || "").trim() || null,
+        seo_descripcion: (f.get("seo_descripcion") || "").trim() || null,
+        og_imagen_url: f.get("og_imagen_url") || null,
+        og_usar_portada: !!f.get("og_usar_portada"),
         rasgos: rasgosNuevos,
         testimonios: testisNuevos,
         testimonios_titulo: (f.get("testimonios_titulo") || "").trim() || null,

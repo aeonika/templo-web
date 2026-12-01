@@ -169,7 +169,7 @@ create table if not exists public.documentos (
 -- La fila completa de `documentos` (con cloudinary_id) queda protegida
 -- por RLS; esta vista solo expone lo que un visitante puede ver.
 create or replace view public.documentos_indice as
-  select id, sitio_id, titulo, descripcion, precio, moneda, link_pago, creado, pagos_modo, metodos_pago, instrucciones_pago, imagen_url
+  select id, sitio_id, titulo, descripcion, precio, moneda, link_pago, creado, pagos_modo, metodos_pago, instrucciones_pago, imagen_url, seo_titulo, seo_descripcion
   from public.documentos where publicado;
 grant select on public.documentos_indice to anon, authenticated;
 
@@ -749,3 +749,18 @@ end $$;
 drop trigger if exists notificar_solicitud on public.comprobantes;
 create trigger notificar_solicitud after insert on public.comprobantes
   for each row execute function public.notificar_solicitud();
+
+-- 2026-11-30: SEO configurable desde el panel. Titulo y descripcion
+-- corta propios por sitio y por item (vacios = se arman solos desde
+-- el nombre y la descripcion), e imagen social del sitio con tilde:
+-- la portada o una imagen cargada solo para compartir (Open Graph).
+alter table public.sitios add column if not exists seo_titulo text;
+alter table public.sitios add column if not exists seo_descripcion text;
+alter table public.sitios add column if not exists og_imagen_url text;
+alter table public.sitios add column if not exists og_usar_portada boolean not null default true;
+alter table public.productos add column if not exists seo_titulo text;
+alter table public.productos add column if not exists seo_descripcion text;
+alter table public.cursos add column if not exists seo_titulo text;
+alter table public.cursos add column if not exists seo_descripcion text;
+alter table public.documentos add column if not exists seo_titulo text;
+alter table public.documentos add column if not exists seo_descripcion text;
