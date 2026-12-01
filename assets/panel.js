@@ -1099,17 +1099,18 @@
       (async function () {
         var sid = cont.dataset.sitio, slugS = cont.dataset.slug, cod = cont.dataset.codigo;
         var items = [];
-        var rp = await TW.sb.from("productos").select("nombre, slug").eq("sitio_id", sid).order("nombre");
-        (rp.data || []).forEach(function (x) { if (x.slug) items.push({ t: "producto", n: x.nombre, s: x.slug }); });
+        var rp = await TW.sb.from("productos").select("nombre, slug, tipo").eq("sitio_id", sid).order("nombre");
+        (rp.data || []).forEach(function (x) { if (x.slug) items.push({ t: "producto", n: (x.tipo === "servicio" ? "Servicio · " : "Producto · ") + x.nombre, s: x.slug }); });
         var rc2 = await TW.sb.from("cursos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
-        (rc2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "curso", n: x.titulo, s: x.slug }); });
+        (rc2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "curso", n: "Curso · " + x.titulo, s: x.slug }); });
         var rd2 = await TW.sb.from("documentos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
-        (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: x.titulo, s: x.slug }); });
-        if (!items.length) return;
+        (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: "Documento · " + x.titulo, s: x.slug }); });
+        if (!items.length) { cont.innerHTML = "<p class='bajada'>Esta tienda todavía no tiene productos, cursos ni documentos para compartir.</p>"; return; }
         function urlDe(it) { return location.origin + "/" + it.t + "/" + slugS + "/" + it.s + "?ref=" + cod; }
-        cont.innerHTML = "<p class='bajada'><strong>Enlaces por producto</strong>, listos para pegar en tus redes:</p>" +
+        cont.innerHTML = "<h4 class='af-sub'>Enlaces para compartir y ganar</h4>" +
+          "<p class='bajada'>Elegí un producto, un servicio, un curso o un documento de esta tienda: abajo aparece su enlace <strong>con tu código ya puesto</strong>. Copialo y pegalo en tus redes — quien compre desde ahí te genera la comisión.</p>" +
           "<div class='af-enlace'><select class='af-sel-prod'>" + items.map(function (it, i) { return "<option value='" + i + "'>" + esc(it.n) + "</option>"; }).join("") + "</select></div>" +
-          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-fantasma' data-copiar-prod>Copiar</button></div>";
+          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-primario' data-copiar-prod>Copiar enlace</button></div>";
         var sel = cont.querySelector(".af-sel-prod"), inp = cont.querySelector(".af-link-prod");
         sel.addEventListener("change", function () { inp.value = urlDe(items[Number(sel.value)]); });
         cont.querySelector("[data-copiar-prod]").addEventListener("click", function () { copiarTexto(inp.value); });
