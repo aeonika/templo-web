@@ -26,9 +26,9 @@ module.exports = async (req, res) => {
     const base = "https://" + (req.headers.host || "emprendika.vercel.app");
     const [sitios, productos, cursos, documentos] = await Promise.all([
       filas("sitios", "select=id,slug,creado&publicado=eq.true&order=creado.asc&limit=5000"),
-      filas("productos", "select=id,sitio_id,creado&publicado=eq.true&limit=5000"),
-      filas("cursos", "select=id,sitio_id,creado&publicado=eq.true&limit=5000"),
-      filas("documentos_indice", "select=id,sitio_id,creado&limit=5000")
+      filas("productos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
+      filas("cursos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
+      filas("documentos_indice", "select=id,slug,sitio_id,creado&limit=5000")
     ]);
     const slugPorId = {};
     sitios.forEach(function (s) { slugPorId[s.id] = s.slug; });
@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
     const agregar = function (lista, seccion) {
       lista.forEach(function (it) {
         const slug = slugPorId[it.sitio_id];
-        if (slug) urls.push({ loc: base + "/" + seccion + "/" + slug + "/" + it.id, pri: "0.6", mod: it.creado });
+        if (slug) urls.push({ loc: base + "/" + seccion + "/" + slug + "/" + (it.slug || it.id), pri: "0.6", mod: it.creado });
       });
     };
     agregar(productos, "producto");

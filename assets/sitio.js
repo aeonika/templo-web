@@ -196,7 +196,7 @@
         return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStock && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
       }).join("") + "</div>";
     }
-    var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + p.id;
+    var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + encodeURIComponent(p.slug || p.id);
     var linkPago = (TW.cobrable ? TW.cobrable(p, sitio.config) : true) ? (TW.linkPagoEfectivo ? TW.linkPagoEfectivo(p) : null) : null;
     var boton = agotado
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
@@ -401,7 +401,7 @@
           (c.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(c.imagen_url, 600)) + '" alt="">' : "") +
           '<div class="s-tarjeta-cuerpo"><h3>' + TW.esc(c.titulo) + "</h3><p>" + TW.esc(TW.textoPlano(c.descripcion)) + "</p>" +
           (c.precio != null ? '<p class="s-precio">' + TW.precio(c.precio, c.moneda) + "</p>" : "") +
-          '<a class="btn btn-acento" href="/curso/' + encodeURIComponent(slug) + "/" + c.id + '">Ver el curso</a>' +
+          '<a class="btn btn-acento" href="/curso/' + encodeURIComponent(slug) + "/" + encodeURIComponent(c.slug || c.id) + '">Ver el curso</a>' +
           "</div></article>";
       }).join("") + "</div>");
   }
@@ -434,7 +434,7 @@
     BLOQUES.documentos = seccion("documentos", "Documentos", "Material de estudio del maestro.", '<div class="s-libros">' +
       docs.map(function (d) {
         var gratis = Number(d.precio) === 0;
-        var urlDetalle = "/documento/" + encodeURIComponent(sitio.slug) + "/" + d.id;
+        var urlDetalle = "/documento/" + encodeURIComponent(sitio.slug) + "/" + encodeURIComponent(d.slug || d.id);
         var estado = !gratis && misAccesos[d.id] ? '<span class="s-badge">Tuyo</span>' : "";
         var portada = d.imagen_url
           ? '<img class="s-libro-portada" src="' + TW.esc(TW.imgUrl(d.imagen_url, 400)) + '" alt="">'

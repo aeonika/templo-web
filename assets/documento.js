@@ -40,7 +40,10 @@
     '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
     '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
 
-  var rd = await TW.sb.from("documentos_indice").select("*").eq("id", docId).eq("sitio_id", sitio.id).maybeSingle();
+  var rd = await TW.sb.from("documentos_indice").select("*").eq("slug", docId).eq("sitio_id", sitio.id).maybeSingle();
+  if (!rd.data && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(docId)) {
+    rd = await TW.sb.from("documentos_indice").select("*").eq("id", docId).eq("sitio_id", sitio.id).maybeSingle();
+  }
   if (!rd.data) { error("Este documento no existe."); return; }
   var doc = rd.data;
   if (doc && TW.registrarVisita) TW.registrarVisita(sitio.id, "documento", doc.id);

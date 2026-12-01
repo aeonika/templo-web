@@ -1234,6 +1234,7 @@
       archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del producto digital" },
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
+        { k: "slug", et: "Dirección (slug)", tipo: "text", ph: "Vacío = se genera desde el nombre", desc: "La parte final de la dirección pública. Solo letras minúsculas, números y guiones; si la dejás vacía se arma sola desde el nombre." },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"]] },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
@@ -1275,6 +1276,7 @@
       bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito. Qué hace su botón principal se configura en cada servicio, en la sección «Botón principal»: abrir WhatsApp o, si el servicio acepta turnos, abrir el calendario para reservar con pago o coordinar por WhatsApp. Las reservas llegan a la pestaña Turnos.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
+        { k: "slug", et: "Dirección (slug)", tipo: "text", ph: "Vacío = se genera desde el nombre", desc: "La parte final de la dirección pública. Solo letras minúsculas, números y guiones; si la dejás vacía se arma sola desde el nombre." },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
         { k: "imagen_url", et: "Imagen principal", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
@@ -1335,6 +1337,7 @@
       archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del documento" },
       campos: [
         { k: "titulo", et: "Título", tipo: "text" },
+        { k: "slug", et: "Dirección (slug)", tipo: "text", ph: "Vacío = se genera desde el título", desc: "La parte final de la dirección pública. Solo letras minúsculas, números y guiones; si la dejás vacía se arma sola desde el título." },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
         { k: "imagen_url", et: "Imagen de portada", tipo: "imagen", max: 1200, ayuda: "Se muestra grande en el detalle del documento y como miniatura en la lista." },
         { k: "precio", et: "Precio (0 = gratis)", tipo: "number", def: 0 },
@@ -1355,6 +1358,7 @@
       bajada: "Cada curso tiene sus lecciones: elegí «Lecciones» en un curso para cargarlas.",
       campos: [
         { k: "titulo", et: "Título", tipo: "text" },
+        { k: "slug", et: "Dirección (slug)", tipo: "text", ph: "Vacío = se genera desde el título", desc: "La parte final de la dirección pública. Solo letras minúsculas, números y guiones; si la dejás vacía se arma sola desde el título." },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
         { k: "imagen_url", et: "Imagen de portada", tipo: "imagen", max: 1600, ayuda: "Tamaño sugerido: 1600 × 900 px. Subila y se comprime sola (buena calidad, poco peso)." },
         { k: "precio", et: "Precio (vacío = gratis)", tipo: "number" },
@@ -2107,6 +2111,19 @@
           if (swF && !swF.checked) obj.oferta_hasta = null;
         }
         obj.sitio_id = sitio.id;
+        if (cfg.campos.some(function (cx) { return cx.k === "slug"; }) && ["productos", "cursos", "documentos", "articulos"].indexOf(cfg.tabla) >= 0) {
+          var slugBase = String(obj.slug || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+          if (!slugBase) slugBase = String(obj.nombre || obj.titulo || "item").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "item";
+          var slugFinal = slugBase, suf = 1;
+          for (;;) {
+            var qSlug = TW.sb.from(cfg.tabla).select("id").eq("sitio_id", sitio.id).eq("slug", slugFinal);
+            if (editando && editando.id) qSlug = qSlug.neq("id", editando.id);
+            var rSlug = await qSlug.maybeSingle();
+            if (!rSlug.data) break;
+            suf += 1; slugFinal = slugBase.slice(0, 55) + "-" + suf;
+          }
+          obj.slug = slugFinal;
+        }
         if (fijo) Object.assign(obj, fijo);
         var cImgReq = cfg.campos.filter(function (c3) { return c3.k === "imagen_url"; })[0];
         if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
@@ -3446,7 +3463,7 @@
             "<span class='tienda'>" + esc(t.tienda || "") + "</span>" +
             "<div class='pie'><span class='mc-hora'>" + ICO.reloj + String(t.hora || "").slice(0, 5) + "</span>" +
             "<span class='p-chip " + chipT[1] + "'>" + chipT[0] + "</span>" +
-            "<a class='mc-ver' href='producto/" + encodeURIComponent(t.tienda_slug || "") + "/" + t.producto_id + "'>Ver el servicio</a></div></div></article>";
+            "<a class='mc-ver' href='producto/" + encodeURIComponent(t.tienda_slug || "") + "/" + encodeURIComponent(t.producto_slug || t.producto_id) + "'>Ver el servicio</a></div></div></article>";
         }).join("") + "</div>";
       }
     }

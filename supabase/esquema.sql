@@ -1080,3 +1080,21 @@ join public.productos p on p.id = c.producto_id
 join public.sitios s on s.id = c.sitio_id
 where c.alumno_id = auth.uid();
 grant select on public.mis_turnos to authenticated;
+
+-- ============================================================
+-- Direcciones con nombre (slug) para productos, cursos y
+-- documentos: antes se direccionaban por UUID. El slug se genera
+-- desde el nombre/titulo, es unico por sitio y las direcciones
+-- viejas con UUID siguen resolviendo (respaldo en el detalle).
+-- ============================================================
+alter table public.productos add column if not exists slug text;
+alter table public.cursos add column if not exists slug text;
+alter table public.documentos add column if not exists slug text;
+create unique index if not exists productos_slug_unico on public.productos (sitio_id, slug) where slug is not null;
+create unique index if not exists cursos_slug_unico on public.cursos (sitio_id, slug) where slug is not null;
+create unique index if not exists documentos_slug_unico on public.documentos (sitio_id, slug) where slug is not null;
+-- documentos_indice y mis_turnos incluyen el slug (ver las
+-- definiciones actualizadas: documentos_indice suma slug al final;
+-- mis_turnos suma p.slug as producto_slug al final).
+-- notificar_comprobante arma la URL del aviso con el slug del item
+-- (coalesce(slug, id)).

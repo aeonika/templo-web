@@ -95,13 +95,6 @@ export default async function middleware(req) {
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
       "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada");
-    var itemFila = Promise.resolve(null);
-    if (esItem && seccion === "producto") itemFila = fila("productos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion");
-    if (esItem && seccion === "curso") itemFila = fila("cursos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
-    if (esItem && seccion === "documento") itemFila = fila("documentos_indice", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : "d") + "=" + encodeURIComponent(itemId);
@@ -109,14 +102,31 @@ export default async function middleware(req) {
       return r.ok ? r.text() : null;
     }).catch(function () { return null; });
 
-    var res = await Promise.all([marcaFila, sitioFila, itemFila, htmlProm]);
+    var res = await Promise.all([marcaFila, sitioFila, htmlProm]);
     var marca = (res[0] && res[0].valor) || "Emprendika";
-    var sitio = res[1], item = res[2], html = res[3];
+    var sitio = res[1], html = res[2];
     if (!sitio || !html) return;
-    if (esItem && (!item || item.sitio_id !== sitio.id)) return;
+
+    // El item se busca dentro del sitio, por su direccion con nombre
+    // (slug) o por el UUID de los enlaces viejos. La canonica siempre
+    // sale con el slug cuando el item tiene uno.
+    var item = null;
+    if (esItem) {
+      var tablaItem = seccion === "producto" ? "productos" : seccion === "curso" ? "cursos" : "documentos_indice";
+      var colsItem = seccion === "producto"
+        ? "sitio_id,slug,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion"
+        : "sitio_id,slug,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion";
+      item = await fila(tablaItem, "sitio_id=eq." + encodeURIComponent(sitio.id) +
+        "&slug=eq." + encodeURIComponent(itemId) + "&select=" + colsItem);
+      if (!item && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) {
+        item = await fila(tablaItem, "sitio_id=eq." + encodeURIComponent(sitio.id) +
+          "&id=eq." + encodeURIComponent(itemId) + "&select=" + colsItem);
+      }
+      if (!item) return;
+    }
 
     var canon = url.origin + (esSitio ? "/sitio/" + slug
-      : "/" + seccion + "/" + slug + "/" + itemId);
+      : "/" + seccion + "/" + slug + "/" + ((item && item.slug) || itemId));
     var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null };
     var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url
       : (sitio.foto_url || sitio.avatar_url || sitio.logo_url || "");

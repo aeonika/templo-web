@@ -39,7 +39,12 @@
     '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
     '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
 
-  var rp = await TW.sb.from("productos").select("*").eq("id", prodId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
+  // La direccion puede traer el slug del item o su UUID (los enlaces
+  // viejos): se busca por slug primero y por id como respaldo.
+  var rp = await TW.sb.from("productos").select("*").eq("slug", prodId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
+  if (!rp.data && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(prodId)) {
+    rp = await TW.sb.from("productos").select("*").eq("id", prodId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
+  }
   if (!rp.data) { error("Este producto no existe."); return; }
   var p = rp.data;
   if (p && TW.registrarVisita) TW.registrarVisita(sitio.id, "producto", p.id);
