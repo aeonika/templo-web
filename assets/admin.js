@@ -10,11 +10,29 @@
   function fecha(iso) { return iso ? new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) : "—"; }
   var avisoTimer = null;
   function aviso(ok, msg) {
-    var el = ok ? $("#a-ok") : $("#a-error");
-    (ok ? $("#a-error") : $("#a-ok")).textContent = "";
-    el.textContent = msg;
-    clearTimeout(avisoTimer);
-    avisoTimer = setTimeout(function () { el.textContent = ""; }, 3500);
+    var zona = document.getElementById("a-toasts");
+    if (!zona) {
+      zona = document.createElement("div");
+      zona.id = "a-toasts";
+      zona.className = "a-toasts";
+      document.body.appendChild(zona);
+    }
+    var t = document.createElement("div");
+    t.className = "a-toast " + (ok ? "es-ok" : "es-error");
+    t.setAttribute("role", "status");
+    t.innerHTML = "<span class='a-toast-ico'>" + (ok
+      ? "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6L9 17l-5-5'/></svg>"
+      : "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round'><path d='M12 6v7M12 17v.5'/></svg>") + "</span>" +
+      "<span class='a-toast-txt'>" + esc(msg) + "</span>" +
+      "<button type='button' class='a-toast-x' aria-label='Cerrar aviso'>×</button>";
+    zona.appendChild(t);
+    var cerrar = function () {
+      if (t.classList.contains("saliendo")) return;
+      t.classList.add("saliendo");
+      setTimeout(function () { t.remove(); }, 240);
+    };
+    t.querySelector(".a-toast-x").addEventListener("click", cerrar);
+    setTimeout(cerrar, ok ? 4200 : 6500);
   }
 
   async function iniciar() {
@@ -684,14 +702,18 @@
   async function vistaPlanes(cont) {
     cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Los códigos los creás vos: descuento, duración del beneficio y plan. El cliente lo canjea desde su panel y el plan de su sitio se actualiza solo. Al 100% con duración en días, el código es una prueba gratuita; al 100% sin duración, un beneficio permanente (betatesters, amigos).</p>" +
       "<div class='a-grupo'><h3>Planes: precio, módulos y límites</h3><p class='bajada'>Esto manda en el panel de cada cliente al instante: un módulo apagado se bloquea con su candado, el tipo Digital de los productos sigue la opción «Productos digitales» y los límites cortan la creación al llegar (lo ya creado nunca se oculta ni se borra). Límite vacío = sin límite.</p><div id='a-planes-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
-      "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-campos'>" +
+      "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-cod-grid'><div><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
       "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='0' max='100' value='100'></label>" +
       "<label class='a-campo'>Duración en días (vacío = permanente) <input type='number' id='a-cod-dias' min='1' placeholder='14'></label>" +
       "<label class='a-campo'>Plan <select id='a-cod-plan'><option value='basico'>Básico</option><option value='premium' selected>Premium</option><option value='pro'>Pro</option></select></label>" +
       "<label class='a-campo'>Usos máximos (vacío = ilimitado) <input type='number' id='a-cod-usos' min='1'></label>" +
       "</div><div class='a-portada-form'><button class='btn btn-primario' id='a-cod-crear' type='button'>Crear código</button></div></div>" +
-      "<div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
+      "<div class='a-cupon' aria-hidden='true'><span class='a-cupon-et'>Así se ve tu código</span><span class='a-cupon-codigo' id='pv-codigo'>PRUEBA14</span>" +
+      "<span class='a-cupon-desc'><strong id='pv-desc'>100%</strong> de descuento</span>" +
+      "<span class='a-cupon-det'><span id='pv-plan'>Plan Premium</span> · <span id='pv-duracion'>Permanente</span> · <span id='pv-usos'>Usos ilimitados</span></span></div>" +
+      "</div></div>" +
+      "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
     await TW.cargarPlanes();
     pintarEditorPlanes();
@@ -763,6 +785,24 @@
       aviso(true, "Código creado.");
       pintarCodigos();
     });
+    var syncPreviewCod = function () {
+      var nom = ($("#a-cod-nombre").value || "").trim().toUpperCase();
+      var pvC = $("#pv-codigo"); if (!pvC) return;
+      pvC.textContent = nom || "TUCODIGO";
+      var d = Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0));
+      $("#pv-desc").textContent = d + "%";
+      var nombresPv = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      $("#pv-plan").textContent = "Plan " + (nombresPv[$("#a-cod-plan").value] || "Premium");
+      var dias = $("#a-cod-dias").value;
+      $("#pv-duracion").textContent = dias ? "Dura " + dias + " días" : "Permanente";
+      var usos = $("#a-cod-usos").value;
+      $("#pv-usos").textContent = usos ? "Hasta " + usos + " usos" : "Usos ilimitados";
+    };
+    ["a-cod-nombre", "a-cod-desc", "a-cod-dias", "a-cod-plan", "a-cod-usos"].forEach(function (idC) {
+      var elC = document.getElementById(idC);
+      if (elC) { elC.addEventListener("input", syncPreviewCod); elC.addEventListener("change", syncPreviewCod); }
+    });
+    syncPreviewCod();
     async function pintarCodigos() {
       var rc = await TW.sb.from("codigos_plataforma").select("*").order("creado", { ascending: false });
       var rj = await TW.sb.from("codigos_canjes").select("codigo_id");
@@ -772,10 +812,16 @@
       if (!rc.data || !rc.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay códigos.</p>"; return; }
       var nombresPlan = { basico: "Básico", premium: "Premium", pro: "Pro" };
       lista.innerHTML = rc.data.map(function (c) {
-        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(c.codigo) + "</span>" +
-          "<div class='detalle'>" + c.descuento_pct + "% · " + (c.duracion_dias ? c.duracion_dias + " días" : "permanente") +
-          " · plan " + (nombresPlan[c.plan] || c.plan) + " · " + (usos[c.id] || 0) + (c.usos_max ? "/" + c.usos_max : "") + " usos</div></div>" +
-          "<label class='a-campo'>Activo <input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "></label></div>";
+        var u = usos[c.id] || 0;
+        var pctUso = c.usos_max ? Math.min(100, Math.round(u / c.usos_max * 100)) : 0;
+        return "<div class='a-cod-card" + (c.activo ? "" : " inactivo") + "'><div class='a-cod-main'>" +
+          "<span class='a-cod-nombre'>" + esc(c.codigo) + "</span>" +
+          "<div class='a-cod-chips'><span class='a-chip'>Plan " + (nombresPlan[c.plan] || c.plan) + "</span>" +
+          "<span class='a-chip'>" + (c.duracion_dias ? "Dura " + c.duracion_dias + " días" : "Permanente") + "</span>" +
+          "<span class='a-chip'>" + u + (c.usos_max ? "/" + c.usos_max : "") + " usos</span></div>" +
+          (c.usos_max ? "<div class='a-cod-barra'><span style='width:" + pctUso + "%'></span></div>" : "") +
+          "</div><div class='a-cod-der'><span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small></div>" +
+          "<label class='a-switch' title='Activar o desactivar el código'><input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
       }).join("");
     }
     $("#a-cod-lista").addEventListener("change", async function (ev) {
@@ -792,8 +838,12 @@
       var lista = $("#a-plan-lista");
       if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
       var planes = [["basico", "Básico"], ["premium", "Premium"], ["pro", "Pro"]];
+      var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
       lista.innerHTML = rs.data.map(function (s) {
+        var vencido = s.plan_vence && new Date(s.plan_vence).getTime() < Date.now();
         return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(s.nombre) + "</span>" +
+          "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
+          (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
           "<div class='detalle'>" + esc(duenos[s.dueno_id] || "—") + " · /sitio/" + esc(s.slug) + " · " +
           (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
           "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
