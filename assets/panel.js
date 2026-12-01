@@ -409,8 +409,16 @@
       for (var ci = 0; ci < candidatos.length; ci++) { if (candidatos[ci].id === selId) sitio = candidatos[ci]; }
       if (!sitio) sitio = sitioPropio || sitiosEditados[0] || null;
       soyDueno = !!(sitio && sitio.dueno_id === user.id);
-      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio, referido_afiliado_id").eq("id", user.id).maybeSingle();
+      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio, referido_afiliado_id, plan_pendiente").eq("id", user.id).maybeSingle();
       miPerfil = rpf.data || null;
+      if (miPerfil && miPerfil.plan_pendiente && sitioPropio) {
+        var rApl = await TW.sb.rpc("aplicar_plan_pendiente");
+        if (rApl.data && rApl.data.ok && !rApl.data.sin_pendiente) {
+          var rSit2 = await TW.sb.from("sitios").select("*").eq("dueno_id", user.id).maybeSingle();
+          if (rSit2.data) { sitioPropio = rSit2.data; if (sitio && sitio.id === rSit2.data.id) sitio = rSit2.data; }
+          miPerfil.plan_pendiente = null;
+        }
+      }
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
@@ -860,7 +868,7 @@
     var pausado = TW.sitioPausado(sitio);
     var venceTxt = sitio.plan_vence
       ? (pausado ? "Venció el " : "Vence el ") + new Date(sitio.plan_vence).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" })
-      : "Sin vencimiento (permanente)";
+      : "Sin vencimiento";
     cajaP.innerHTML = "<div class='p-bloque d-anim' style='--i:8'><h3>Mi plan</h3>" +
       "<p class='bajada'>Plan <strong>" + esc(plan.nombre) + "</strong> · " + venceTxt + ".</p>" +
       (pausado ? "<p class='bajada'><strong>Tu sitio está en pausa</strong> porque el plan venció. Canjeá un código o escribinos para renovarlo.</p>" : "") +
@@ -874,7 +882,7 @@
         return faltan.length ? "<p class='bajada'>Tu plan no incluye " + faltan.join(", ") + ": se activan subiendo de plan o canjeando un código.</p>" : "";
       })() +
       "<label>¿Tenés un código? <input type='text' id='d-codigo' placeholder='Ej.: PRUEBA14' autocomplete='off'></label>" +
-      "<div class='p-acciones'><button class='btn btn-primario' id='d-canjear'>Canjear código</button></div>" +
+      "<div class='p-acciones'><button class='btn btn-primario' id='d-canjear'>Canjear código</button><button class='btn' id='d-renovar' type='button'>Renovar o cambiar de plan</button></div>" +
       "<p class='bajada' id='d-canje-msg'></p></div>";
     $("#d-canjear").addEventListener("click", async function () {
       var cod = ($("#d-codigo").value || "").trim();
@@ -889,6 +897,8 @@
       var msg2 = $("#d-canje-msg");
       if (msg2) msg2.textContent = "¡Listo! Tu plan ahora es " + ((TW.PLANES[d.plan] || {}).nombre || d.plan) + ".";
     });
+    var btnRen = $("#d-renovar");
+    if (btnRen) btnRen.addEventListener("click", function () { forzarContratar = true; irA("sitio"); });
   }
 
   function pintarTab(tab) {
@@ -3032,17 +3042,19 @@
     return nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   }
+  var forzarContratar = false;
   function vistaSitio(cont) {
-    if (!sitio && !(miPerfil && miPerfil.puede_crear_sitio)) {
-      cont.innerHTML = "<h2>Vendé con tu propio sitio</h2>" +
-        "<p class='bajada'>Elegí tu plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, este mismo lugar se convierte en el creador de tu sitio. No hay plan gratuito.</p>" +
+    if (forzarContratar || (!sitio && !(miPerfil && miPerfil.puede_crear_sitio))) {
+      var esRenov = !!sitio;
+      cont.innerHTML = "<h2>" + (esRenov ? "Renová o cambiá tu plan" : "Vendé con tu propio sitio") + "</h2>" +
+        "<p class='bajada'>" + (esRenov ? "Elegí el plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, tu sitio suma 30 días de ese plan (si todavía te quedaban días, se agregan al final)." : "Elegí tu plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, este mismo lugar se convierte en el creador de tu sitio. No hay plan gratuito.") + "</p>" +
         "<div id='g-estado'></div>" +
         "<div class='g-planes' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
         "<div class='p-bloque'><h3>Otras vías</h3>" +
         "<p>¿Preferís coordinarlo por chat? Escribinos por WhatsApp contándonos qué querés vender.</p>" +
         "<div class='p-acciones'><a class='btn' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div>" +
         "<h3 class='d-sub'>¿Tenés un código?</h3>" +
-        "<p>Si te invitaron con un cupón (de descuento, de prueba o permanente), escribilo acá: habilita tu sitio al instante, con el plan del código.</p>" +
+        "<p>Si te invitaron con un código de acceso (regalo o prueba), escribilo acá: habilita tu plan al instante, sin pagar. Los códigos de descuento se escriben al pagar, en la ventana del plan que elijas.</p>" +
         "<div class='p-acciones'><input type='text' id='g-codigo' placeholder='Tu código' autocomplete='off' style='flex:1;min-width:180px'>" +
         "<button class='btn btn-primario' id='g-aplicar' type='button'>Aplicar código</button></div>" +
         "<p class='p-error' id='g-msg'></p></div>";
@@ -3093,7 +3105,7 @@
       TW.sb.from("solicitudes_planes").select("plan, estado, creado").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
         var zona = document.getElementById("g-estado");
         if (!zona || !r.data) return;
-        if (r.data.estado === "pendiente") zona.innerHTML = "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.</p>";
+        if (r.data.estado === "pendiente") zona.innerHTML = "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva por 30 días." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
         else if (r.data.estado === "rechazado") zona.innerHTML = "<p class='g-aviso g-aviso-mal'>Tu última solicitud de plan fue rechazada. Revisá los datos de pago y volvé a intentarlo, o escribinos por WhatsApp.</p>";
       });
       async function gAbrirPago(pk) {
@@ -3101,6 +3113,7 @@
         if (viejoM) viejoM.remove();
         var d = TW.cfgPlan(pk);
         var dtoRefPlan = 0, precioPlanFinal = d.precio;
+        var codPlat = null;
         try {
           if (miPerfil && miPerfil.referido_afiliado_id) {
             var rPrev = await TW.sb.from("solicitudes_planes").select("id").eq("usuario_id", user.id).eq("estado", "aprobado").limit(1);
@@ -3123,7 +3136,8 @@
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
           "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(precioPlanFinal)) + "/mes</h3>" +
-          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "<div class='g-cod-af'><label>¿Tenés un código de afiliado?</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>") +
+          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
+          "<div class='g-cod-af'><label>¿Tenés un código? (de descuento o de afiliado)</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>" +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
@@ -3147,8 +3161,23 @@
         var btnCodPlan = ov.querySelector("#g-cod-btn");
         if (btnCodPlan) btnCodPlan.addEventListener("click", async function () {
           var msgC = ov.querySelector("#g-cod-msg");
-          btnCodPlan.disabled = true;
-          var dC = await TW.aplicarCodigoManual(ov.querySelector("#g-cod").value);
+          var codIn = (ov.querySelector("#g-cod").value || "").trim();
+          if (!codIn) { msgC.textContent = "Escribí el código primero."; return; }
+          btnCodPlan.disabled = true; msgC.textContent = "Comprobando…";
+          var rv = await TW.sb.rpc("validar_codigo_plan", { p_codigo: codIn, p_plan: pk });
+          var dv = (!rv.error && rv.data) || null;
+          if (dv && dv.ok) {
+            codPlat = { id: dv.codigo_id, txt: dv.codigo, pct: Number(dv.pct) || 0 };
+            precioPlanFinal = Math.round(Number(d.precio) * (1 - codPlat.pct / 100));
+            var tituloM = ov.querySelector(".g-modal-cab h3");
+            if (tituloM) tituloM.textContent = "Plan " + NOMBRES_PLAN[pk] + " · " + TW.precio(precioPlanFinal) + "/mes";
+            var alcance = dv.meses == null ? "en todos tus pagos" : dv.meses === 1 ? "en tu primer pago" : "durante " + dv.meses + " meses";
+            msgC.textContent = "Código " + codPlat.txt + " aplicado: −" + codPlat.pct + "% " + alcance + ". Pagás " + TW.precio(precioPlanFinal) + (dtoRefPlan > 0 ? " (reemplaza al descuento de afiliado: vale un solo beneficio por pago)" : "") + ".";
+            btnCodPlan.disabled = false;
+            return;
+          }
+          if (dv && dv.motivo && dv.motivo !== "no_existe") { msgC.textContent = dv.error || "Ese código no se pudo aplicar."; btnCodPlan.disabled = false; return; }
+          var dC = await TW.aplicarCodigoManual(codIn);
           if (!dC) { msgC.textContent = "Ese código no es válido."; btnCodPlan.disabled = false; return; }
           if (dC.scope !== "plataforma") { msgC.textContent = "Ese código es de un sitio, no de Emprendika."; btnCodPlan.disabled = false; return; }
           await TW.sb.from("perfiles").update({ referido_afiliado_id: dC.afiliado_id }).eq("id", user.id);
@@ -3166,6 +3195,7 @@
             var up = await subirCloudinary(arch, true, { paraPlan: true });
             var ins = await TW.sb.from("solicitudes_planes").insert({
               usuario_id: user.id, plan: pk, monto: precioPlanFinal, afiliado_id: (miPerfil && miPerfil.referido_afiliado_id) || null,
+              codigo_id: codPlat ? codPlat.id : null, codigo_pct: codPlat ? codPlat.pct : null, codigo_txt: codPlat ? codPlat.txt : null,
               whatsapp: (document.getElementById("g-wpp").value || "").trim() || null,
               archivo_url: up.secure_url, archivo_cloudinary_id: up.public_id, archivo_tipo: up.resource_type
             });
@@ -3181,6 +3211,7 @@
           }
         });
       }
+      forzarContratar = false;
       return;
     }
     if (!sitio) {

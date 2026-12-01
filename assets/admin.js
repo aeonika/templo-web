@@ -865,20 +865,28 @@
 
   // ============================================================ planes y codigos
   async function vistaPlanes(cont) {
-    cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Los códigos los creás vos: descuento, duración del beneficio y plan. El cliente lo canjea desde su panel y el plan de su sitio se actualiza solo. Al 100% con duración en días, el código es una prueba gratuita; al 100% sin duración, un beneficio permanente (betatesters, amigos).</p>" +
+    cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Dos clases de códigos que no se pisan: <strong>Regalo</strong> — quien lo canjea activa el plan gratis, por la duración que elijas o sin vencimiento (pruebas, betatesters, amigos). <strong>Descuento</strong> — no activa nada: el cliente lo escribe al contratar o renovar y paga menos, solo el primer pago o durante unos meses. En cada pago vale un solo beneficio: el código de descuento o el de afiliado, nunca los dos.</p>" +
       "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por 30 días (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Métodos de pago de la plataforma</h3><p class='bajada'>Los datos que ve el cliente al pagar su plan (los mismos tipos que en las tiendas: link, QR o datos para transferir). Sin métodos cargados, el cliente solo puede pedir los datos por WhatsApp.</p><div id='a-pagos-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Planes: precio, módulos y límites</h3><p class='bajada'>Esto manda en el panel de cada cliente al instante: un módulo apagado se bloquea con su candado, el tipo Digital de los productos sigue la opción «Productos digitales» y los límites cortan la creación al llegar (lo ya creado nunca se oculta ni se borra). Límite vacío = sin límite.</p><div id='a-planes-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-cod-grid'><div><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
-      "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='0' max='100' value='100'></label>" +
-      "<label class='a-campo'>Duración en días (vacío = permanente) <input type='number' id='a-cod-dias' min='1' placeholder='14'></label>" +
+      "<div class='a-campo'><span>Tipo de código</span><div class='a-pg-tipos'>" +
+      "<button type='button' class='a-pg-chip sel' id='a-cod-tipo-regalo'>Regalo: plan gratis</button>" +
+      "<button type='button' class='a-pg-chip' id='a-cod-tipo-descuento'>Descuento al pagar</button></div>" +
+      "<p class='bajada' id='a-cod-tipo-ayuda'>Quien lo canjea activa el plan gratis, sin pagar nada.</p></div>" +
+      "<div id='a-cod-g-regalo'><label class='a-campo'>¿Cuánto dura el plan? (días; vacío = sin vencimiento) <input type='number' id='a-cod-dias' min='1' placeholder='14'></label></div>" +
+      "<div id='a-cod-g-descuento' hidden>" +
+      "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='1' max='99' value='50'></label>" +
+      "<label class='a-campo'>¿En qué pagos aplica? <select id='a-cod-alcance'><option value='primero'>Solo el primer pago</option><option value='meses'>Durante unos meses</option><option value='siempre'>En todos los pagos</option></select></label>" +
+      "<label class='a-campo' id='a-cod-meses-fila' hidden>¿Cuántos meses dura el descuento? <input type='number' id='a-cod-meses' min='2' max='36' value='6'></label>" +
+      "</div>" +
       "<label class='a-campo'>Plan <select id='a-cod-plan'><option value='basico'>Básico</option><option value='premium' selected>Premium</option><option value='pro'>Pro</option></select></label>" +
       "<label class='a-campo'>Usos máximos (vacío = ilimitado) <input type='number' id='a-cod-usos' min='1'></label>" +
       "</div><div class='a-portada-form'><button class='btn btn-primario' id='a-cod-crear' type='button'>Crear código</button></div></div>" +
       "<div class='a-cupon' aria-hidden='true'><span class='a-cupon-et'>Así se ve tu código</span><span class='a-cupon-codigo' id='pv-codigo'>PRUEBA14</span>" +
-      "<span class='a-cupon-desc'><strong id='pv-desc'>100%</strong> de descuento</span>" +
-      "<span class='a-cupon-det'><span id='pv-plan'>Plan Premium</span> · <span id='pv-duracion'>Permanente</span> · <span id='pv-usos'>Usos ilimitados</span></span></div>" +
+      "<span class='a-cupon-desc' id='pv-linea'><strong>GRATIS</strong> · acceso directo</span>" +
+      "<span class='a-cupon-det'><span id='pv-plan'>Plan Premium</span> · <span id='pv-duracion'>Sin vencimiento</span> · <span id='pv-usos'>Usos ilimitados</span></span></div>" +
       "</div>" +
       "<div class='a-cup-estudio'><h4>Imagen del cupón</h4><p class='bajada'>El código como una imagen lista para mandar por WhatsApp o publicar: escribí el mensaje, elegí un fondo y descargala. Se actualiza sola con los datos del código de arriba.</p>" +
       "<label class='a-campo'>Mensaje del cupón <input type='text' id='a-cup-mensaje' value='¡Te han regalado una web!' maxlength='90' autocomplete='off'></label>" +
@@ -943,13 +951,42 @@
       TW.planesCfg = cfgNueva;
       aviso(true, "Planes guardados: el panel de cada cliente ya aplica la nueva configuración.");
     }
+    var tipoCod = "regalo";
+    var alcanceTextoCod = function (meses) {
+      return meses == null ? "En todos los pagos" : meses === 1 ? "Solo el primer pago" : "Durante " + meses + " meses";
+    };
+    var alcanceMesesCod = function () {
+      var al = $("#a-cod-alcance").value;
+      if (al === "primero") return 1;
+      if (al === "meses") return Math.max(2, Math.min(36, Number($("#a-cod-meses").value) || 6));
+      return null;
+    };
+    function setTipoCod(t) {
+      tipoCod = t;
+      $("#a-cod-tipo-regalo").classList.toggle("sel", t === "regalo");
+      $("#a-cod-tipo-descuento").classList.toggle("sel", t === "descuento");
+      $("#a-cod-g-regalo").hidden = t !== "regalo";
+      $("#a-cod-g-descuento").hidden = t !== "descuento";
+      $("#a-cod-tipo-ayuda").textContent = t === "regalo"
+        ? "Quien lo canjea activa el plan gratis, sin pagar nada."
+        : "No activa nada solo: el cliente lo escribe al contratar o renovar y paga menos.";
+      syncPreviewCod();
+    }
+    $("#a-cod-tipo-regalo").addEventListener("click", function () { setTipoCod("regalo"); });
+    $("#a-cod-tipo-descuento").addEventListener("click", function () { setTipoCod("descuento"); });
+    $("#a-cod-alcance").addEventListener("change", function () {
+      $("#a-cod-meses-fila").hidden = this.value !== "meses";
+      syncPreviewCod();
+    });
     $("#a-cod-crear").addEventListener("click", async function () {
       var codigo = ($("#a-cod-nombre").value || "").trim().toUpperCase();
       if (!codigo) { aviso(false, "Escribí el código."); return; }
       var fila = {
         codigo: codigo,
-        descuento_pct: Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0)),
-        duracion_dias: $("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null,
+        tipo: tipoCod,
+        descuento_pct: tipoCod === "regalo" ? 100 : Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0)),
+        duracion_dias: tipoCod === "regalo" ? ($("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null) : null,
+        descuento_meses: tipoCod === "descuento" ? alcanceMesesCod() : null,
         plan: $("#a-cod-plan").value,
         usos_max: $("#a-cod-usos").value ? Number($("#a-cod-usos").value) : null
       };
@@ -962,12 +999,17 @@
       var nom = ($("#a-cod-nombre").value || "").trim().toUpperCase();
       var pvC = $("#pv-codigo"); if (!pvC) return;
       pvC.textContent = nom || "TUCODIGO";
-      var d = Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0));
-      $("#pv-desc").textContent = d + "%";
       var nombresPv = { basico: "Básico", premium: "Premium", pro: "Pro" };
       $("#pv-plan").textContent = "Plan " + (nombresPv[$("#a-cod-plan").value] || "Premium");
-      var dias = $("#a-cod-dias").value;
-      $("#pv-duracion").textContent = dias ? "Dura " + dias + " días" : "Permanente";
+      if (tipoCod === "regalo") {
+        $("#pv-linea").innerHTML = "<strong>GRATIS</strong> · acceso directo al plan";
+        var dias = $("#a-cod-dias").value;
+        $("#pv-duracion").textContent = dias ? "Dura " + dias + " días" : "Sin vencimiento";
+      } else {
+        var d = Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0));
+        $("#pv-linea").innerHTML = "<strong>−" + d + "%</strong> de descuento al contratar";
+        $("#pv-duracion").textContent = alcanceTextoCod(alcanceMesesCod());
+      }
       var usos = $("#a-cod-usos").value;
       $("#pv-usos").textContent = usos ? "Hasta " + usos + " usos" : "Usos ilimitados";
       dibujarCupon();
@@ -1022,10 +1064,12 @@
       var dias = $("#a-cod-dias") ? $("#a-cod-dias").value : "";
       var usos = $("#a-cod-usos") ? $("#a-cod-usos").value : "";
       return {
+        tipo: tipoCod,
         codigo: (($("#a-cod-nombre").value || "").trim().toUpperCase()) || "TUCODIGO",
-        desc: Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0)),
+        desc: tipoCod === "regalo" ? 100 : Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0)),
         plan: "Plan " + (nombres[$("#a-cod-plan").value] || "Premium"),
-        duracion: dias ? "Dura " + dias + " días" : "Permanente",
+        duracion: dias ? "Dura " + dias + " días" : "Sin vencimiento",
+        alcance: alcanceTextoCod(alcanceMesesCod()),
         usos: usos ? "Hasta " + usos + " usos" : "Usos ilimitados",
         mensaje: (($("#a-cup-mensaje") || {}).value || "").trim() || "¡Te han regalado una web!"
       };
@@ -1072,7 +1116,7 @@
       ctx.fillText("TU TIENDA ONLINE", 66, 124);
       // etiqueta
       ctx.font = "700 20px " + pilaB; ctx.fillStyle = "#fbbf24";
-      ctx.fillText("C U P Ó N   D E   R E G A L O", 64, 178);
+      ctx.fillText(d.tipo === "regalo" ? "C U P Ó N   D E   R E G A L O" : "C U P Ó N   D E   D E S C U E N T O", 64, 178);
       // mensaje
       ctx.fillStyle = "#ffffff";
       ctx.font = "700 57px " + pilaD;
@@ -1080,16 +1124,16 @@
       lineas.forEach(function (ln, i) { ctx.fillText(ln, 64, 248 + i * 66); });
       // gran descuento a la derecha
       ctx.textAlign = "right";
-      if (d.desc >= 100) {
+      if (d.tipo === "regalo") {
         ctx.font = "800 96px " + pilaB; ctx.fillStyle = "#ffffff";
         ctx.fillText("¡GRATIS!", 1136, 300);
         ctx.font = "600 23px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.fillText(d.duracion === "Permanente" ? "PARA SIEMPRE" : "POR " + d.duracion.replace("Dura ", "").toUpperCase(), 1136, 342);
-      } else if (d.desc > 0) {
+        ctx.fillText(d.duracion === "Sin vencimiento" ? "SIN VENCIMIENTO" : "POR " + d.duracion.replace("Dura ", "").toUpperCase(), 1136, 342);
+      } else {
         ctx.font = "800 118px " + pilaB; ctx.fillStyle = "#ffffff";
         ctx.fillText("−" + d.desc + "%", 1136, 306);
         ctx.font = "600 23px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.fillText("DE DESCUENTO", 1136, 346);
+        ctx.fillText(d.alcance.toUpperCase(), 1136, 346);
       }
       ctx.textAlign = "left";
       // caja del código
@@ -1108,7 +1152,7 @@
       try { ctx.letterSpacing = "0px"; } catch (e) { }
       // detalle y canje
       ctx.font = "500 25px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillText(d.plan + " · " + d.duracion + " · " + d.usos, 64, 584);
+      ctx.fillText(d.plan + " · " + (d.tipo === "regalo" ? d.duracion : d.alcance) + " · " + d.usos, 64, 584);
       ctx.font = "700 24px " + pilaB; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
       ctx.fillText("Canjealo en " + location.host, 1136, 584);
       ctx.textAlign = "left";
@@ -1157,7 +1201,7 @@
     cuponListo = true;
     dibujarCupon();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dibujarCupon(); });
-    ["a-cod-nombre", "a-cod-desc", "a-cod-dias", "a-cod-plan", "a-cod-usos"].forEach(function (idC) {
+    ["a-cod-nombre", "a-cod-desc", "a-cod-dias", "a-cod-plan", "a-cod-usos", "a-cod-meses"].forEach(function (idC) {
       var elC = document.getElementById(idC);
       if (elC) { elC.addEventListener("input", syncPreviewCod); elC.addEventListener("change", syncPreviewCod); }
     });
@@ -1174,7 +1218,7 @@
       var chip = { pendiente: "En espera", aprobado: "Aprobado", rechazado: "Rechazado" };
       lista.innerHTML = filas.map(function (f) {
         return "<div class='a-fila'><div class='a-fila-info'><strong>" + esc(f.nombre || f.email) + "</strong>" +
-          "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + "</span></div>" +
+          "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + (f.codigo_txt ? " · Código " + esc(f.codigo_txt) + " −" + f.codigo_pct + "%" + (f.codigo_pct > 0 && f.codigo_pct < 100 ? " (lista " + esc(TW.precio(Math.round(f.monto / (1 - f.codigo_pct / 100)))) + ")" : "") : "") + "</span></div>" +
           "<span class='a-chip a-chip-" + f.estado + "'>" + (chip[f.estado] || f.estado) + "</span>" +
           "<button class='btn btn-chico' data-sol-ver='" + f.id + "' type='button'>Comprobante</button>" +
           (f.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-sol-ok='" + f.id + "' type='button'>Aprobar</button><button class='btn btn-chico' data-sol-no='" + f.id + "' type='button'>Rechazar</button>" : "") +
@@ -1383,11 +1427,11 @@
         var pctUso = c.usos_max ? Math.min(100, Math.round(u / c.usos_max * 100)) : 0;
         return "<div class='a-cod-card" + (c.activo ? "" : " inactivo") + "'><div class='a-cod-main'>" +
           "<span class='a-cod-nombre'>" + esc(c.codigo) + "</span>" +
-          "<div class='a-cod-chips'><span class='a-chip'>Plan " + (nombresPlan[c.plan] || c.plan) + "</span>" +
-          "<span class='a-chip'>" + (c.duracion_dias ? "Dura " + c.duracion_dias + " días" : "Permanente") + "</span>" +
+          "<div class='a-cod-chips'><span class='a-chip'>" + (c.tipo === "descuento" ? "Descuento" : "Regalo") + "</span><span class='a-chip'>Plan " + (nombresPlan[c.plan] || c.plan) + "</span>" +
+          "<span class='a-chip'>" + (c.tipo === "descuento" ? alcanceTextoCod(c.descuento_meses) : (c.duracion_dias ? "Dura " + c.duracion_dias + " días" : "Sin vencimiento")) + "</span>" +
           "<span class='a-chip'>" + u + (c.usos_max ? "/" + c.usos_max : "") + " usos</span></div>" +
           (c.usos_max ? "<div class='a-cod-barra'><span style='width:" + pctUso + "%'></span></div>" : "") +
-          "</div><div class='a-cod-der'><span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small><button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button></div>" +
+          "</div><div class='a-cod-der'>" + (c.tipo === "descuento" ? "<span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small>" : "<span class='a-cod-pct'>GRATIS</span><small>acceso directo</small>") + "<button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button></div>" +
           "<label class='a-switch' title='Activar o desactivar el código'><input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
       }).join("");
     }
@@ -1397,11 +1441,17 @@
       var c = codigosCache.filter(function (x) { return x.id === btn.dataset.codCupon; })[0];
       if (!c) return;
       $("#a-cod-nombre").value = c.codigo;
-      $("#a-cod-desc").value = c.descuento_pct;
       $("#a-cod-dias").value = c.duracion_dias || "";
       $("#a-cod-plan").value = c.plan;
       $("#a-cod-usos").value = c.usos_max || "";
-      syncPreviewCod();
+      if (c.tipo === "descuento") {
+        $("#a-cod-desc").value = c.descuento_pct;
+        var alSel = $("#a-cod-alcance");
+        alSel.value = c.descuento_meses == null ? "siempre" : c.descuento_meses === 1 ? "primero" : "meses";
+        $("#a-cod-meses-fila").hidden = alSel.value !== "meses";
+        if (c.descuento_meses && c.descuento_meses > 1) $("#a-cod-meses").value = c.descuento_meses;
+      }
+      setTipoCod(c.tipo === "descuento" ? "descuento" : "regalo");
       var cv = document.getElementById("a-cup-canvas");
       if (cv) cv.scrollIntoView({ behavior: "smooth", block: "center" });
       aviso(true, "Cupón de " + c.codigo + " listo arriba: ajustá el mensaje y descargá la imagen.");

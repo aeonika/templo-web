@@ -1923,3 +1923,248 @@ end $function$;
 -- Catalogo y formato: TW.MONEDAS en assets/supabase.js.
 -- La columna moneda de productos/cursos/documentos quedo legada:
 -- la visualizacion usa la moneda nativa del sitio.
+-- ============================================================
+-- 2026-12-01: codigos de la plataforma en DOS tipos que no se
+-- pisan (pedido de Cristian): 'regalo' = acceso directo (canjea
+-- y el plan se activa gratis por su duracion o sin vencimiento)
+-- y 'descuento' = no activa nada: el cliente lo escribe al
+-- contratar o renovar y paga menos, solo el primer pago o
+-- durante N meses (descuento_meses; null = en todos los pagos).
+-- El descuento se registra como canje al APROBARSE la primera
+-- solicitud con el codigo: ese canje fija la ventana (vence).
+-- Un solo beneficio de precio por pago: el codigo de descuento
+-- reemplaza al descuento de afiliado en esa contratacion.
+-- ============================================================
+alter table public.codigos_plataforma add column if not exists tipo text not null default 'regalo';
+alter table public.codigos_plataforma drop constraint if exists codigos_plataforma_tipo_check;
+alter table public.codigos_plataforma add constraint codigos_plataforma_tipo_check check (tipo in ('regalo','descuento'));
+alter table public.codigos_plataforma add column if not exists descuento_meses int;
+alter table public.solicitudes_planes add column if not exists codigo_id uuid references public.codigos_plataforma(id);
+alter table public.solicitudes_planes add column if not exists codigo_pct int;
+alter table public.solicitudes_planes add column if not exists codigo_txt text;
+
+-- canjear_codigo: definicion vigente + guarda de tipo (los de
+-- descuento NO se canjean: se aplican en la ventana de pago).
+create or replace function public.canjear_codigo(p_codigo text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_cod record;
+  v_sitio record;
+  v_usos int;
+  v_vence timestamptz;
+  v_nuevo timestamptz;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'Tenés que iniciar sesión.');
+  end if;
+  select * into v_cod from codigos_plataforma
+    where upper(codigo) = upper(btrim(p_codigo)) and activo;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Ese código no existe o ya no está activo.');
+  end if;
+  if v_cod.tipo = 'descuento' then
+    return jsonb_build_object('ok', false, 'error', 'Ese código es de descuento: no se canjea acá. Escribilo al contratar o renovar tu plan, en la ventana de pago, y pagás menos.');
+  end if;
+  if exists (select 1 from codigos_canjes where codigo_id = v_cod.id and usuario_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'Ya canjeaste este código.');
+  end if;
+  select count(*) into v_usos from codigos_canjes where codigo_id = v_cod.id;
+  if v_cod.usos_max is not null and v_usos >= v_cod.usos_max then
+    return jsonb_build_object('ok', false, 'error', 'Este código ya alcanzó su límite de usos.');
+  end if;
+  select * into v_sitio from sitios where dueno_id = v_uid;
+  if not found then
+    perform set_config('app.desde_canje', '1', true);
+    update perfiles set puede_crear_sitio = true, plan_pendiente = v_cod.plan,
+      plan_pendiente_dias = v_cod.duracion_dias where id = v_uid;
+    insert into codigos_canjes (codigo_id, usuario_id, sitio_id, vence)
+      values (v_cod.id, v_uid, null, null);
+    return jsonb_build_object('ok', true, 'sin_sitio', true, 'plan', v_cod.plan,
+                              'descuento_pct', v_cod.descuento_pct);
+  end if;
+  v_nuevo := case when v_cod.duracion_dias is null then null
+                  else now() + make_interval(days => v_cod.duracion_dias) end;
+  if v_cod.duracion_dias is null then
+    v_vence := null;
+  elsif v_sitio.plan_vence is not null and v_sitio.plan_vence > v_nuevo then
+    v_vence := v_sitio.plan_vence;
+  else
+    v_vence := v_nuevo;
+  end if;
+  perform set_config('app.desde_canje', '1', true);
+  update sitios set plan = v_cod.plan, plan_vence = v_vence where id = v_sitio.id;
+  insert into codigos_canjes (codigo_id, usuario_id, sitio_id, vence)
+    values (v_cod.id, v_uid, v_sitio.id, v_vence);
+  return jsonb_build_object('ok', true, 'plan', v_cod.plan, 'vence', v_vence,
+                            'descuento_pct', v_cod.descuento_pct);
+end $$;
+
+-- validar_codigo_plan: lo llama la ventana de contratacion para
+-- aplicar un codigo de descuento a un plan puntual. Devuelve el
+-- % y el alcance; 'vigente' si la ventana del cliente ya empezo.
+create or replace function public.validar_codigo_plan(p_codigo text, p_plan text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_cod record;
+  v_canje record;
+  v_usos int;
+  v_plan_nombre text;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'motivo', 'sin_sesion', 'error', 'Tenés que iniciar sesión.');
+  end if;
+  select * into v_cod from codigos_plataforma
+    where upper(codigo) = upper(btrim(p_codigo)) and activo;
+  if not found then
+    return jsonb_build_object('ok', false, 'motivo', 'no_existe');
+  end if;
+  if v_cod.tipo <> 'descuento' then
+    return jsonb_build_object('ok', false, 'motivo', 'es_regalo',
+      'error', 'Ese código es de acceso directo, no de descuento: canjealo en el campo «¿Tenés un código?» y tu plan se activa al instante.');
+  end if;
+  if v_cod.plan <> p_plan then
+    v_plan_nombre := case v_cod.plan when 'basico' then 'Básico' when 'pro' then 'Pro' else 'Premium' end;
+    return jsonb_build_object('ok', false, 'motivo', 'plan_distinto',
+      'error', 'Este código de descuento es para el plan ' || v_plan_nombre || '.');
+  end if;
+  select * into v_canje from codigos_canjes where codigo_id = v_cod.id and usuario_id = v_uid;
+  if found then
+    if v_canje.vence is not null and v_canje.vence <= now() then
+      return jsonb_build_object('ok', false, 'motivo', 'vencido',
+        'error', 'El descuento de este código ya venció para tu cuenta.');
+    end if;
+    return jsonb_build_object('ok', true, 'codigo_id', v_cod.id, 'codigo', v_cod.codigo,
+      'pct', v_cod.descuento_pct, 'meses', v_cod.descuento_meses, 'vigente', true, 'vence', v_canje.vence);
+  end if;
+  select count(distinct usuario_id) into v_usos from codigos_canjes where codigo_id = v_cod.id;
+  if v_cod.usos_max is not null and v_usos >= v_cod.usos_max then
+    return jsonb_build_object('ok', false, 'motivo', 'sin_usos',
+      'error', 'Este código ya alcanzó su límite de usos.');
+  end if;
+  return jsonb_build_object('ok', true, 'codigo_id', v_cod.id, 'codigo', v_cod.codigo,
+    'pct', v_cod.descuento_pct, 'meses', v_cod.descuento_meses, 'vigente', false);
+end $$;
+grant execute on function public.validar_codigo_plan(text, text) to authenticated;
+
+-- admin_resolver_solicitud_plan: al aprobar una solicitud con
+-- codigo de descuento, registra el canje que abre la ventana
+-- (solo la primera vez por cliente). Notificacion segun tenga
+-- sitio (renovacion) o no (alta).
+create or replace function public.admin_resolver_solicitud_plan(p_id uuid, p_aprobar boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_s record; v_plan_nombre text; v_ref uuid; v_a record; v_p record; v_previas int; v_pct numeric; v_cod record; v_tiene_sitio boolean;
+begin
+  if not public.es_admin_actual() then return jsonb_build_object('ok', false, 'error', 'solo admin'); end if;
+  select * into v_s from public.solicitudes_planes where id = p_id;
+  if not found then return jsonb_build_object('ok', false, 'error', 'no existe'); end if;
+  if v_s.estado <> 'pendiente' then return jsonb_build_object('ok', false, 'error', 'ya resuelta'); end if;
+  v_plan_nombre := case v_s.plan when 'basico' then 'Básico' when 'pro' then 'Pro' else 'Premium' end;
+  if p_aprobar then
+    perform set_config('app.desde_canje', '1', true);
+    update public.perfiles set puede_crear_sitio = true, plan_pendiente = v_s.plan,
+      plan_pendiente_dias = 30 where id = v_s.usuario_id;
+    update public.solicitudes_planes set estado = 'aprobado', resuelto = now() where id = p_id;
+    select exists (select 1 from public.sitios where dueno_id = v_s.usuario_id) into v_tiene_sitio;
+    if v_tiene_sitio then
+      insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+      values (v_s.usuario_id, 'acceso', '¡Tu plan ' || v_plan_nombre || ' se renovó!',
+        'Aprobamos tu pago. Tu plan ' || v_plan_nombre || ' queda activo por 30 días más.',
+        'panel.html#sitio');
+    else
+      insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+      values (v_s.usuario_id, 'acceso', '¡Tu plan ' || v_plan_nombre || ' está activo!',
+        'Aprobamos tu pago. Ya podés crear tu sitio desde tu panel: queda con el plan ' || v_plan_nombre || ' por 30 días desde que lo crees.',
+        'panel.html#sitio');
+    end if;
+    if v_s.codigo_id is not null then
+      select * into v_cod from public.codigos_plataforma where id = v_s.codigo_id;
+      if found and v_cod.tipo = 'descuento' then
+        if not exists (select 1 from public.codigos_canjes where codigo_id = v_cod.id and usuario_id = v_s.usuario_id) then
+          insert into public.codigos_canjes (codigo_id, usuario_id, sitio_id, vence)
+          values (v_cod.id, v_s.usuario_id, null,
+            case when v_cod.descuento_meses is null then null
+                 else now() + make_interval(months => v_cod.descuento_meses) end);
+        end if;
+      end if;
+    end if;
+    select referido_afiliado_id into v_ref from public.perfiles where id = v_s.usuario_id;
+    if v_ref is not null then
+      select * into v_a from public.afiliados where id = v_ref and estado = 'aprobado';
+      if found and v_a.usuario_id is distinct from v_s.usuario_id then
+        select * into v_p from public.programas_afiliados where id = v_a.programa_id and scope = 'plataforma' and activo;
+        if found then
+          select count(*) into v_previas from public.comisiones
+            where afiliado_id = v_a.id and cliente_id = v_s.usuario_id and origen = 'plan' and estado in ('confirmada','pagada');
+          v_pct := case when v_previas = 0 then v_p.comision_pct else coalesce(v_p.comision_recurrente_pct, v_p.comision_pct) end;
+          insert into public.comisiones (programa_id, afiliado_id, sitio_id, solicitud_plan_id, cliente_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+          values (v_p.id, v_a.id, null, p_id, v_s.usuario_id, 'plan',
+            case when v_previas = 0 then 'Plan ' || v_plan_nombre || ' (primer pago)' else 'Plan ' || v_plan_nombre || ' (renovacion)' end,
+            coalesce(v_s.monto, 0), v_pct, round(coalesce(v_s.monto, 0) * v_pct / 100.0, 2), 0, 'confirmada')
+          on conflict do nothing;
+          update public.solicitudes_planes set afiliado_id = v_a.id where id = p_id;
+          if v_a.usuario_id is not null then
+            insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+            values (v_a.usuario_id, 'acceso', '¡Nueva comision de afiliado!',
+              'Un cliente tuyo pago el plan ' || v_plan_nombre || ' y sumaste una comision.', 'panel.html#afiliaciones');
+          end if;
+        end if;
+      end if;
+    end if;
+  else
+    update public.solicitudes_planes set estado = 'rechazado', resuelto = now() where id = p_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_s.usuario_id, 'compra_rechazada', 'No pudimos aprobar tu comprobante',
+      'Revisamos el comprobante de tu plan ' || v_plan_nombre || ' y no pudimos aprobarlo. Escribinos por WhatsApp y lo resolvemos.',
+      'panel.html#sitio');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- admin_solicitudes_planes: suma el codigo aplicado (texto y %).
+drop function if exists public.admin_solicitudes_planes();
+create or replace function public.admin_solicitudes_planes()
+returns table(id uuid, usuario_id uuid, nombre text, email text, plan text, monto numeric, whatsapp text, estado text, creado timestamp with time zone, codigo_txt text, codigo_pct int)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin_actual() then return; end if;
+  return query
+    select s.id, s.usuario_id, p.nombre, u.email::text, s.plan, s.monto, s.whatsapp, s.estado, s.creado, s.codigo_txt, s.codigo_pct
+    from public.solicitudes_planes s
+    join public.perfiles p on p.id = s.usuario_id
+    join auth.users u on u.id = s.usuario_id
+    order by (s.estado = 'pendiente') desc, s.creado desc;
+end $$;
+
+-- aplicar_plan_pendiente: la renovacion SUMA los dias al
+-- vencimiento vigente (no lo pisa); el alta sigue igual.
+create or replace function public.aplicar_plan_pendiente()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_p record;
+  v_s record;
+  v_vence timestamptz;
+begin
+  if v_uid is null then return jsonb_build_object('ok', false); end if;
+  select * into v_p from perfiles where id = v_uid;
+  if not found or v_p.plan_pendiente is null then
+    return jsonb_build_object('ok', true, 'sin_pendiente', true);
+  end if;
+  select * into v_s from sitios where dueno_id = v_uid;
+  if not found then return jsonb_build_object('ok', false, 'error', 'sin sitio'); end if;
+  if v_p.plan_pendiente_dias is null then
+    v_vence := null;
+  elsif v_s.plan_vence is null then
+    v_vence := now() + make_interval(days => v_p.plan_pendiente_dias);
+  else
+    v_vence := greatest(v_s.plan_vence, now()) + make_interval(days => v_p.plan_pendiente_dias);
+  end if;
+  perform set_config('app.desde_canje', '1', true);
+  update sitios set plan = v_p.plan_pendiente, plan_vence = v_vence where id = v_s.id;
+  update perfiles set plan_pendiente = null, plan_pendiente_dias = null where id = v_uid;
+  return jsonb_build_object('ok', true, 'plan', v_p.plan_pendiente, 'vence', v_vence);
+end $$;
+
+select 'ok' as resultado;
