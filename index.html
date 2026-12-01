@@ -252,7 +252,7 @@ setTimeout(window.__finSplash, 8000);
   await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
   if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
-  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido"]);
+  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios"]);
   var cfgT = {};
   (rt.data || []).forEach(function (f) { cfgT[f.clave] = f.valor; });
   var itemsT = [];
@@ -375,6 +375,20 @@ setTimeout(window.__finSplash, 8000);
       if (b && d.boton) b.textContent = d.boton;
     });
   }
+  // Precios de los planes: la fuente es la clave «planes_precios»,
+  // editable en Administracion → Planes y codigos. Pisa el precio
+  // estatico de las tarjetas y el de los textos de «contenido».
+  try {
+    var PP = JSON.parse(cfgT.planes_precios || "null");
+    if (PP) [["basico", 0], ["premium", 1], ["pro", 2]].forEach(function (par) {
+      var elP = document.querySelectorAll("#planes .plan")[par[1]];
+      var nP = Number(PP[par[0]]);
+      if (elP && isFinite(nP) && nP > 0) {
+        var prP = elP.querySelector(".plan-precio");
+        if (prP) prP.textContent = "$ " + nP.toLocaleString("es-AR") + " / mes";
+      }
+    });
+  } catch (e) {}
   if (C.cierre) {
     poner(".cierre h2", C.cierre.titulo);
     poner(".cierre .btn", C.cierre.boton);

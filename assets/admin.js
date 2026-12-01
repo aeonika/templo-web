@@ -243,11 +243,11 @@
         campo("testimonios_bajada", "Testimonios · bajada", true)) +
       grupo("Planes", false,
         campo("planes.titulo", "Título de la sección") +
-        campo("planes.basico.nombre", "Plan Básico · nombre") + campo("planes.basico.precio", "Plan Básico · precio") +
+        campo("planes.basico.nombre", "Plan Básico · nombre") +
         campo("planes.basico.items", "Plan Básico · beneficios (uno por línea)", true) + campo("planes.basico.boton", "Plan Básico · botón") +
-        campo("planes.premium.nombre", "Plan Premium · nombre") + campo("planes.premium.precio", "Plan Premium · precio") +
+        campo("planes.premium.nombre", "Plan Premium · nombre") +
         campo("planes.premium.items", "Plan Premium · beneficios (uno por línea)", true) + campo("planes.premium.boton", "Plan Premium · botón") +
-        campo("planes.pro.nombre", "Plan Pro · nombre") + campo("planes.pro.precio", "Plan Pro · precio") +
+        campo("planes.pro.nombre", "Plan Pro · nombre") +
         campo("planes.pro.items", "Plan Pro · beneficios (uno por línea)", true) + campo("planes.pro.boton", "Plan Pro · botón")) +
       grupo("Cierre y pie de página", false,
         campo("cierre.titulo", "Cierre · título") + campo("cierre.boton", "Cierre · botón") +
@@ -640,6 +640,11 @@
   // ============================================================ planes y codigos
   async function vistaPlanes(cont) {
     cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Los códigos los creás vos: descuento, duración del beneficio y plan. El cliente lo canjea desde su panel y el plan de su sitio se actualiza solo. Al 100% con duración en días, el código es una prueba gratuita; al 100% sin duración, un beneficio permanente (betatesters, amigos).</p>" +
+      "<div class='a-grupo'><h3>Precios por mes</h3><div class='a-campos'>" +
+      "<label class='a-campo'>Básico $ <input type='number' id='a-precio-basico' min='0' step='100'></label>" +
+      "<label class='a-campo'>Premium $ <input type='number' id='a-precio-premium' min='0' step='100'></label>" +
+      "<label class='a-campo'>Pro $ <input type='number' id='a-precio-pro' min='0' step='100'></label>" +
+      "</div><div class='a-portada-form'><button class='btn btn-primario' id='a-precios-guardar' type='button'>Guardar precios</button></div></div>" +
       "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
       "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='0' max='100' value='100'></label>" +
@@ -649,6 +654,22 @@
       "</div><div class='a-portada-form'><button class='btn btn-primario' id='a-cod-crear' type='button'>Crear código</button></div></div>" +
       "<div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
+    var rPrecios = await TW.sb.from("config_plataforma").select("valor").eq("clave", "planes_precios").maybeSingle();
+    var precios = { basico: 8000, premium: 16000, pro: 40000 };
+    try { if (rPrecios.data && rPrecios.data.valor) precios = Object.assign(precios, JSON.parse(rPrecios.data.valor)); } catch (e) {}
+    $("#a-precio-basico").value = precios.basico;
+    $("#a-precio-premium").value = precios.premium;
+    $("#a-precio-pro").value = precios.pro;
+    $("#a-precios-guardar").addEventListener("click", async function () {
+      var nuevos = {
+        basico: Math.max(0, Number($("#a-precio-basico").value) || 0),
+        premium: Math.max(0, Number($("#a-precio-premium").value) || 0),
+        pro: Math.max(0, Number($("#a-precio-pro").value) || 0)
+      };
+      var r = await TW.sb.from("config_plataforma").upsert({ clave: "planes_precios", valor: JSON.stringify(nuevos) }, { onConflict: "clave" });
+      if (r.error) aviso(false, "No se pudo guardar: " + r.error.message);
+      else aviso(true, "Precios guardados: la landing ya muestra los nuevos.");
+    });
     $("#a-cod-crear").addEventListener("click", async function () {
       var codigo = ($("#a-cod-nombre").value || "").trim().toUpperCase();
       if (!codigo) { aviso(false, "Escribí el código."); return; }
