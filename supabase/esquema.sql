@@ -1561,3 +1561,9 @@ begin
 end $f$;
 
 select (select count(*) from public.programas_afiliados) as programas, (select count(*) from pg_trigger where tgname = 'trg_comision_comprobante') as trigger_ok;
+
+-- Afiliados: interruptor de publicidad del programa (2026-12-01).
+-- activo = el programa funciona; publicitado = se anuncia (banda en el
+-- sitio, directorio, postulaciones abiertas). Sin publicidad, los
+-- afiliados actuales siguen vendiendo con su enlace.
+alter table public.programas_afiliados add column if not exists publicitado boolean not null default true;

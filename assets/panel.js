@@ -333,6 +333,10 @@
     if (nota) nota.textContent = "Al crear tu cuenta quedás unido a " + ctxSitio.nombre + " automáticamente.";
   }
   async function unirseYVolver(userId) {
+    // Si el enlace pide una pestaña concreta del panel (ej.:
+    // #afiliaciones desde la banda de afiliados), el usuario quiere
+    // quedarse en el panel: no se rebota de vuelta al sitio.
+    if ((location.hash || "").length > 1) return false;
     var slug = slugUrl || localStorage.getItem("tw_ctx_sitio") || "";
     if (!slug) return false;
     var r = await TW.sb.from("sitios").select("id, slug, dueno_id").eq("slug", slug).maybeSingle();
@@ -1050,7 +1054,7 @@
     html += liqMias;
     // Postulaciones
     html += "<div class='p-bloque'><h3>Sumate a un programa</h3>" +
-      (!yaPlat && progPlat && progPlat.activo ? "<p class='bajada'><strong>Emprendika:</strong> vendé planes de la plataforma y cobrá " + progPlat.comision_pct + "% del primer pago" + (progPlat.comision_recurrente_pct ? " y " + progPlat.comision_recurrente_pct + "% de cada renovación, mientras el cliente siga pagando" : "") + ".</p><button type='button' class='btn btn-primario' id='af-post-plat'>Quiero vender Emprendika</button><div id='af-form-plat'></div>" : "") +
+      (!yaPlat && progPlat && progPlat.activo && progPlat.publicitado !== false ? "<p class='bajada'><strong>Emprendika:</strong> vendé planes de la plataforma y cobrá " + progPlat.comision_pct + "% del primer pago" + (progPlat.comision_recurrente_pct ? " y " + progPlat.comision_recurrente_pct + "% de cada renovación, mientras el cliente siga pagando" : "") + ".</p><button type='button' class='btn btn-primario' id='af-post-plat'>Quiero vender Emprendika</button><div id='af-form-plat'></div>" : "") +
       "<div id='af-directorio'></div>" +
       "<p class='bajada' style='margin-top:14px'><strong>El programa de un sitio:</strong> escribí la dirección del sitio (por ejemplo «amatista») y postulate a su programa.</p>" +
       "<div class='af-enlace'><input type='text' id='af-slug' placeholder='Dirección del sitio' value='" + esc(slugPre) + "'><button type='button' class='btn btn-fantasma' id='af-buscar-sitio'>Buscar programa</button></div><div id='af-form-sitio'></div>" +
@@ -1068,7 +1072,7 @@
     (async function () {
       var zonaDir = cuerpo.querySelector("#af-directorio");
       if (!zonaDir) return;
-      var rDir = await TW.sb.from("programas_afiliados").select("id, comision_pct, descuento_pct, sitios:sitio_id(nombre, slug)").eq("scope", "sitio").eq("activo", true);
+      var rDir = await TW.sb.from("programas_afiliados").select("id, comision_pct, descuento_pct, sitios:sitio_id(nombre, slug)").eq("scope", "sitio").eq("activo", true).eq("publicitado", true);
       var progs = (rDir.data || []).filter(function (pr) { return pr.sitios && !mis.some(function (a) { return a.programa_id === pr.id; }); });
       if (!progs.length) return;
       zonaDir.innerHTML = "<h4 class='af-sub'>Programas abiertos para sumarte</h4>" + progs.map(function (pr) {
@@ -1137,6 +1141,7 @@
       "</div>" +
       "<label class='check'><input type='checkbox' id='afp-apr' " + (prog.requiere_aprobacion ? "checked" : "") + "> Los afiliados deben ser aprobados por mí antes de vender</label>" +
       "<label class='check'><input type='checkbox' id='afp-act' " + (prog.activo ? "checked" : "") + "> Programa activo</label>" +
+      "<label class='check'><input type='checkbox' id='afp-pub' " + (prog.publicitado !== false ? "checked" : "") + "> Publicitar el programa (banda en el sitio, directorio y postulaciones abiertas). Sin publicidad, tus afiliados actuales siguen vendiendo.</label>" +
       "<div class='p-acciones'><button type='submit' class='btn btn-primario'>Guardar programa</button><span class='bajada' id='afp-estado'></span></div></form></div>";
     // Postulaciones
     if (pendientes.length) {
@@ -1189,6 +1194,7 @@
         "<label>Descuento al comprador (%)<input type='number' id='afo-dto' min='0' max='90' step='0.5' value='5'></label>" +
         "<label>Mínimo para liquidar ($)<input type='number' id='afo-min' min='0' step='500' value='10000'></label></div>" +
         "<label class='check'><input type='checkbox' id='afo-apr' checked> Los afiliados deben ser aprobados por mí antes de vender</label>" +
+        "<label class='check'><input type='checkbox' id='afo-pub' checked> Publicitar el programa (banda en mi sitio y lugar en el directorio de programas)</label>" +
         "<div class='p-acciones'><button type='submit' class='btn btn-primario'>Crear programa</button></div></form></div>";
       cuerpo.querySelector("#afo-crear").addEventListener("submit", async function (ev) {
         ev.preventDefault();
@@ -1197,7 +1203,8 @@
           comision_pct: Number(cuerpo.querySelector("#afo-com").value) || 0,
           descuento_pct: Number(cuerpo.querySelector("#afo-dto").value) || 0,
           minimo_liquidacion: Number(cuerpo.querySelector("#afo-min").value) || 0,
-          requiere_aprobacion: cuerpo.querySelector("#afo-apr").checked, activo: true
+          requiere_aprobacion: cuerpo.querySelector("#afo-apr").checked, activo: true,
+          publicitado: cuerpo.querySelector("#afo-pub").checked
         });
         if (r.error) { TW.confirmar({ titulo: "No se pudo crear", texto: r.error.message, botonOk: "Entendido" }); return; }
         vistaAfiliados(cont);
@@ -1252,7 +1259,8 @@
         descuento_pct: Number(cont.querySelector("#afp-dto").value) || 0,
         minimo_liquidacion: Number(cont.querySelector("#afp-min").value) || 0,
         requiere_aprobacion: cont.querySelector("#afp-apr").checked,
-        activo: cont.querySelector("#afp-act").checked
+        activo: cont.querySelector("#afp-act").checked,
+        publicitado: cont.querySelector("#afp-pub").checked
       };
       var comr = cont.querySelector("#afp-comr");
       if (comr) datos.comision_recurrente_pct = comr.value === "" ? null : Number(comr.value);

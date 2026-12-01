@@ -166,6 +166,7 @@
       "</div>" +
       "<label class='a-check'><input type='checkbox' id='aa-apr' " + (prog.requiere_aprobacion ? "checked" : "") + "> Los afiliados deben ser aprobados antes de vender</label>" +
       "<label class='a-check'><input type='checkbox' id='aa-act' " + (prog.activo ? "checked" : "") + "> Programa activo</label>" +
+      "<label class='a-check'><input type='checkbox' id='aa-pub' " + (prog.publicitado !== false ? "checked" : "") + "> Publicitar el programa (sección en la portada y postulaciones abiertas). Sin publicidad, los afiliados actuales siguen vendiendo.</label>" +
       "<div><button type='submit' class='btn btn-primario'>Guardar</button> <span class='bajada' id='aa-estado'></span></div></form></div>";
     if (pendientes.length) {
       html += "<div class='a-bloque'><h3>Postulaciones en espera (" + pendientes.length + ")</h3>" + pendientes.map(function (a) {
@@ -210,7 +211,8 @@
         descuento_pct: Number(cuerpo.querySelector("#aa-dto").value) || 0,
         minimo_liquidacion: Number(cuerpo.querySelector("#aa-min").value) || 0,
         requiere_aprobacion: cuerpo.querySelector("#aa-apr").checked,
-        activo: cuerpo.querySelector("#aa-act").checked
+        activo: cuerpo.querySelector("#aa-act").checked,
+        publicitado: cuerpo.querySelector("#aa-pub").checked
       };
       var r = await TW.sb.from("programas_afiliados").update(datos).eq("id", prog.id);
       cuerpo.querySelector("#aa-estado").textContent = r.error ? "Error: " + r.error.message : "Guardado ✓";

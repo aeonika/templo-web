@@ -102,8 +102,8 @@
   // sitio, y enlace para postularse si el sitio tiene programa.
   (async function () {
     try {
-      var rProgSitio = await TW.sb.from("programas_afiliados").select("id, activo, comision_pct, descuento_pct").eq("sitio_id", sitio.id).eq("scope", "sitio").maybeSingle();
-      if (rProgSitio.data && rProgSitio.data.activo && !artSlug) {
+      var rProgSitio = await TW.sb.from("programas_afiliados").select("id, activo, comision_pct, descuento_pct, publicitado").eq("sitio_id", sitio.id).eq("scope", "sitio").maybeSingle();
+      if (rProgSitio.data && rProgSitio.data.activo && rProgSitio.data.publicitado !== false && !artSlug) {
         var pieCont = footer.querySelector(".contenedor");
         if (pieCont) pieCont.insertAdjacentHTML("beforeend", '<p class="credito"><a href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">¿Querés ganar vendiendo nuestros productos? Sumate como afiliado</a></p>');
         footer.insertAdjacentHTML("beforebegin", '<section class="s-afiliados"><div class="contenedor"><h2>Vendé nuestros productos y ganá el ' + rProgSitio.data.comision_pct + '% de cada venta</h2><p>Recomendá esta tienda con tu enlace personal: por cada venta que traigas, te pagamos el ' + rProgSitio.data.comision_pct + '% de comisión' + (Number(rProgSitio.data.descuento_pct) > 0 ? ' y tu comprador tiene ' + rProgSitio.data.descuento_pct + '% de descuento' : '') + '. Sin stock, sin inversión.</p><a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">Quiero ser afiliado</a></div></section>');
