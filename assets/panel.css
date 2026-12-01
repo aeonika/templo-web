@@ -243,6 +243,19 @@ canvas.qr-mini { width: 72px; height: 72px; flex: none; }
 .c-chip { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); padding: var(--space-2xs) var(--space-sm); font-size: 13px; color: var(--color-ink-2); }
 .constructor { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 22px; align-items: start; }
 .c-form { display: grid; gap: 22px; }
+/* Mi sitio por pestanas: la lista larga de bloques se reparte en
+   cuatro grupos; el guardado sigue siendo uno solo. */
+.c-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); padding: 5px; }
+.c-tab { border: 1px solid transparent; background: transparent; color: var(--color-ink-2); font: 600 14px var(--font-body); padding: 8px 16px; border-radius: var(--radius-pill); cursor: pointer; }
+.c-tab:hover { color: var(--color-ink); }
+.c-tab.activa { background: var(--color-accent); color: var(--color-accent-ink); }
+.c-tab-panel { display: grid; gap: 20px; }
+.c-tab-panel[hidden] { display: none; }
+.c-tab-panel .p-bloque { margin-bottom: 0; }
+/* Ritmo interno: aire parejo entre campos, ayudas y subtitulos. */
+.c-form .p-bloque > * + * { margin-top: 14px; }
+.c-form .p-bloque > h3 { margin: 0; }
+.c-form .p-bloque > h3:not(:first-child) { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--color-rule); }
 .c-previa { position: sticky; top: 76px; }
 .c-marco { border: 1px solid var(--color-rule); border-radius: var(--radius-card); overflow: clip; background: var(--color-paper-2); box-shadow: var(--shadow-card); }
 .c-marco-barra { display: flex; align-items: center; gap: var(--space-xs); padding: 9px var(--space-sm); border-bottom: 1px solid var(--color-rule); color: var(--color-muted); font-size: 13px; }
@@ -292,7 +305,7 @@ canvas.qr-mini { width: 72px; height: 72px; flex: none; }
 .c-rasgo-fila select { width: auto; }
 .c-rasgo-texto { flex: 1; min-width: 180px; }
 
-.p-ayuda { color: var(--color-muted); font-size: 13.5px; margin: 0 0 6px; }
+.p-ayuda { color: var(--color-muted); font-size: 13.5px; margin: 0 0 6px; line-height: 1.55; }
 
 /* Dirección del sitio: cambio con advertencias */
 .c-dir-fila { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }

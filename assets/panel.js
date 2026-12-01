@@ -2748,6 +2748,12 @@
       "<p class='p-ok' id='ok-slug'></p></div>" +
       "<div class='constructor'>" +
       "<form id='f-sitio' class='c-form'>" +
+      "<div class='c-tabs' role='tablist' aria-label='Secciones de Mi sitio'>" +
+      "<button type='button' class='c-tab activa' data-ctab='identidad'>Identidad</button>" +
+      "<button type='button' class='c-tab' data-ctab='contacto'>Contacto</button>" +
+      "<button type='button' class='c-tab' data-ctab='tienda'>Tienda y cobros</button>" +
+      "<button type='button' class='c-tab' data-ctab='secciones'>Secciones</button></div>" +
+      "<div class='c-tab-panel' data-cpanel='identidad'>" +
       "<div class='p-bloque'><h3>Identidad</h3>" +
       "<label>Nombre <input type='text' name='nombre' value='" + esc(sitio.nombre) + "'></label>" +
       "<label>Descripción corta <textarea name='descripcion'>" + esc(sitio.descripcion) + "</textarea></label>" +
@@ -2813,6 +2819,8 @@
       "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-og'" + (sitio.og_imagen_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='og_imagen_url' id='c-og' class='c-url-input' value='" + esc(sitio.og_imagen_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-og-estado'>Tamaño sugerido: 1200 × 630 px. Solo se usa en las vistas previas: no cambia la portada de tu sitio.</span></div></div>" +
+      "</div>" +
+      "<div class='c-tab-panel' data-cpanel='contacto' hidden>" +
       "<div class='p-bloque'><h3>Contacto</h3>" +
       "<div class='p-dos'><label>WhatsApp (solo números, con código de país) <input type='text' name='whatsapp' value='" + esc(sitio.whatsapp || "") + "'></label>" +
       "<label>Email de contacto <input type='text' name='email' value='" + esc(sitio.email || "") + "'></label></div>" +
@@ -2826,6 +2834,8 @@
       "<label>Teléfono <input type='text' name='telefono' value='" + esc(sitio.telefono || "") + "' placeholder='011 4444-4444'></label></div>" +
       "<div class='p-dos'><label>Horario de atención <input type='text' name='horario' value='" + esc(sitio.horario || "") + "' placeholder='Lun a Vie · 9 a 18 h'></label>" +
       "<label>Mapa de Google (enlace de inserción) <input type='text' name='mapa_url' value='" + esc(sitio.mapa_url || "") + "' placeholder='https://www.google.com/maps/embed?…'></label></div></div>" +
+      "</div>" +
+      "<div class='c-tab-panel' data-cpanel='tienda' hidden>" +
       "<div class='p-bloque'><h3>Tienda</h3>" +
       "<p class='p-ayuda'>El rubro y el sistema de talles ajustan tu catálogo: en cada producto podés cargar talles con su stock, categorías, precio de oferta y ofertas flash con cuenta regresiva.</p>" +
       "<div class='p-dos'><label>Rubro <select name='rubro'>" +
@@ -2849,6 +2859,8 @@
       "<p class='p-ayuda'>Es el país principal de tu página: al agregar un método, primero salen los servicios de ese país. Igual podés sumar métodos de otros países e internacionales.</p>" +
       "<div class='mt-editor' id='c-metodos'><div class='mt-cards'></div>" +
       "<button type='button' class='btn btn-fantasma' id='c-metodo-agregar' data-mt-add>+ Agregar método</button></div></div>" +
+      "</div>" +
+      "<div class='c-tab-panel' data-cpanel='secciones' hidden>" +
       "<div class='p-bloque'><h3>Módulos visibles</h3><p class='p-ayuda'>Arrastrá las filas desde el agarre ⠿ para cambiar el orden en que las secciones aparecen en tu sitio. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
       (function () {
         var ordenGuardado = (configSitio && Array.isArray(configSitio.orden)) ? configSitio.orden : [];
@@ -2882,6 +2894,7 @@
       "<label>Nombre de la sección <input type='text' name='equipo_titulo' value='" + esc(sitio.equipo_titulo || "") + "' placeholder='Equipo'></label>" +
       "<div id='c-equipo' class='ts-grid'>" + (equipoSitioP.length ? equipoSitioP.map(tarjetaEquipo).join("") : tarjetaEquipo(null)) + "</div>" +
       "<button type='button' class='btn btn-fantasma' id='c-equipo-agregar'>+ Agregar foto</button></div>" +
+      "</div>" +
       "<div class='p-bloque'><label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Sitio publicado</span><span class='mod-desc'>Visible para tus visitantes; si lo apagás, solo vos lo ves al editar</span></span>" +
       "<input type='checkbox' class='mod-switch' name='publicado'" + (sitio.publicado ? " checked" : "") + "></label>" +
       "<button class='btn btn-primario btn-bloque' type='submit'>Guardar cambios</button>" +
@@ -3162,6 +3175,13 @@
       });
     }
     mejorarConRico(document.querySelector("#f-sitio [name='quienes_somos']"));
+    var fSitioEl = $("#f-sitio");
+    if (fSitioEl) fSitioEl.addEventListener("click", function (ev) {
+      var tab = ev.target.closest("[data-ctab]");
+      if (!tab) return;
+      fSitioEl.querySelectorAll("[data-ctab]").forEach(function (b) { b.classList.toggle("activa", b === tab); });
+      fSitioEl.querySelectorAll("[data-cpanel]").forEach(function (pn) { pn.hidden = pn.dataset.cpanel !== tab.dataset.ctab; });
+    });
     $("#f-sitio").addEventListener("submit", async function (ev) {
       ev.preventDefault();
       var f = new FormData(ev.target);
