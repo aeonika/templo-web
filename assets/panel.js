@@ -1042,7 +1042,7 @@
       } else if (a.estado === "aprobado") {
         html += "<p class='bajada'>Tu enlace de afiliado (comisión " + pr.comision_pct + "%" + (pr.scope === "plataforma" && pr.comision_recurrente_pct ? ", " + pr.comision_recurrente_pct + "% en renovaciones" : "") + (Number(pr.descuento_pct) > 0 ? " · tu comprador tiene " + pr.descuento_pct + "% de descuento" : "") + "):</p>" +
           "<div class='af-enlace'><input type='text' readonly value='" + esc(enlaceDe(a)) + "'><button type='button' class='btn btn-fantasma' data-copiar='" + esc(enlaceDe(a)) + "'>Copiar</button></div>" +
-          "<p class='bajada'>Tu código: <strong>" + esc(a.codigo) + "</strong> — un comprador puede escribirlo en la página del producto y obtiene el descuento igual que con tu enlace.</p>" +
+          "<p class='bajada'>Tu código: <span class='af-codigo'>" + esc(a.codigo) + "</span> — un comprador puede escribirlo en la página del producto y obtiene el descuento igual que con tu enlace.</p>" +
           (pr.scope === "sitio" ? "<div class='af-links-prod' data-sitio='" + pr.sitio_id + "' data-slug='" + esc((pr.sitios && pr.sitios.slug) || "") + "' data-codigo='" + esc(a.codigo) + "'></div>" : "") +
           "<div class='d-stats'>" +
           "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + delMes.length + "</span><span class='d-stat-et'>Ventas este mes</span></div>" +
@@ -1107,10 +1107,12 @@
         (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: "Documento · " + x.titulo, s: x.slug }); });
         if (!items.length) { cont.innerHTML = "<p class='bajada'>Esta tienda todavía no tiene productos, cursos ni documentos para compartir.</p>"; return; }
         function urlDe(it) { return location.origin + "/" + it.t + "/" + slugS + "/" + it.s + "?ref=" + cod; }
-        cont.innerHTML = "<h4 class='af-sub'>Enlaces para compartir y ganar</h4>" +
-          "<p class='bajada'>Elegí un producto, un servicio, un curso o un documento de esta tienda: abajo aparece su enlace <strong>con tu código ya puesto</strong>. Copialo y pegalo en tus redes — quien compre desde ahí te genera la comisión.</p>" +
-          "<div class='af-enlace'><select class='af-sel-prod'>" + items.map(function (it, i) { return "<option value='" + i + "'>" + esc(it.n) + "</option>"; }).join("") + "</select></div>" +
-          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-primario' data-copiar-prod>Copiar enlace</button></div>";
+        cont.innerHTML = "<div class='af-panel'><p class='af-panel-t'>Enlaces para compartir y ganar</p>" +
+          "<p class='bajada'>Cada enlace ya lleva tu código: quien compre desde ahí te genera la comisión.</p>" +
+          "<label class='af-et' for=''>1 · Elegí qué compartir</label>" +
+          "<div class='af-enlace'><select class='af-sel-prod' aria-label='Elegí qué compartir'>" + items.map(function (it, i) { return "<option value='" + i + "'>" + esc(it.n) + "</option>"; }).join("") + "</select></div>" +
+          "<label class='af-et'>2 · Copiá tu enlace</label>" +
+          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-primario' data-copiar-prod>Copiar enlace</button></div></div>";
         var sel = cont.querySelector(".af-sel-prod"), inp = cont.querySelector(".af-link-prod");
         sel.addEventListener("change", function () { inp.value = urlDe(items[Number(sel.value)]); });
         cont.querySelector("[data-copiar-prod]").addEventListener("click", function () { copiarTexto(inp.value); });
