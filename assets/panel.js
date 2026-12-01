@@ -391,7 +391,10 @@
       b.disabled = true;
       var r = await TW.sb.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: window.location.origin + "/panel.html" }
+        options: {
+          redirectTo: window.location.origin + "/panel.html",
+          queryParams: { prompt: "select_account" }
+        }
       });
       if (r.error) {
         b.disabled = false;
