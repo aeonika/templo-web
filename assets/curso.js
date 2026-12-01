@@ -44,6 +44,7 @@
   var rc = await TW.sb.from("cursos").select("*").eq("id", cursoId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
   if (!rc.data) { error("Este curso no existe."); return; }
   var curso = rc.data;
+  if (curso && TW.registrarVisita) TW.registrarVisita(sitio.id, "curso", curso.id);
   document.title = curso.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();

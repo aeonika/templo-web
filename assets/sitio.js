@@ -133,6 +133,7 @@
       .eq("sitio_id", sitio.id).eq("slug", artSlug).eq("publicado", true).maybeSingle();
     if (!ra.data) { error("Ese artículo no existe."); return; }
     var a = ra.data;
+    if (TW.registrarVisita) TW.registrarVisita(sitio.id, "articulo", a.id);
     document.title = a.titulo + " · " + sitio.nombre;
     main.innerHTML = '<section class="s-seccion"><div class="contenedor s-cuerpo-articulo">' +
       '<p><a href="' + base + '#articulos">← Volver</a></p>' +
@@ -144,6 +145,7 @@
   }
 
   // ---------- portada del sitio
+  if (TW.registrarVisita) TW.registrarVisita(sitio.id, "visita", null);
   var [rProd, rArt, rPromo, rCursos, rDocs, rFeed] = await Promise.all([
     TW.sb.from("productos").select("*").eq("sitio_id", sitio.id).eq("publicado", true).order("orden"),
     TW.sb.from("articulos").select("id, titulo, slug, extracto, imagen_url, creado").eq("sitio_id", sitio.id).eq("publicado", true).order("creado", { ascending: false }),

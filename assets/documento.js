@@ -43,6 +43,7 @@
   var rd = await TW.sb.from("documentos_indice").select("*").eq("id", docId).eq("sitio_id", sitio.id).maybeSingle();
   if (!rd.data) { error("Este documento no existe."); return; }
   var doc = rd.data;
+  if (doc && TW.registrarVisita) TW.registrarVisita(sitio.id, "documento", doc.id);
   document.title = doc.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();

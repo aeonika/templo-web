@@ -546,3 +546,14 @@ body.con-drawer { overflow: hidden; }
 
 /* Etiqueta de plan en las pestanas bloqueadas del Basico */
 .p-pill-plan { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-ink); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; }
+
+/* Estadisticas: grafico de barras SVG y visitas por seccion */
+.g-svg { width: 100%; height: auto; display: block; }
+.g-barra { fill: var(--color-accent); }
+.g-eje { fill: var(--color-ink-2); font-size: 10px; }
+.e-sec { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+.e-sec-nom { flex: 0 0 150px; font-size: 13px; }
+.e-sec-barra { flex: 1; height: 10px; border-radius: 999px; background: var(--color-surface-2, rgba(127, 127, 127, .18)); overflow: hidden; }
+.e-sec-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--color-accent); }
+.e-sec-num { flex: 0 0 44px; text-align: right; font-weight: 700; font-size: 13px; }
+@media (max-width: 560px) { .e-sec-nom { flex-basis: 104px; } }

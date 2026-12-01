@@ -818,3 +818,26 @@ create policy canjes_lectura_propia on public.codigos_canjes for select to authe
 -- execute para authenticated): busca el codigo activo, exige sitio
 -- propio y un solo canje por cuenta, respeta el tope de usos y deja
 -- en sitios el plan y el vencimiento que correspondan.
+
+-- 2026-12-01: estadisticas. La tabla eventos guarda visitas sin
+-- datos del visitante (sitio, tipo de pagina, item, momento); la
+-- captura es una vez por sesion y pagina desde el navegador.
+-- estadisticas_sitio(dias) resume el sitio del que llama (visitas,
+-- serie diaria, top visitados, ventas e ingresos por comprobantes
+-- aprobados al precio actual, top vendidos) y
+-- estadisticas_plataforma(dias) lo mismo para toda la plataforma
+-- (solo admin), con rankings de sitios y reparto de planes.
+create table if not exists public.eventos (
+  id bigint generated always as identity primary key,
+  sitio_id uuid not null references public.sitios (id) on delete cascade,
+  tipo text not null check (tipo in ('visita','producto','curso','documento','articulo')),
+  item_id uuid,
+  creado timestamptz not null default now()
+);
+create index if not exists eventos_sitio_fecha on public.eventos (sitio_id, creado desc);
+alter table public.eventos enable row level security;
+create policy eventos_insertar on public.eventos for insert to anon, authenticated with check (true);
+create policy eventos_leer on public.eventos for select to authenticated
+  using (public.es_dueno(sitio_id) or public.es_admin_actual());
+-- Las funciones estadisticas_sitio(int) y estadisticas_plataforma(int)
+-- viven en la base (security definer, execute para authenticated).

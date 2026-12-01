@@ -480,6 +480,23 @@
     // producto mismo lo permite (pago_anticipado). Los demas se venden
     // por WhatsApp: el vendedor confirma el stock o pasa el presupuesto
     // antes de cobrar, y nadie paga por algo que no esta o no se cotizo.
+    // Registro de visitas para las estadisticas del sitio: sin
+    // datos del visitante (ni IP ni navegador), una vez por sesion
+    // y por pagina. keepalive para que el registro salga aunque el
+    // visitante cierre o siga a otra pagina.
+    registrarVisita: function (sitioId, tipo, itemId) {
+      try {
+        if (!sitioId || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON) return;
+        var claveEv = "tw_ev_" + sitioId + "_" + tipo + "_" + (itemId || "");
+        if (sessionStorage.getItem(claveEv)) return;
+        sessionStorage.setItem(claveEv, "1");
+        fetch(cfg.SUPABASE_URL + "/rest/v1/eventos", {
+          method: "POST", keepalive: true,
+          headers: { "apikey": cfg.SUPABASE_ANON, "Authorization": "Bearer " + cfg.SUPABASE_ANON, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify({ sitio_id: sitioId, tipo: tipo, item_id: itemId || null })
+        }).catch(function () {});
+      } catch (e) {}
+    },
     // Planes de la plataforma. El Basico limita modulos (cursos,
     // documentos y articulos); las plantillas son todas en todos los
     // planes. plan_vence en el pasado = sitio en pausa.

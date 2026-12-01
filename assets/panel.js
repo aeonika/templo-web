@@ -734,6 +734,82 @@
     if (tab === "pagos") return vistaComprobantes(cont);
     if (tab === "mensajes") return vistaMensajes(cont);
     if (tab === "qr") return vistaQR(cont);
+    if (tab === "estadisticas") return vistaEstadisticas(cont);
+  }
+
+
+  // ============================================================ estadisticas
+  function graficoBarras(serie) {
+    if (!serie || !serie.length) return "<p class='p-vacio'>Sin datos todavía.</p>";
+    var max = 1;
+    serie.forEach(function (d) { if (d.visitas > max) max = d.visitas; });
+    var W = 640, H = 150, BASE = 122, bw = W / serie.length;
+    var paso = Math.max(1, Math.ceil(serie.length / 8));
+    var partes = serie.map(function (d, i) {
+      var alto = Math.max(d.visitas > 0 ? 3 : 0, Math.round((d.visitas / max) * 94));
+      var x = Math.round(i * bw + bw * 0.18), ancho = Math.max(2, Math.round(bw * 0.64));
+      var f = String(d.dia).slice(8, 10) + "/" + String(d.dia).slice(5, 7);
+      return "<rect x='" + x + "' y='" + (BASE - alto) + "' width='" + ancho + "' height='" + alto + "' rx='2' class='g-barra'><title>" + f + ": " + d.visitas + " visitas</title></rect>" +
+        (i % paso === 0 ? "<text x='" + (x + ancho / 2) + "' y='" + (BASE + 15) + "' class='g-eje' text-anchor='middle'>" + f + "</text>" : "");
+    }).join("");
+    return "<svg viewBox='0 0 " + W + " " + H + "' class='g-svg' role='img' aria-label='Visitas por día'>" + partes + "</svg>";
+  }
+
+  async function vistaEstadisticas(cont) {
+    var diasSel = 30;
+    cont.innerHTML = "<h2>Estadísticas</h2>" +
+      "<p class='bajada'>Se cuenta una visita por persona y por página en cada sesión, sin guardar datos del visitante. Las ventas son los comprobantes aprobados y los ingresos se estiman al precio actual de cada ítem.</p>" +
+      "<div class='p-acciones e-periodos'>" +
+      [7, 30, 90].map(function (n) { return "<button type='button' class='btn " + (n === 30 ? "btn-primario" : "btn-fantasma") + "' data-dias='" + n + "'>Últimos " + n + " días</button>"; }).join("") +
+      "</div><div id='e-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    cont.querySelectorAll("[data-dias]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        diasSel = Number(b.dataset.dias);
+        cont.querySelectorAll("[data-dias]").forEach(function (x) {
+          x.className = "btn " + (Number(x.dataset.dias) === diasSel ? "btn-primario" : "btn-fantasma");
+        });
+        cargarStats();
+      });
+    });
+    async function cargarStats() {
+      var cuerpo = document.getElementById("e-cuerpo");
+      if (!cuerpo) return;
+      cuerpo.innerHTML = "<p class='p-vacio'>Cargando…</p>";
+      var r = await TW.sb.rpc("estadisticas_sitio", { p_dias: diasSel });
+      if (r.error || !r.data) { cuerpo.innerHTML = "<p class='p-error'>No se pudieron cargar las estadísticas.</p>"; return; }
+      var d = r.data;
+      var pt = d.por_tipo || {};
+      var secciones = [["visita", "Landing"], ["producto", "Productos y servicios"], ["curso", "Cursos"], ["documento", "Documentos"], ["articulo", "Artículos"]];
+      var maxSec = 1;
+      secciones.forEach(function (s2) { if ((pt[s2[0]] || 0) > maxSec) maxSec = pt[s2[0]] || 0; });
+      var tipoNom = { producto: "Producto", curso: "Curso", documento: "Documento", articulo: "Artículo" };
+      function filaTop(t, detalle) {
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span>" +
+          "<div class='detalle'>" + (tipoNom[t.tipo] || t.tipo) + " · " + detalle + "</div></div></div>";
+      }
+      cuerpo.innerHTML =
+        "<div class='d-stats'>" +
+        "<div class='d-stat'><span class='d-stat-num'>" + d.visitas_total + "</span><span class='d-stat-et'>Visitas totales</span></div>" +
+        "<div class='d-stat'><span class='d-stat-num'>" + d.visitas_landing + "</span><span class='d-stat-et'>A la landing</span></div>" +
+        "<div class='d-stat'><span class='d-stat-num'>" + d.ventas_cantidad + "</span><span class='d-stat-et'>Ventas</span></div>" +
+        "<div class='d-stat'><span class='d-stat-num'>" + esc(TW.precio(d.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos estimados</span></div>" +
+        "</div>" +
+        (d.ventas_pendientes > 0 ? "<p class='bajada'>Tenés <strong>" + d.ventas_pendientes + "</strong> comprobante(s) esperando revisión en la pestaña Comprobantes.</p>" : "") +
+        "<div class='p-bloque'><h3>Visitas por día</h3>" + graficoBarras(d.serie) + "</div>" +
+        "<div class='p-bloque'><h3>Visitas por sección</h3>" +
+        secciones.map(function (s2) {
+          var n = pt[s2[0]] || 0;
+          return "<div class='e-sec'><span class='e-sec-nom'>" + s2[1] + "</span><span class='e-sec-barra'><span style='width:" + Math.round((n / maxSec) * 100) + "%'></span></span><span class='e-sec-num'>" + n + "</span></div>";
+        }).join("") + "</div>" +
+        "<div class='d-cols'>" +
+        "<div class='p-bloque'><h3>Lo más visitado</h3>" +
+        ((d.top_visitados || []).length ? d.top_visitados.map(function (t) { return filaTop(t, t.visitas + " visitas"); }).join("") : "<p class='p-vacio'>Todavía no hay visitas a ítems en este período.</p>") +
+        "</div>" +
+        "<div class='p-bloque'><h3>Lo más vendido</h3>" +
+        ((d.top_vendidos || []).length ? d.top_vendidos.map(function (t) { return filaTop(t, t.cantidad + " venta(s) · " + (TW.precio(t.ingresos) || "$ 0")); }).join("") : "<p class='p-vacio'>Todavía no hay ventas en este período.</p>") +
+        "</div></div>";
+    }
+    cargarStats();
   }
 
   // Contador de comprobantes pendientes en el botón del menú.

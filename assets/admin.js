@@ -77,7 +77,7 @@
 
   // ============================================================ resumen
   async function vistaResumen(cont) {
-    cont.innerHTML = "<h2>Resumen</h2><p class='bajada'>La plataforma de un vistazo.</p><div class='a-stats' id='a-stats'><p class='p-vacio'>Cargando…</p></div><div id='a-marca'></div>";
+    cont.innerHTML = "<h2>Resumen</h2><p class='bajada'>La plataforma de un vistazo.</p><div class='a-stats' id='a-stats'><p class='p-vacio'>Cargando…</p></div><div id='a-plataforma'></div><div id='a-marca'></div>";
     var r = await TW.sb.rpc("admin_estadisticas");
     if (r.error || !r.data) { $("#a-stats").innerHTML = "<p class='p-error'>No se pudieron cargar las estadísticas.</p>"; return; }
     var d = r.data;
@@ -91,6 +91,49 @@
       return "<div class='a-stat" + (s[0] === "Sitios Premium" ? " a-stat-dorada" : "") + "'><p class='a-stat-num'>" + s[1] + "</p><p class='a-stat-nombre'>" + s[0] + "</p></div>";
     }).join("");
     cargarMarca();
+    pintarStatsPlataforma();
+  }
+
+  // Estadisticas generales del SaaS (ultimos 30 dias): visitas de
+  // todos los sitios, ventas e ingresos, altas y rankings.
+  async function pintarStatsPlataforma() {
+    var caja = $("#a-plataforma");
+    if (!caja) return;
+    var r = await TW.sb.rpc("estadisticas_plataforma", { p_dias: 30 });
+    if (r.error || !r.data) { caja.innerHTML = ""; return; }
+    var d = r.data;
+    var planes = d.planes || {};
+    function grafico(serie) {
+      if (!serie || !serie.length) return "";
+      var max = 1;
+      serie.forEach(function (x) { if (x.visitas > max) max = x.visitas; });
+      var W = 640, H = 150, BASE = 122, bw = W / serie.length, paso = Math.max(1, Math.ceil(serie.length / 8));
+      return "<svg viewBox='0 0 " + W + " " + H + "' class='g-svg' role='img' aria-label='Visitas por día'>" + serie.map(function (x, i) {
+        var alto = Math.max(x.visitas > 0 ? 3 : 0, Math.round((x.visitas / max) * 94));
+        var px = Math.round(i * bw + bw * 0.18), ancho = Math.max(2, Math.round(bw * 0.64));
+        var f = String(x.dia).slice(8, 10) + "/" + String(x.dia).slice(5, 7);
+        return "<rect x='" + px + "' y='" + (BASE - alto) + "' width='" + ancho + "' height='" + alto + "' rx='2' class='g-barra'><title>" + f + ": " + x.visitas + " visitas</title></rect>" +
+          (i % paso === 0 ? "<text x='" + (px + ancho / 2) + "' y='" + (BASE + 15) + "' class='g-eje' text-anchor='middle'>" + f + "</text>" : "");
+      }).join("") + "</svg>";
+    }
+    caja.innerHTML = "<h3 style='margin-top:26px'>Movimiento de la plataforma · últimos 30 días</h3>" +
+      "<div class='a-stats'>" +
+      [["Visitas totales", d.visitas_total], ["Ventas", d.ventas_cantidad], ["Ingresos estimados", TW.precio(d.ingresos) || "$ 0"],
+       ["Sitios nuevos", d.sitios_nuevos], ["Usuarios nuevos", d.usuarios_nuevos],
+       ["Planes: Básico " + (planes.basico || 0) + " · Premium " + (planes.premium || 0) + " · Pro " + (planes.pro || 0), ""]]
+      .map(function (s) {
+        return s[1] === "" ? "<div class='a-stat'><p class='a-stat-nombre' style='font-size:14px;font-weight:600'>" + s[0] + "</p></div>"
+          : "<div class='a-stat'><p class='a-stat-num'>" + s[1] + "</p><p class='a-stat-nombre'>" + s[0] + "</p></div>";
+      }).join("") + "</div>" +
+      "<div class='a-grupo'><h3>Visitas por día (todos los sitios)</h3>" + grafico(d.serie) + "</div>" +
+      "<h3 style='margin-top:22px'>Sitios con más visitas</h3>" +
+      ((d.top_sitios_visitas || []).length ? d.top_sitios_visitas.map(function (t) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/sitio/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.visitas + "</span></div>";
+      }).join("") : "<p class='p-vacio'>Todavía no hay visitas registradas.</p>") +
+      "<h3 style='margin-top:22px'>Sitios que más venden</h3>" +
+      ((d.top_sitios_ventas || []).length ? d.top_sitios_ventas.map(function (t) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/sitio/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.ventas + " · " + esc(TW.precio(t.ingresos) || "$ 0") + "</span></div>";
+      }).join("") : "<p class='p-vacio'>Todavía no hay ventas en el período.</p>");
   }
 
   // ============================================================ marca de la plataforma

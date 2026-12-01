@@ -42,6 +42,7 @@
   var rp = await TW.sb.from("productos").select("*").eq("id", prodId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
   if (!rp.data) { error("Este producto no existe."); return; }
   var p = rp.data;
+  if (p && TW.registrarVisita) TW.registrarVisita(sitio.id, "producto", p.id);
   document.title = p.nombre + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
