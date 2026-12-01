@@ -1478,7 +1478,7 @@
     var obj = {};
     campos.forEach(function (c) {
       if (c.virtual) return;
-      if (c.tipo === "check" || c.tipo === "switch") obj[c.k] = form.querySelector('[name="' + c.k + '"]').checked;
+      if (c.tipo === "check" || c.tipo === "switch") { var eSw = form.querySelector('[name="' + c.k + '"]'); if (eSw) obj[c.k] = eSw.checked; }
       else if (c.tipo === "number") { var n = f.get(c.k); obj[c.k] = n === "" || n === null ? null : Number(n); }
       else if (c.tipo === "fecha") { var fv = (f.get(c.k) || "").toString().trim(); obj[c.k] = fv ? new Date(fv).toISOString() : null; }
       else if (c.tipo === "talles") {
@@ -1951,9 +1951,11 @@
       var partesForm;
       if (cfg.dosColumnas) {
         var enLado = function (b) { return b.titulo && (cfg.colLado || []).indexOf(b.titulo) >= 0; };
-        var ladoOrd = (cfg.colLado || []).map(function (t) { return bloques.filter(function (b) { return b.titulo === t; })[0]; }).filter(Boolean);
+        var ladoHtml = (cfg.colLado || []).map(function (t) {
+          return bloques.filter(function (b) { return b.titulo === t; }).map(bloqueHtml).join("");
+        }).join("");
         var mainHtml = bloques.filter(function (b) { return !enLado(b); }).map(bloqueHtml).join("");
-        partesForm = ['<div class="p-form-grid"><div class="p-form-main">' + mainHtml + '</div><aside class="p-form-lado">' + ladoOrd.map(bloqueHtml).join("") + "</aside></div>"];
+        partesForm = ['<div class="p-form-grid"><div class="p-form-main">' + mainHtml + '</div><aside class="p-form-lado">' + ladoHtml + "</aside></div>"];
       } else {
         partesForm = bloques.map(bloqueHtml);
       }
