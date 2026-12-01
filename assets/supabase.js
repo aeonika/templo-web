@@ -40,7 +40,10 @@
       var t = TW.esc(texto || "");
       t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       t = t.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-      t = t.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      t = t.replace(/\[([^\]]+)\]\((https?:[^)\s]+|[^\s/@:)]+(\.[^\s/@:)]+)*\.[a-z]{2,}([/?#][^\s)]*)?)\)/g, function (m, txt, url) {
+        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+        return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + "</a>";
+      });
       t = t.replace(/(^|\n)###\s+([^\n]+)/g, "\n\n<h3>$2</h3>\n\n");
       t = t.replace(/(^|\n)##\s+([^\n]+)/g, "\n\n<h2>$2</h2>\n\n");
       return t.split(/\n\s*\n/).filter(function (b) { return b.trim(); }).map(function (bloque) {
@@ -809,7 +812,11 @@
             if (["linea", "simple", "doble", "puntos", "pastilla", "barrita", "rombo"].indexOf(estiloPleca) >= 0) h.setAttribute("data-estilo", estiloPleca);
           }
           if (h.tagName === "A") {
-            if (/^https?:\/\//i.test(href)) { h.setAttribute("href", href); h.setAttribute("target", "_blank"); h.setAttribute("rel", "noopener"); }
+            var destino = href.trim();
+            // Un enlace escrito a mano sin https:// (www.ejemplo.com)
+            // se corrige solo si tiene forma de dominio.
+            if (!/^https?:\/\//i.test(destino) && /^[^\s/@:]+(\.[^\s/@:]+)*\.[a-z]{2,}([/?#]\S*)?$/i.test(destino)) destino = "https://" + destino;
+            if (/^https?:\/\//i.test(destino)) { h.setAttribute("href", destino); h.setAttribute("target", "_blank"); h.setAttribute("rel", "noopener"); }
             else { h.removeAttribute("href"); }
           }
           limpiar(h);
