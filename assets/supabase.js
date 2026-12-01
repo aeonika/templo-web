@@ -511,6 +511,51 @@
     planDe: function (sitio) {
       return TW.PLANES[(sitio && sitio.plan) || "premium"] || TW.PLANES.premium;
     },
+    // Configuracion completa de cada plan, editable desde el admin
+    // (clave «planes_config» de config_plataforma): precio, modulos,
+    // productos digitales y limites por seccion. Estos son los
+    // valores de fabrica; lo guardado en la base manda.
+    PLANES_DEF: {
+      basico: { precio: 8000, modulos: { cursos: false, documentos: false, articulos: false }, digitales: false, limites: { productos: null, cursos: null, documentos: null, articulos: null } },
+      premium: { precio: 16000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null } },
+      pro: { precio: 40000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null } }
+    },
+    planesCfg: null,
+    cargarPlanes: async function () {
+      if (TW.planesCfg) return TW.planesCfg;
+      var def = JSON.parse(JSON.stringify(TW.PLANES_DEF));
+      try {
+        var r = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios"]);
+        var filasC = {};
+        (r.data || []).forEach(function (f) { filasC[f.clave] = f.valor; });
+        var guardada = null, preciosViejos = null;
+        try { guardada = JSON.parse(filasC.planes_config || "null"); } catch (e) {}
+        try { preciosViejos = JSON.parse(filasC.planes_precios || "null"); } catch (e2) {}
+        ["basico", "premium", "pro"].forEach(function (pk) {
+          var g = (guardada && guardada[pk]) || {};
+          var d = def[pk];
+          if (typeof g.precio === "number") d.precio = g.precio;
+          else if (preciosViejos && typeof preciosViejos[pk] === "number") d.precio = preciosViejos[pk];
+          if (g.modulos) ["cursos", "documentos", "articulos"].forEach(function (m) { if (typeof g.modulos[m] === "boolean") d.modulos[m] = g.modulos[m]; });
+          if (typeof g.digitales === "boolean") d.digitales = g.digitales;
+          if (g.limites) ["productos", "cursos", "documentos", "articulos"].forEach(function (m) {
+            var v = g.limites[m];
+            d.limites[m] = (v === null || v === undefined || v === "") ? null : Math.max(0, Number(v) || 0);
+          });
+        });
+      } catch (e3) {}
+      TW.planesCfg = def;
+      return def;
+    },
+    cfgPlan: function (plan) {
+      var base = TW.planesCfg || TW.PLANES_DEF;
+      return base[plan] || base.premium;
+    },
+    planLimite: function (sitio, tabla) {
+      var l = TW.cfgPlan((sitio && sitio.plan) || "premium").limites || {};
+      var v = l[tabla];
+      return (v === null || v === undefined) ? null : Number(v);
+    },
     sitioPausado: function (sitio) {
       return !!(sitio && sitio.plan_vence && new Date(sitio.plan_vence).getTime() < Date.now());
     },

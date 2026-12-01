@@ -645,25 +645,27 @@
   }
   var TABS_PREMIUM = ["articulos", "cursos", "documentos"];
   function aplicarCandadosPlan() {
-    var basico = !!sitio && planDelSitio() === "basico";
+    var cfgP = TW.cfgPlan ? TW.cfgPlan(planDelSitio()) : null;
     TABS_PREMIUM.forEach(function (t) {
       var b = document.querySelector("#p-tabs [data-tab='" + t + "']");
       if (!b) return;
+      var bloqueado = !!cfgP && !(cfgP.modulos && cfgP.modulos[t]);
       var pill = b.querySelector(".p-pill-plan");
-      if (basico && !pill) {
+      if (bloqueado && !pill) {
         pill = document.createElement("span");
         pill.className = "p-pill-plan";
         pill.textContent = "Premium";
         b.appendChild(pill);
       }
-      if (!basico && pill) pill.remove();
+      if (!bloqueado && pill) pill.remove();
     });
   }
+  if (TW.cargarPlanes) TW.cargarPlanes().then(function () { aplicarCandadosPlan(); });
   function vistaPlanBloqueado(cont, tab) {
     var nombres = { articulos: "Artículos", cursos: "Cursos", documentos: "Documentos" };
     cont.innerHTML = "<h2>" + (nombres[tab] || "Este módulo") + "</h2>" +
-      "<div class='p-bloque'><h3>Disponible en el plan Premium</h3>" +
-      "<p class='bajada'>Tu sitio está en el plan Básico: incluye la landing completa, todas las plantillas y la tienda de WhatsApp. Los cursos, los documentos y los artículos son del plan Premium.</p>" +
+      "<div class='p-bloque'><h3>Este módulo no está incluido en tu plan</h3>" +
+      "<p class='bajada'>Tu sitio está en el plan " + esc(((TW.PLANES[planDelSitio()] || {}).nombre || planDelSitio())) + ": incluye la landing completa, todas las plantillas y la tienda de WhatsApp. Este módulo se activa subiendo de plan.</p>" +
       "<p class='bajada'>Si tenés un código de la plataforma, canjealo en tu Inicio y el plan se actualiza solo.</p>" +
       "<div class='p-acciones'><button class='btn btn-primario' id='pb-inicio'>Ir a mi Inicio</button></div></div>";
     $("#pb-inicio").addEventListener("click", function () { irA("inicio"); });
@@ -679,7 +681,15 @@
     cajaP.innerHTML = "<div class='p-bloque d-anim' style='--i:8'><h3>Mi plan</h3>" +
       "<p class='bajada'>Plan <strong>" + esc(plan.nombre) + "</strong> · " + venceTxt + ".</p>" +
       (pausado ? "<p class='bajada'><strong>Tu sitio está en pausa</strong> porque el plan venció. Canjeá un código o escribinos para renovarlo.</p>" : "") +
-      (planDelSitio() === "basico" ? "<p class='bajada'>El Básico incluye la landing, todas las plantillas y la tienda de WhatsApp. Cursos, documentos y artículos son del plan Premium.</p>" : "") +
+      (function () {
+        var cp = TW.cfgPlan ? TW.cfgPlan(planDelSitio()) : null;
+        if (!cp) return "";
+        var faltan = [];
+        var etMod = { articulos: "los artículos", cursos: "los cursos", documentos: "los documentos" };
+        TABS_PREMIUM.forEach(function (t) { if (cp.modulos && !cp.modulos[t]) faltan.push(etMod[t]); });
+        if (!cp.digitales) faltan.push("los productos digitales");
+        return faltan.length ? "<p class='bajada'>Tu plan no incluye " + faltan.join(", ") + ": se activan subiendo de plan o canjeando un código.</p>" : "";
+      })() +
       "<label>¿Tenés un código? <input type='text' id='d-codigo' placeholder='Ej.: PRUEBA14' autocomplete='off'></label>" +
       "<div class='p-acciones'><button class='btn btn-primario' id='d-canjear'>Canjear código</button></div>" +
       "<p class='bajada' id='d-canje-msg'></p></div>";
@@ -723,7 +733,7 @@
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
       return;
     }
-    if (planDelSitio() === "basico" && TABS_PREMIUM.indexOf(tab) !== -1) return vistaPlanBloqueado(cont, tab);
+    if (TABS_PREMIUM.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
     if (tab === "productos") return crud(cont, CFG.productos);
     if (tab === "articulos") return crud(cont, CFG.articulos);
     if (tab === "promociones") return crud(cont, CFG.promociones);
@@ -1631,6 +1641,13 @@
           '<button class="btn btn-peligro btn-chico" data-borrar="' + x.id + '">Borrar</button></div></article>';
       }).join("") : '<p class="p-vacio">Todavía no cargaste nada acá.</p>';
       if (cfg.orden === "orden") activarOrden(lista);
+      var btnN = $("#cr-nuevo");
+      if (btnN && TW.planLimite) {
+        var limN = TW.planLimite(sitio, cfg.tabla);
+        var lleno = limN !== null && filas.length >= limN;
+        btnN.disabled = lleno;
+        if (lleno) { var avL = $("#cr-aviso"); if (avL) avL.textContent = " · Límite de tu plan: " + limN; }
+      }
     }
     function activarOrden(lista) {
       var arrastrado = null;
@@ -1762,6 +1779,13 @@
           }
         };
         if (selTipo) { selTipo.addEventListener("change", syncTipos); syncTipos(); }
+        if (selTipo && TW.cfgPlan && !TW.cfgPlan(planDelSitio()).digitales) {
+          var optDig = selTipo.querySelector('option[value="digital"]');
+          if (optDig && !(editando && editando.tipo === "digital")) {
+            optDig.disabled = true;
+            optDig.textContent = "Digital (no incluido en tu plan)";
+          }
+        }
         var swFlash = caja.querySelector('[name="flash"]');
         if (swFlash) {
           var syncFlash = function () {
@@ -1782,6 +1806,13 @@
         obj.sitio_id = sitio.id;
         if (fijo) Object.assign(obj, fijo);
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
+        if (!editando && TW.planLimite) {
+          var limT = TW.planLimite(sitio, cfg.tabla);
+          if (limT !== null) {
+            var rcLim = await TW.sb.from(cfg.tabla).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
+            if (!rcLim.error && (rcLim.count || 0) >= limT) { $("#cr-error").textContent = "Alcanzaste el límite de " + limT + " de tu plan en esta sección. Subí de plan para crear más."; return; }
+          }
+        }
         try {
           if (archivo) {
             $("#cr-subida-nota").textContent = "Subiendo a Cloudinary…";

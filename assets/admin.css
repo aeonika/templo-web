@@ -50,3 +50,8 @@ a.titulo:hover { color: var(--color-accent-hi); }
   .p-nav-usuario { text-align: center; word-break: break-all; }
 }
 .a-marca-img { height: 44px; width: auto; max-width: 180px; object-fit: contain; display: block; margin-bottom: var(--space-sm); }
+
+/* Editor de planes (2026-12-01) */
+.a-plan-bloque { border-top: 1px solid var(--color-rule, #ddd); margin-top: 16px; padding-top: 12px; }
+.a-plan-bloque:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
+.a-plan-bloque h4 { margin: 0 0 8px; font-size: 15px; }
