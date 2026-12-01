@@ -690,3 +690,8 @@ body.con-drawer { overflow: hidden; }
 .mc-thumb { flex: none; width: 54px; height: 54px; border-radius: 12px; object-fit: cover; border: 1px solid var(--color-rule); }
 .mc-vacio { border: 1.5px dashed var(--color-rule); border-radius: var(--radius-card); padding: 20px 16px; color: var(--color-muted); text-align: center; font-size: 14px; background: var(--color-paper-2); }
 @media (max-width: 560px) { .mc-grid-turnos { grid-template-columns: 1fr; } }
+
+/* No leida se tiene que NOTAR: fondo suave y punto vivo; al leerla,
+   la fila queda plana y el punto se apaga. */
+.nt-nueva { background: color-mix(in oklab, var(--color-accent) 7%, transparent); }
+.nt-fila:not(.nt-nueva) .nt-punto { opacity: .28; }
