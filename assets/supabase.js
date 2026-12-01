@@ -598,14 +598,15 @@
     },
     cobrable: function (p, cfg) {
       if (!p) return true;
+      if (p.tipo === "servicio") {
+        // En servicios manda SOLO el modo del boton: «pago» cobra
+        // (con turnos: reservar y pagar; sin turnos: pago anticipado
+        // en la pagina). Los modos de WhatsApp no cobran. Ya no
+        // intervienen el pago_anticipado del item ni el del sitio.
+        return (p.turnos_modo || "pago") === "pago";
+      }
       if (p.pago_anticipado) return true;
       if (p.tipo === "fisico") return !!(cfg && cfg.pago_anticipado_fisicos);
-      if (p.tipo === "servicio") {
-        // Con turnos en modo «pago», el cobro es parte de ese modo:
-        // no depende del pago anticipado del sitio ni del item.
-        if (p.turnos && (p.turnos_modo || "pago") === "pago") return true;
-        return !!(cfg && cfg.pago_anticipado_servicios);
-      }
       return true;
     },
     // El link de pago propio del item solo manda si el item usa

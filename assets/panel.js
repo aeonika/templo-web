@@ -1247,7 +1247,7 @@
         { k: "stock", et: "Stock total (vacío = sin control de stock)", tipo: "number", soloTipo: ["fisico"] },
         { k: "variantes", et: "Talles y stock por talle", tipo: "talles2", soloTipo: ["fisico"] },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
-        { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", soloTipo: ["fisico", "servicio"], desc: "Si tu sitio vende los físicos y servicios solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", soloTipo: ["fisico"], desc: "Si tu sitio vende los físicos y servicios solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
         { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", soloTipo: ["servicio"], ph: "Vacío = el de tu sitio", desc: "El botón principal del servicio abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "entrega_url", et: "Link de descarga (solo digitales gratis)", tipo: "text", soloTipo: ["digital"], desc: "El link que descarga el cliente de un digital gratuito. Con «Subir archivo» se completa solo; el archivo de un digital pago se entrega solo al aprobarse el pago, sin que toques nada." },
         { k: "entrega_cloudinary_id", tipo: "oculto" },
@@ -1285,8 +1285,7 @@
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "boton_texto", et: "Texto del botón principal (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", seccion: "Botón principal", desc: "Lo que dice el botón grande del servicio: «Reservar turno», «Pedir presupuesto»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
-        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Solo si el servicio acepta turnos. «Reservar turno»: el cliente elige el turno en un calendario, paga y envía el comprobante (ese modo ya incluye el cobro, no hace falta activar ningún pago anticipado); el turno se ocupa recién cuando aprobás el pago en Comprobantes. «Coordinar por WhatsApp»: elige el turno en el calendario y te lo pide por WhatsApp. «Solo WhatsApp»: el botón abre WhatsApp como siempre, sin mostrar turnos." },
-        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", desc: "Solo si el servicio NO usa turnos: muestra el pago por adelantado en la página del servicio (métodos y comprobante), en vez de solo WhatsApp. Con turnos en modo «Reservar turno» el cobro ya está incluido en ese modo." },
+        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Es la única decisión de cobro del servicio: si el modo dice pago, se cobra; si dice WhatsApp, no. Las opciones se adaptan a si el servicio usa turnos o no (abajo del selector te lo indica)." },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
@@ -2085,6 +2084,22 @@
           syncFlash();
         }
       }
+      var selTurnosModo = caja.querySelector('[name="turnos_modo"]');
+      if (selTurnosModo && cfg === CFG.servicios) {
+        var usaTurnos = !!(editando && editando.turnos);
+        if (!usaTurnos) {
+          var valModo = selTurnosModo.value === "pago" ? "pago" : "directo";
+          selTurnosModo.innerHTML = "<option value='pago'>Pagar por adelantado: pago y comprobante en la página</option><option value='directo'>Coordinar por WhatsApp</option>";
+          selTurnosModo.value = editando ? valModo : "directo";
+        }
+        var notaModo = document.createElement("p");
+        notaModo.className = "c-desc";
+        notaModo.textContent = usaTurnos
+          ? "Este servicio usa turnos: se activan, con su duración y sus horarios, en «Gestionar turnos» (la tarjeta al final del formulario)."
+          : "Este servicio no usa turnos. Si algún día querés que reserve con calendario, los turnos se activan en «Gestionar turnos» (la tarjeta al final del formulario).";
+        var wModo = selTurnosModo.closest("label, .c-campo, .c-switch-fila") || selTurnosModo.parentElement;
+        if (wModo && wModo.parentElement) wModo.parentElement.insertBefore(notaModo, wModo.nextSibling);
+      }
       var selModoPago = caja.querySelector('[name="pagos_modo"]');
       if (selModoPago) {
         var syncPagos = function () {
@@ -2501,7 +2516,6 @@
       "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
       "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label>" +
       "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
-      "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label>" +
       "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +
       "<label>Texto del botón de los servicios <input type='text' name='texto_boton_servicio' maxlength='40' placeholder='Consultar por WhatsApp' value='" + esc(configSitio.texto_boton_servicio || "") + "'></label>" +
       "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +

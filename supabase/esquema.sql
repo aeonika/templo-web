@@ -1098,3 +1098,12 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- mis_turnos suma p.slug as producto_slug al final).
 -- notificar_comprobante arma la URL del aviso con el slug del item
 -- (coalesce(slug, id)).
+
+-- 2026-12-01 (boton de servicios, modelo final): en los servicios manda
+-- SOLO productos.turnos_modo. "pago" cobra siempre: con turnos es
+-- reservar+pagando; sin turnos es pago anticipado en la pagina.
+-- "whatsapp"/"directo" no cobran. pago_anticipado (item) y
+-- config.pago_anticipado_servicios (sitio) ya NO aplican a servicios
+-- (el item sigue aplicando a productos fisicos). Migracion aplicada:
+-- turnos reactivado en «Lectura de Cartas» y turnos_modo recalculado
+-- para conservar el comportamiento vigente de cada servicio.
