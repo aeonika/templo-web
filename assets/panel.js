@@ -887,6 +887,7 @@
   async function vistaTurnos(cont) {
     cont.innerHTML = "<h2>Turnos</h2>" +
       "<p class='bajada'>Las reservas que llegaron. Cada turno lo creaste vos en <strong>Servicios → botón «Turnos»</strong> de cada servicio: cuando un cliente lo reserva, aparece acá y deja de ofrecerse en la web. Confirmás la reserva o la liberás para que el turno vuelva a estar disponible.</p>" +
+      "<div class='p-bloque'><h3>Crear y gestionar turnos</h3><p class='bajada'>Elegí el servicio y creá sus turnos disponibles: día, horas y listo. Cada turno creado se ofrece en la página de ese servicio.</p><div id='t-crear-lista'><p class='bajada'>Cargando…</p></div></div>" +
       "<div class='p-bloque'><div class='t-agenda-cab'><h3>Reservas</h3><label class='t-filtro-l'>Servicio <select id='t-filtro'><option value=''>Todos</option></select></label></div><p class='p-error' id='t-aviso'></p><div id='t-reservas'><p class='bajada'>Cargando…</p></div></div>";
     var rServ = await TW.sb.from("productos").select("id, nombre").eq("sitio_id", sitio.id).eq("tipo", "servicio").order("nombre");
     var sel = document.getElementById("t-filtro");
@@ -896,6 +897,18 @@
       sel.appendChild(o);
     });
     sel.addEventListener("change", pintarReservas);
+    var crearCaja = document.getElementById("t-crear-lista");
+    if (!(rServ.data || []).length) {
+      crearCaja.innerHTML = "<p class='bajada'>Todavía no tenés servicios. Creá uno desde la pestaña Servicios y acá vas a poder cargarle los turnos.</p>";
+    } else {
+      crearCaja.innerHTML = rServ.data.map(function (sv) {
+        return "<div class='t-res-fila'><div class='t-res-info'><strong>" + esc(sv.nombre) + "</strong></div>" +
+          "<div class='t-res-acciones'><button class='btn btn-primario btn-chico' data-t-crear='" + sv.id + "' type='button'>Crear turnos</button></div></div>";
+      }).join("");
+      crearCaja.querySelectorAll("[data-t-crear]").forEach(function (b) {
+        b.addEventListener("click", function () { vistaTurnosServicio(cont, b.dataset.tCrear); });
+      });
+    }
     async function pintarReservas() {
       var caja = document.getElementById("t-reservas");
       if (!caja) return;
@@ -1244,7 +1257,7 @@
     servicios: {
       titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
       dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true,
-      bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio.",
+      bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio. Con el botón «Turnos» de cada servicio creás sus turnos disponibles (día y hora); las reservas llegan a la pestaña Turnos.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
