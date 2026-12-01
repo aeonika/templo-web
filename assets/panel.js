@@ -978,6 +978,7 @@
 
 
   // ============================================================ afiliados
+  function afPrecio(n) { return Number(n) > 0 ? afPrecio(n) : "$ 0"; }
   function afFecha(f) {
     try { return new Date(f).toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return ""; }
   }
@@ -1032,19 +1033,19 @@
           "<div class='af-enlace'><input type='text' readonly value='" + esc(enlaceDe(a)) + "'><button type='button' class='btn btn-fantasma' data-copiar='" + esc(enlaceDe(a)) + "'>Copiar</button></div>" +
           "<div class='d-stats'>" +
           "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + delMes.length + "</span><span class='d-stat-et'>Ventas este mes</span></div>" +
-          "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(delMes.reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0)) || "$ 0") + "</span><span class='d-stat-et'>Comisiones del mes</span></div>" +
-          "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(TW.precio(aCobrar) || "$ 0") + "</span><span class='d-stat-et'>A cobrar</span></div>" +
-          "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(cobrado) || "$ 0") + "</span><span class='d-stat-et'>Ya cobrado</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(afPrecio(delMes.reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0)) || "$ 0") + "</span><span class='d-stat-et'>Comisiones del mes</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(afPrecio(aCobrar) || "$ 0") + "</span><span class='d-stat-et'>A cobrar</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(afPrecio(cobrado) || "$ 0") + "</span><span class='d-stat-et'>Ya cobrado</span></div>" +
           "</div>" +
           (propias.length ? "<h4 class='af-sub'>Tus movimientos</h4>" + propias.slice(0, 15).map(function (c) {
-            return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · venta de " + (TW.precio(c.monto_base) || "$ 0") + " · comisión " + c.pct + "%</div></div><strong>" + (TW.precio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) + "</div>";
+            return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · venta de " + (afPrecio(c.monto_base) || "$ 0") + " · comisión " + c.pct + "%</div></div><strong>" + (afPrecio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) + "</div>";
           }).join("") : "<p class='p-vacio'>Todavía no tenés ventas con este programa. Compartí tu enlace.</p>");
       }
       html += "</div>";
     });
     var liqMias = liquidaciones.length ? "<div class='p-bloque'><h3>Liquidaciones recibidas</h3>" + liquidaciones.map(function (l) {
       var a = mis.find(function (x) { return x.id === l.afiliado_id; });
-      return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + (TW.precio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + " · " + esc(a ? nombreProg(a) : "") + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
+      return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + (afPrecio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + " · " + esc(a ? nombreProg(a) : "") + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
     }).join("") + "</div>" : "";
     html += liqMias;
     // Postulaciones
@@ -1134,23 +1135,23 @@
     html += "<div class='d-stats'>" +
       "<div class='d-stat'>" + icoStatSpan('eye') + "<span class='d-stat-num'>" + totClicks + "</span><span class='d-stat-et'>Clicks a enlaces</span></div>" +
       "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + totVentas + "</span><span class='d-stat-et'>Ventas de afiliados</span></div>" +
-      "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(totIng) || "$ 0") + "</span><span class='d-stat-et'>Ingresos generados</span></div>" +
-      "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(totCom) || "$ 0") + "</span><span class='d-stat-et'>Comisiones generadas</span></div>" +
-      "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(TW.precio(totPagar) || "$ 0") + "</span><span class='d-stat-et'>A pagar (ciclo)</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(afPrecio(totIng) || "$ 0") + "</span><span class='d-stat-et'>Ingresos generados</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(afPrecio(totCom) || "$ 0") + "</span><span class='d-stat-et'>Comisiones generadas</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(afPrecio(totPagar) || "$ 0") + "</span><span class='d-stat-et'>A pagar (ciclo)</span></div>" +
       "</div>";
     html += "<div class='p-bloque'><h3>Afiliados y liquidación del ciclo</h3>" +
       (mets.length ? "<div class='an-tabla-wrap'><table class='an-tabla'><thead><tr><th>Afiliado</th><th>Clicks</th><th>Ventas</th><th>Conversión</th><th>Ingresos</th><th>Comisiones</th><th>A pagar</th><th></th></tr></thead><tbody>" +
         mets.map(function (m) {
           var conv2 = Number(m.clicks) > 0 ? (Number(m.ventas) / Number(m.clicks) * 100).toFixed(1).replace(".", ",") + " %" : "—";
           var bajoMin = Number(m.a_pagar) > 0 && Number(m.a_pagar) < Number(prog.minimo_liquidacion);
-          return "<tr><td class='an-nom'>" + esc(m.nombre) + "<div class='detalle'>?ref=" + esc(m.codigo) + "</div></td><td>" + m.clicks + "</td><td>" + m.ventas + "</td><td>" + conv2 + "</td><td>" + (TW.precio(m.ingresos) || "$ 0") + "</td><td>" + (TW.precio(m.comisiones) || "$ 0") + "</td><td><strong>" + (TW.precio(m.a_pagar) || "$ 0") + "</strong>" + (bajoMin ? "<div class='detalle'>bajo el mínimo</div>" : "") + "</td>" +
+          return "<tr><td class='an-nom'>" + esc(m.nombre) + "<div class='detalle'>?ref=" + esc(m.codigo) + "</div></td><td>" + m.clicks + "</td><td>" + m.ventas + "</td><td>" + conv2 + "</td><td>" + (afPrecio(m.ingresos) || "$ 0") + "</td><td>" + (afPrecio(m.comisiones) || "$ 0") + "</td><td><strong>" + (afPrecio(m.a_pagar) || "$ 0") + "</strong>" + (bajoMin ? "<div class='detalle'>bajo el mínimo</div>" : "") + "</td>" +
             "<td>" + (Number(m.a_pagar) > 0 ? "<button type='button' class='btn btn-primario' data-af-liquidar='" + m.afiliado_id + "' data-af-monto='" + m.a_pagar + "'>Marcar pagado</button>" : "") + "</td></tr>";
         }).join("") + "</tbody></table></div><p class='bajada'>La conversión es ventas ÷ clicks. Al liquidar, pagás por fuera (como todo en la plataforma) y acá queda registrado.</p>"
         : "<p class='p-vacio'>Todavía no hay afiliados en tu programa.</p>") + "</div>";
     // Liquidaciones hechas
     if (liqs.length) {
       html += "<div class='p-bloque'><h3>Liquidaciones hechas</h3>" + liqs.map(function (l) {
-        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((l.afiliados && l.afiliados.nombre) || nomAf(l.afiliado_id)) + " — " + (TW.precio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((l.afiliados && l.afiliados.nombre) || nomAf(l.afiliado_id)) + " — " + (afPrecio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
       }).join("") + "</div>";
     }
     return html;
@@ -1191,7 +1192,7 @@
     if (peds.length) {
       extra += "<div class='p-bloque'><h3>Pedidos por WhatsApp a confirmar (" + peds.length + ")</h3><p class='bajada'>Estos pedidos llegaron por WhatsApp con el enlace de un afiliado. Si la venta se concretó, confirmala y la comisión se acredita.</p>" +
         peds.map(function (pd) {
-          return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((pd.afiliados && pd.afiliados.nombre) || "Afiliado") + " — " + (TW.precio(pd.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(pd.creado) + " · " + esc(pd.detalle || "") + "</div></div>" +
+          return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((pd.afiliados && pd.afiliados.nombre) || "Afiliado") + " — " + (afPrecio(pd.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(pd.creado) + " · " + esc(pd.detalle || "") + "</div></div>" +
             "<button type='button' class='btn btn-primario' data-ped-ok='" + pd.id + "'>Se vendió</button><button type='button' class='btn btn-fantasma' data-ped-no='" + pd.id + "'>No se vendió</button></div>";
         }).join("") + "</div>";
     }
@@ -1199,7 +1200,7 @@
     var coms = rC.data || [];
     if (coms.length) {
       extra += "<div class='p-bloque'><h3>Movimientos</h3>" + coms.map(function (c) {
-        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · " + esc((c.afiliados && c.afiliados.nombre) || "") + " · venta de " + (TW.precio(c.monto_base) || "$ 0") + " · " + c.pct + "%</div></div><strong>" + (TW.precio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) +
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · " + esc((c.afiliados && c.afiliados.nombre) || "") + " · venta de " + (afPrecio(c.monto_base) || "$ 0") + " · " + c.pct + "%</div></div><strong>" + (afPrecio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) +
           (c.estado === "confirmada" ? " <button type='button' class='btn btn-fantasma' data-com-anular='" + c.id + "'>Anular</button>" : "") + "</div>";
       }).join("") + "</div>";
     }
@@ -1248,7 +1249,7 @@
     });
     cont.querySelectorAll("[data-af-liquidar]").forEach(function (b) {
       b.addEventListener("click", async function () {
-        if (!(await TW.confirmar({ titulo: "Marcar pagado", texto: "Vas a liquidar " + (TW.precio(Number(b.dataset.afMonto)) || "$ 0") + " a este afiliado. Se entiende que ya le pagaste por fuera (transferencia, efectivo, etc.).", botonOk: "Ya le pagué" }))) return;
+        if (!(await TW.confirmar({ titulo: "Marcar pagado", texto: "Vas a liquidar " + (afPrecio(Number(b.dataset.afMonto)) || "$ 0") + " a este afiliado. Se entiende que ya le pagaste por fuera (transferencia, efectivo, etc.).", botonOk: "Ya le pagué" }))) return;
         var r = await TW.sb.rpc("liquidar_afiliado", { p_afiliado: b.dataset.afLiquidar, p_medio: "", p_nota: "" });
         if (r.data && r.data.ok) recargar();
         else TW.confirmar({ titulo: "No se pudo liquidar", texto: (r.data && r.data.error) || "Error", botonOk: "Entendido" });
