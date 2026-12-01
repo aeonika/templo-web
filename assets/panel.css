@@ -653,3 +653,8 @@ body.con-drawer { overflow: hidden; }
 .ts-preview { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--color-surface-2, #f2f2f2); }
 .ts-preview strong { font-weight: 700; }
 .ts-preview .ts-mal { color: var(--color-error, #b3261e); }
+
+.ts-preview { display: block; margin-top: 8px; padding: 10px 12px; }
+.ts-prev-et { display: block; font-weight: 700; margin-bottom: 6px; }
+.ts-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-slot { display: inline-flex; align-items: center; padding: 6px 16px; border: 2px solid var(--color-accent, #2f6bd8); border-radius: 999px; font-weight: 700; font-size: 15px; background: var(--color-surface, #fff); }

@@ -2945,9 +2945,10 @@
           if (fin <= ini) { mal = true; return; }
           for (var m = ini; m + dur <= fin; m += dur) slots.push(aHora(m));
         });
+        var NOMBRES = { 0: "del domingo", 1: "del lunes", 2: "del martes", 3: "del miércoles", 4: "del jueves", 5: "del viernes", 6: "del sábado" };
         if (mal) el.innerHTML = "<span class='ts-mal'>Revisá el tramo: la hora de fin tiene que ser después de la de inicio.</span>";
         else if (!slots.length) el.innerHTML = "Con esa duración no sale ningún turno de este tramo.";
-        else el.innerHTML = "<strong>Turnos que salen:</strong> " + slots.join(" · ");
+        else el.innerHTML = "<span class='ts-prev-et'>Turnos " + (NOMBRES[d] || "del día") + " (" + slots.length + "):</span><span class='ts-slots'>" + slots.map(function (h) { return "<span class='ts-slot'>" + h + "</span>"; }).join("") + "</span>";
       });
     }
     function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }
