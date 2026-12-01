@@ -786,8 +786,9 @@
       if (!/<\/?[a-z][^>]*>/i.test(texto)) return TW.md(texto);
       var PERMITIDAS = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, UL: 1, OL: 1, LI: 1, H2: 1, H3: 1, A: 1, DIV: 1, SPAN: 1, BLOCKQUOTE: 1 };
       var PELIGROSAS = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, FORM: 1, INPUT: 1, BUTTON: 1, IMG: 1, VIDEO: 1, AUDIO: 1, LINK: 1, META: 1 };
-      var raiz = document.createElement("div");
-      raiz.innerHTML = String(texto);
+      // Se parsea en un documento inerte (DOMParser): nada se carga ni
+      // se ejecuta durante la limpieza (auditoria 2026-12-01).
+      var raiz = new DOMParser().parseFromString(String(texto), "text/html").body;
       function limpiar(nodo) {
         Array.prototype.slice.call(nodo.childNodes).forEach(function (h) {
           if (h.nodeType === 3) return;
