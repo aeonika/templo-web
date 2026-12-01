@@ -486,8 +486,8 @@
     // visitante cierre o siga a otra pagina.
     registrarVisita: function (sitioId, tipo, itemId) {
       try {
-        if (!sitioId || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON) return;
-        var claveEv = "tw_ev_" + sitioId + "_" + tipo + "_" + (itemId || "");
+        if (sitioId === undefined || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON) return;
+        var claveEv = "tw_ev_" + (sitioId || "plataforma") + "_" + tipo + "_" + (itemId || "");
         if (sessionStorage.getItem(claveEv)) return;
         sessionStorage.setItem(claveEv, "1");
         fetch(cfg.SUPABASE_URL + "/rest/v1/eventos", {

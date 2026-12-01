@@ -249,6 +249,7 @@ setTimeout(window.__finSplash, 8000);
 <script>
 (async function () {
   if (!window.TW || !TW.sb) { if (window.__finSplash) __finSplash(); return; }
+  if (TW.registrarVisita) TW.registrarVisita(null, "visita", null);
   await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
   if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
