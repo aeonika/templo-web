@@ -997,3 +997,46 @@ $$;
 -- La config del sitio (config.horarios y claves turnos_*) queda solo
 -- como respaldo para servicios que nunca configuraron la suya.
 alter table public.productos add column if not exists turnos_cfg jsonb;
+
+-- 2026-12-01 (modelo definitivo, a pedido de Cristian): los turnos son
+-- CONCRETOS. El dueno crea cada turno (servicio + fecha + hora) desde
+-- Servicios -> Turnos; el cliente reserva uno y queda 'pendiente'
+-- (reservado, no se ofrece mas); el dueno lo confirma o lo libera
+-- (vuelve a 'disponible'). La tabla reservas y la config por grilla
+-- (turnos_cfg / config.horarios) quedan en desuso.
+create table if not exists public.turnos (
+  id uuid primary key default gen_random_uuid(),
+  sitio_id uuid not null references public.sitios(id) on delete cascade,
+  producto_id uuid not null references public.productos(id) on delete cascade,
+  fecha date not null, hora time not null,
+  duracion_min int not null default 60,
+  estado text not null default 'disponible' check (estado in ('disponible','pendiente','confirmado')),
+  cliente_nombre text, cliente_whatsapp text, nota text,
+  creado timestamptz not null default now()
+);
+create index if not exists turnos_servicio_fecha on public.turnos (producto_id, fecha, hora);
+alter table public.turnos enable row level security;
+create policy turnos_dueno on public.turnos for all using (public.es_dueno(sitio_id) or public.es_admin_actual()) with check (public.es_dueno(sitio_id) or public.es_admin_actual());
+-- Lo publico solo ve los disponibles, sin datos de clientes:
+create or replace view public.turnos_publicos as
+  select id, sitio_id, producto_id, fecha, hora, duracion_min from public.turnos where estado = 'disponible';
+grant select on public.turnos_publicos to anon, authenticated;
+-- Reservar es atomico: solo pasa si el turno sigue disponible y futuro.
+create or replace function public.reservar_turno(p_turno uuid, p_nombre text, p_whatsapp text, p_nota text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if coalesce(trim(p_nombre), '') = '' or length(regexp_replace(coalesce(p_whatsapp, ''), '\D', '', 'g')) < 8 then
+    return false;
+  end if;
+  update public.turnos
+     set estado = 'pendiente',
+         cliente_nombre = left(trim(p_nombre), 80),
+         cliente_whatsapp = left(trim(p_whatsapp), 40),
+         nota = nullif(left(coalesce(p_nota, ''), 300), '')
+   where id = p_turno and estado = 'disponible'
+     and (fecha + hora) > (now() at time zone 'America/Argentina/Buenos_Aires');
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+grant execute on function public.reservar_turno(uuid, text, text, text) to anon, authenticated;
