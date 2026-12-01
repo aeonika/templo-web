@@ -475,6 +475,7 @@
   function irA(tab) {
     var b = document.querySelector('#p-tabs button[data-tab="' + tab + '"]');
     if (b) b.click();
+    else { tabActual = tab; pintarTab(tab); }
   }
   function contar(tabla, extra) {
     var q = TW.sb.from(tabla).select("*", { count: "exact", head: true }).eq("sitio_id", sitio.id);
@@ -762,7 +763,7 @@
       barraVolver.hidden = tab === "inicio";
       var etiquetaTab = document.querySelector("#p-tabs [data-tab='" + tab + "'] span");
       var titVolver = document.getElementById("p-volver-titulo");
-      if (titVolver) titVolver.textContent = etiquetaTab ? etiquetaTab.textContent : "";
+      if (titVolver) titVolver.textContent = etiquetaTab ? etiquetaTab.textContent : (tab === "analiticas" ? "Analíticas avanzadas" : "");
       document.getElementById("p-volver-btn").onclick = function () { irA("inicio"); };
     }
     var cont = $("#p-contenido");
