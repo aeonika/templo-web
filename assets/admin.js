@@ -1446,7 +1446,7 @@
           "<span class='a-chip'>" + (c.tipo === "descuento" ? alcanceTextoCod(c.descuento_meses) : duracionTextoCod(c.duracion_dias)) + "</span>" +
           "<span class='a-chip'>" + u + (c.usos_max ? "/" + c.usos_max : "") + " usos</span></div>" +
           (c.usos_max ? "<div class='a-cod-barra'><span style='width:" + pctUso + "%'></span></div>" : "") +
-          "</div><div class='a-cod-der'>" + (c.tipo === "descuento" ? "<span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small>" : "<span class='a-cod-pct'>GRATIS</span><small>acceso directo</small>") + "<button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button></div>" +
+          "</div><div class='a-cod-der'>" + (c.tipo === "descuento" ? "<span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small>" : "<span class='a-cod-pct'>GRATIS</span><small>acceso directo</small>") + "<button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button><button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-borrar='" + c.id + "' type='button'>Borrar</button></div>" +
           "<label class='a-switch' title='Activar o desactivar el código'><input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
       }).join("");
     }
@@ -1473,6 +1473,18 @@
       var cv = document.getElementById("a-cup-canvas");
       if (cv) cv.scrollIntoView({ behavior: "smooth", block: "center" });
       aviso(true, "Cupón de " + c.codigo + " listo arriba: ajustá el mensaje y descargá la imagen.");
+    });
+    $("#a-cod-lista").addEventListener("click", async function (ev) {
+      var btnB = ev.target.closest("[data-cod-borrar]");
+      if (!btnB) return;
+      var cB = codigosCache.filter(function (x) { return x.id === btnB.dataset.codBorrar; })[0];
+      if (!cB) return;
+      var okB = await TW.confirmar({ titulo: "Borrar código", texto: "Vas a borrar el código " + cB.codigo + ".\n\nSi ya fue usado, se pierde su historial de canjes (y si es de descuento, la ventana de quien lo esté usando). Si figura en pagos registrados, no se puede borrar: en ese caso conviene desactivarlo con el interruptor.\n\nNo se puede deshacer.", botonOk: "Borrar código", peligro: true });
+      if (!okB) return;
+      var rB = await TW.sb.from("codigos_plataforma").delete().eq("id", cB.id);
+      if (rB.error) { aviso(false, "No se pudo borrar: el código figura en pagos registrados. Desactivarlo con el interruptor."); return; }
+      aviso(true, "Código " + cB.codigo + " borrado.");
+      pintarCodigos();
     });
     $("#a-cod-lista").addEventListener("change", async function (ev) {
       var chk = ev.target.closest("[data-cod-activo]");
