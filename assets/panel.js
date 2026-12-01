@@ -486,6 +486,31 @@
     }
     requestAnimationFrame(paso);
   }
+
+  function svgIco(p) { return "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + p + "</svg>"; }
+  var ICO_STAT = {
+    user: svgIco("<circle cx='12' cy='8' r='3.6'/><path d='M5 19.2c1.1-3.1 3.8-4.7 7-4.7s5.9 1.6 7 4.7'/>"),
+    globe: svgIco("<circle cx='12' cy='12' r='8.6'/><path d='M3.4 12h17.2'/><path d='M12 3.4c2.3 2.3 3.5 5.2 3.5 8.6s-1.2 6.3-3.5 8.6c-2.3-2.3-3.5-5.2-3.5-8.6s1.2-6.3 3.5-8.6z'/>"),
+    crown: svgIco("<path d='M4 16.5L3 8l5.2 3.8L12 5.5l3.8 6.3L21 8l-1 8.5z'/><path d='M4.5 20h15'/>"),
+    box: svgIco("<path d='M4 7.8L12 3.6l8 4.2v8.4l-8 4.2-8-4.2z'/><path d='M4 7.8l8 4.2 8-4.2'/><path d='M12 12v8.4'/>"),
+    monitor: svgIco("<rect x='3' y='5' width='18' height='12' rx='2'/><path d='M10.2 8.8l5 3.2-5 3.2z' fill='currentColor' stroke='none'/><path d='M9 20.5h6'/>"),
+    doc: svgIco("<path d='M7 3.5h7l4 4v13H7z'/><path d='M14 3.5v4h4'/><path d='M9.6 12.5h4.8M9.6 16h4.8'/>"),
+    folder: svgIco("<path d='M3.5 7a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2V18a2 2 0 01-2 2h-13a2 2 0 01-2-2z'/>"),
+    check: svgIco("<circle cx='12' cy='12' r='8.6'/><path d='M8.4 12.4l2.5 2.5 4.7-5.2'/>"),
+    clock: svgIco("<circle cx='12' cy='12' r='8.6'/><path d='M12 7.2V12l3.4 2'/>"),
+    plane: svgIco("<path d='M20.5 3.5L10.8 13.2'/><path d='M20.5 3.5L13.8 20.5l-3-7.3-7.3-3z'/>"),
+    eye: svgIco("<path d='M2.8 12S6 5.9 12 5.9 21.2 12 21.2 12 18 18.1 12 18.1 2.8 12 2.8 12z'/><circle cx='12' cy='12' r='3'/>"),
+    home: svgIco("<path d='M4 11l8-7 8 7'/><path d='M6.2 9.4V20h11.6V9.4'/>"),
+    cart: svgIco("<path d='M3 4h2.2l2.3 11h10.6l1.9-7H7'/><circle cx='10' cy='20' r='1.4'/><circle cx='17.5' cy='20' r='1.4'/>"),
+    bag: svgIco("<path d='M5.8 8h12.4l-1.1 12H6.9z'/><path d='M9 10V6.5a3 3 0 016 0V10'/>"),
+    trend: svgIco("<path d='M4 4v15.5h16'/><path d='M7.5 14.5l3.6-4.6 3 2.6 4.4-5.6'/><path d='M14.8 6.7h3.9v3.9'/>"),
+    plus: svgIco("<circle cx='12' cy='12' r='8.6'/><path d='M12 8.2v7.6M8.2 12h7.6'/>"),
+    layers: svgIco("<path d='M12 3.5l9 4.7-9 4.7-9-4.7z'/><path d='M3.6 13.2L12 17.6l8.4-4.4'/>"),
+    book: svgIco("<path d='M12 6.5C10 4.8 6.8 4.3 4 4.8v13c2.8-.5 6 .1 8 1.7 2-1.6 5.2-2.2 8-1.7v-13c-2.8-.5-6 0-8 1.7z'/><path d='M12 6.5v13'/>"),
+    calendar: svgIco("<rect x='4' y='5.5' width='16' height='15' rx='2'/><path d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/>"),
+    refresh: svgIco("<path d='M19.5 4.5v4h-4'/><path d='M19.7 8.5A8 8 0 104.5 13'/>")
+  };
+  function icoStatSpan(k) { return "<span class='d-stat-ico'>" + (ICO_STAT[k] || ICO_STAT.globe) + "</span>"; }
   async function vistaInicio(cont) {
     if (!sitio) {
       var nComp = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id);
@@ -511,10 +536,10 @@
           "<button class='btn btn-fantasma' id='d-aprender'>Mi aprendizaje</button>" +
           "<button class='btn btn-fantasma' id='d-perfil'>Mi perfil</button></div></div>" +
           "<div class='d-stats'>" +
-          "<button type='button' class='d-stat d-anim' style='--i:1' data-ir='compras'><span class='d-stat-num'>" + (nPend.count || 0) + "</span><span class='d-stat-et'>En espera</span></button>" +
-          "<button type='button' class='d-stat d-anim' style='--i:2' data-ir='compras'><span class='d-stat-num'>" + (nAprob.count || 0) + "</span><span class='d-stat-et'>Aprobadas</span></button>" +
-          "<button type='button' class='d-stat d-anim' style='--i:3' data-ir='compras'><span class='d-stat-num'>" + (nDoc.count || 0) + "</span><span class='d-stat-et'>Libros en tu biblioteca</span></button>" +
-          "<button type='button' class='d-stat d-anim' style='--i:4' data-ir='aprendizaje'><span class='d-stat-num'>" + (nCur.count || 0) + "</span><span class='d-stat-et'>Cursos activos</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:1' data-ir='compras'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + (nPend.count || 0) + "</span><span class='d-stat-et'>En espera</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:2' data-ir='compras'>" + icoStatSpan('check') + "<span class='d-stat-num'>" + (nAprob.count || 0) + "</span><span class='d-stat-et'>Aprobadas</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:3' data-ir='compras'>" + icoStatSpan('book') + "<span class='d-stat-num'>" + (nDoc.count || 0) + "</span><span class='d-stat-et'>Libros en tu biblioteca</span></button>" +
+          "<button type='button' class='d-stat d-anim' style='--i:4' data-ir='aprendizaje'>" + icoStatSpan('monitor') + "<span class='d-stat-num'>" + (nCur.count || 0) + "</span><span class='d-stat-et'>Cursos activos</span></button>" +
           "</div>" +
           "<div class='p-bloque d-anim' style='--i:2'><h3>Actividad reciente</h3>" +
           (recientes || "<p class='p-vacio'>Todavía no tenés actividad: cuando una tienda apruebe una compra tuya o te dé un acceso, el aviso aparece acá.</p>") +
@@ -554,7 +579,8 @@
       (sitio.avatar_url || sitio.logo_url ? "<img class='d-cab-img' src='" + esc(sitio.avatar_url || sitio.logo_url) + "' alt=''>" : "") +
       "</div>" +
       "<div class='d-stats'>" + stats.map(function (s, i) {
-        return "<button type='button' class='d-stat d-anim' style='--i:" + (i + 1) + "' data-ir='" + (s[0] === "suscripciones" ? "alumnos" : s[0] === "miembros" ? "alumnos" : s[0]) + "'><span class='d-stat-num' id='d-n-" + s[0] + "'>…</span><span class='d-stat-et'>" + s[1] + "</span></button>";
+        var P_ICO_D = { productos: "box", servicios: "calendar", cursos: "monitor", articulos: "doc", documentos: "folder", miembros: "user", suscripciones: "refresh" };
+        return "<button type='button' class='d-stat d-anim' style='--i:" + (i + 1) + "' data-ir='" + (s[0] === "suscripciones" ? "alumnos" : s[0] === "miembros" ? "alumnos" : s[0]) + "'>" + icoStatSpan(P_ICO_D[s[0]] || "globe") + "<span class='d-stat-num' id='d-n-" + s[0] + "'>…</span><span class='d-stat-et'>" + s[1] + "</span></button>";
       }).join("") + "</div>" +
       "<div class='d-cols'>" +
       "<div class='p-bloque d-anim' style='--i:7'><h3>Tu sitio</h3>" +
@@ -808,10 +834,10 @@
       }
       cuerpo.innerHTML =
         "<div class='d-stats'>" +
-        "<div class='d-stat'><span class='d-stat-num'>" + d.visitas_total + "</span><span class='d-stat-et'>Visitas totales</span></div>" +
-        "<div class='d-stat'><span class='d-stat-num'>" + d.visitas_landing + "</span><span class='d-stat-et'>A la landing</span></div>" +
-        "<div class='d-stat'><span class='d-stat-num'>" + d.ventas_cantidad + "</span><span class='d-stat-et'>Ventas</span></div>" +
-        "<div class='d-stat'><span class='d-stat-num'>" + esc(TW.precio(d.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos estimados</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('eye') + "<span class='d-stat-num'>" + d.visitas_total + "</span><span class='d-stat-et'>Visitas totales</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('home') + "<span class='d-stat-num'>" + d.visitas_landing + "</span><span class='d-stat-et'>A la landing</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + d.ventas_cantidad + "</span><span class='d-stat-et'>Ventas</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(d.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos estimados</span></div>" +
         "</div>" +
         (d.ventas_pendientes > 0 ? "<p class='bajada'>Tenés <strong>" + d.ventas_pendientes + "</strong> comprobante(s) esperando revisión en la pestaña Comprobantes.</p>" : "") +
         "<div class='p-bloque'><h3>Visitas por día</h3>" + graficoBarras(d.serie) + "</div>" +
