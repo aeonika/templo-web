@@ -1062,7 +1062,7 @@
       });
     });
     function formPost(contenedor, programaId, nombreProg2) {
-      contenedor.innerHTML = "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
+      contenedor.innerHTML = contenedor.innerHTML + "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
         "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((miPerfil && miPerfil.nombre) || "") + "'></label>" +
         "<label>Tu WhatsApp<input type='text' name='whatsapp' placeholder='Ej: 11 5555-5555'></label>" +
         "<label>¿Dónde vas a promocionar?<textarea name='mensaje' rows='2' placeholder='Tus redes, tu comunidad, tu tienda…'></textarea></label>" +
