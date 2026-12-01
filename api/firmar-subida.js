@@ -22,8 +22,22 @@ module.exports = async function (req, res) {
   const resourceType = ["image", "video", "raw"].indexOf(cuerpo.resource_type) >= 0 ? cuerpo.resource_type : "raw";
   const privado = !!cuerpo.privado;
 
-  const { data: sitio } = await admin.from("sitios").select("id")
-    .eq("dueno_id", ud.user.id).maybeSingle();
+  let sitio = null;
+  if (cuerpo.sitio_id) {
+    const { data: s } = await admin.from("sitios").select("id, dueno_id")
+      .eq("id", cuerpo.sitio_id).maybeSingle();
+    if (s && s.dueno_id === ud.user.id) sitio = s;
+    else if (s) {
+      const { data: ed } = await admin.from("sitio_editores").select("id")
+        .eq("sitio_id", s.id).eq("usuario_id", ud.user.id).eq("estado", "activo").maybeSingle();
+      if (ed) sitio = s;
+    }
+    if (!sitio) return res.status(403).json({ error: "Sin acceso a ese sitio" });
+  } else {
+    const { data: s } = await admin.from("sitios").select("id")
+      .eq("dueno_id", ud.user.id).maybeSingle();
+    sitio = s || null;
+  }
   let folder;
   if (sitio) folder = "templo-web/" + sitio.id;
   else if (privado && cuerpo.para_plan) folder = "templo-web/planes/" + ud.user.id;

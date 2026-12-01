@@ -6,6 +6,10 @@
   "use strict";
   var user = null;
   var sitio = null;
+  var sitioPropio = null;
+  var sitiosEditados = [];
+  var soyDueno = true;
+  var invitacionesPend = [];
   var miPerfil = null;
   var tabActual = "inicio";
   // Si el ingreso con Google corto el viaje (vuelve a panel.html a
@@ -372,16 +376,38 @@
     if (user) {
       if (await unirseYVolver(user.id)) return;
       var r = await TW.sb.from("sitios").select("*").eq("dueno_id", user.id).maybeSingle();
-      sitio = r.data || null;
+      sitioPropio = r.data || null;
+      var rEd = await TW.sb.from("sitio_editores").select("sitio_id, sitios:sitio_id(*)").eq("usuario_id", user.id).eq("estado", "activo");
+      sitiosEditados = (rEd.data || []).map(function (x) { return x.sitios; }).filter(Boolean);
+      var rInv = await TW.sb.from("sitio_editores").select("id, sitio_id, creado, sitios:sitio_id(nombre)").eq("usuario_id", user.id).eq("estado", "pendiente");
+      invitacionesPend = rInv.data || [];
+      var candidatos = (sitioPropio ? [sitioPropio] : []).concat(sitiosEditados);
+      var selId = null; try { selId = sessionStorage.getItem("tw_sitio_activo"); } catch (e) {}
+      sitio = null;
+      for (var ci = 0; ci < candidatos.length; ci++) { if (candidatos[ci].id === selId) sitio = candidatos[ci]; }
+      if (!sitio) sitio = sitioPropio || sitiosEditados[0] || null;
+      soyDueno = !!(sitio && sitio.dueno_id === user.id);
       var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio, referido_afiliado_id").eq("id", user.id).maybeSingle();
       miPerfil = rpf.data || null;
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
+      document.querySelectorAll(".p-solo-dueno").forEach(function (b) { b.hidden = !soyDueno; });
       aplicarCandadosPlan();
       var dn = $("#p-drawer-nombre"), dp = $("#p-drawer-plan"), dl = $("#p-drawer-logo"), da = $("#p-drawer-avatar");
       if (dn) dn.textContent = sitio ? sitio.nombre : "Todavía no creaste tu sitio";
-      if (dp) dp.textContent = sitio ? ("Plan " + TW.planDe(sitio).nombre + " · /sitio/" + sitio.slug) : "";
+      if (dp) dp.textContent = sitio ? ((soyDueno ? "Plan " : "Editando · Plan ") + TW.planDe(sitio).nombre + " · /sitio/" + sitio.slug) : "";
+      var selS = $("#p-sitio-sel");
+      if (selS) {
+        selS.hidden = candidatos.length < 2;
+        if (candidatos.length >= 2) {
+          selS.innerHTML = candidatos.map(function (s) {
+            return "<option value='" + s.id + "'" + (sitio && s.id === sitio.id ? " selected" : "") + ">" +
+              esc((s.dueno_id === user.id ? "Mi sitio: " : "Editando: ") + s.nombre) + "</option>";
+          }).join("");
+          selS.onchange = function () { try { sessionStorage.setItem("tw_sitio_activo", selS.value); } catch (e) {} location.reload(); };
+        }
+      }
       if (dl && da) {
         var imgD = sitio ? (sitio.avatar_url || sitio.logo_url)
           : ((miPerfil && miPerfil.foto_url) || (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) || null);
@@ -532,6 +558,81 @@
     refresh: svgIco("<path d='M19.5 4.5v4h-4'/><path d='M19.7 8.5A8 8 0 104.5 13'/>")
   };
   function icoStatSpan(k) { return "<span class='d-stat-ico'>" + (ICO_STAT[k] || ICO_STAT.globe) + "</span>"; }
+  // ============================================================ editores del sitio
+  function htmlInvitaciones() {
+    if (!invitacionesPend.length) return "";
+    return "<div class='p-bloque d-anim'><h3>Te invitaron a editar un sitio</h3>" +
+      invitacionesPend.map(function (iv) {
+        var nom = (iv.sitios && iv.sitios.nombre) || "Un sitio";
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(nom) + "</span>" +
+          "<div class='detalle'>Si aceptás, vas a poder construir y gestionar esta tienda desde tu panel, con tu propia cuenta.</div></div>" +
+          "<button class='btn btn-primario btn-chico' data-inv-aceptar='" + iv.id + "'>Aceptar</button>" +
+          "<button class='btn btn-fantasma btn-chico' data-inv-rechazar='" + iv.id + "'>Rechazar</button></div>";
+      }).join("") + "</div>";
+  }
+  function cablearInvitaciones(cont) {
+    cont.querySelectorAll("[data-inv-aceptar]").forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        await TW.sb.from("sitio_editores").update({ estado: "activo" }).eq("id", b.getAttribute("data-inv-aceptar"));
+        location.reload();
+      };
+    });
+    cont.querySelectorAll("[data-inv-rechazar]").forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        await TW.sb.from("sitio_editores").delete().eq("id", b.getAttribute("data-inv-rechazar"));
+        location.reload();
+      };
+    });
+  }
+
+  async function vistaEditores(cont) {
+    cont.innerHTML = "<h2>Editores de tu sitio</h2>" +
+      "<p class='bajada'>Un editor trabaja tu tienda desde su propio panel, con su propia cuenta: puede cargar productos, servicios, cursos, documentos y artículos, armar la apariencia, gestionar turnos, aprobar comprobantes y ver las estadísticas. No puede cambiar tu plan, la dirección de tu sitio, ni invitar o quitar editores.</p>" +
+      "<div class='p-bloque'><h3>Invitar a un editor</h3>" +
+      "<p class='p-ayuda'>Escribí el email de su cuenta de Emprendika y la invitación le llega a su panel: entra cuando la acepta. Si todavía no tiene cuenta, pedile que se registre primero.</p>" +
+      "<div class='c-dir-fila'><input type='email' id='ed-email' placeholder='email@ejemplo.com' autocomplete='off'>" +
+      "<button class='btn btn-primario' type='button' id='ed-invitar'>Invitar</button></div>" +
+      "<p class='p-error' id='ed-msg'></p><p class='p-ok' id='ed-ok'></p></div>" +
+      "<div id='ed-lista'><p class='p-vacio'>Cargando…</p></div>";
+    var msg = $("#ed-msg"), ok = $("#ed-ok");
+    $("#ed-invitar").onclick = async function () {
+      var em = $("#ed-email").value.trim();
+      msg.textContent = ""; ok.textContent = "";
+      if (!em) { msg.textContent = "Escribí un email."; return; }
+      var b = this; b.disabled = true;
+      var r = await TW.sb.rpc("invitar_editor", { p_email: em });
+      b.disabled = false;
+      if (r.error) { msg.textContent = "No se pudo enviar la invitación."; return; }
+      if (r.data && r.data.ok) { ok.textContent = "Invitación enviada: le llega a su panel."; $("#ed-email").value = ""; pintarListaEditores(); }
+      else msg.textContent = (r.data && r.data.error) || "No se pudo enviar la invitación.";
+    };
+    pintarListaEditores();
+    async function pintarListaEditores() {
+      var lista = $("#ed-lista"); if (!lista) return;
+      var r = await TW.sb.from("sitio_editores").select("*").eq("sitio_id", sitio.id).order("creado");
+      var eds = r.data || [];
+      if (!eds.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no invitaste a ningún editor.</p>"; return; }
+      var ids = eds.map(function (e) { return e.usuario_id; });
+      var rp = await TW.sb.from("perfiles").select("id, nombre").in("id", ids);
+      var nombres = {}; (rp.data || []).forEach(function (p) { nombres[p.id] = p.nombre; });
+      lista.innerHTML = eds.map(function (e) {
+        var nom = nombres[e.usuario_id] || e.email;
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(nom) + "</span>" +
+          "<div class='detalle'>" + esc(e.email) + (e.estado === "activo" ? " · Editor activo" : " · Invitación pendiente") + "</div></div>" +
+          "<button class='btn btn-fantasma btn-chico' data-ed-quitar='" + e.id + "'>" + (e.estado === "activo" ? "Quitar acceso" : "Cancelar invitación") + "</button></div>";
+      }).join("");
+      lista.querySelectorAll("[data-ed-quitar]").forEach(function (b) {
+        b.onclick = async function () {
+          if (!confirm("¿Seguro? Esa persona deja de poder editar tu sitio.")) return;
+          await TW.sb.from("sitio_editores").delete().eq("id", b.getAttribute("data-ed-quitar"));
+          pintarListaEditores();
+        };
+      });
+    }
+  }
+
   async function vistaInicio(cont) {
     if (!sitio) {
       var nComp = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id);
@@ -783,8 +884,25 @@
     cont.classList.remove("entra");
     void cont.offsetWidth;
     cont.classList.add("entra");
-    if (tab === "inicio") return vistaInicio(cont);
-    if (tab === "sitio") return vistaSitio(cont);
+    if (tab === "inicio") {
+      var pIni = vistaInicio(cont);
+      if (invitacionesPend.length) {
+        Promise.resolve(pIni).then(function () {
+          cont.insertAdjacentHTML("afterbegin", htmlInvitaciones());
+          cablearInvitaciones(cont);
+        });
+      }
+      return pIni;
+    }
+    if (tab === "sitio") {
+      var rSitio = vistaSitio(cont);
+      if (sitio && !soyDueno) {
+        var bSlug = cont.querySelector("#c-slug-revisar");
+        if (bSlug) bSlug.hidden = true;
+        cont.querySelectorAll("[data-slug-lapiz]").forEach(function (x) { if (x.getAttribute("data-slug-info") === "sitio") x.hidden = true; });
+      }
+      return rSitio;
+    }
     if (tab === "aprendizaje") return vistaAprendizaje(cont);
     if (tab === "compras") return vistaCompras(cont);
     if (tab === "notificaciones") return vistaNotificaciones(cont);
@@ -795,6 +913,10 @@
       return;
     }
     if (TABS_PREMIUM.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
+    if (tab === "editores") {
+      if (!soyDueno) { cont.innerHTML = "<h2>Editores</h2><p class='bajada'>Solo el dueño del sitio gestiona a sus editores.</p>"; return; }
+      return vistaEditores(cont);
+    }
     if (tab === "productos") return crud(cont, CFG.productos);
     if (tab === "servicios") return vistaServicios(cont);
     if (tab === "turnos") return vistaTurnos(cont);
@@ -850,7 +972,7 @@
       var cuerpo = document.getElementById("e-cuerpo");
       if (!cuerpo) return;
       cuerpo.innerHTML = "<p class='p-vacio'>Cargando…</p>";
-      var r = await TW.sb.rpc("estadisticas_sitio", { p_dias: diasSel });
+      var r = await TW.sb.rpc("estadisticas_sitio", { p_dias: diasSel, p_sitio: sitio.id });
       if (r.error || !r.data) { cuerpo.innerHTML = "<p class='p-error'>No se pudieron cargar las estadísticas.</p>"; return; }
       var d = r.data;
       var pt = d.por_tipo || {};
@@ -979,7 +1101,7 @@
       var cuerpo = document.getElementById("an-cuerpo");
       if (!cuerpo) return;
       cuerpo.innerHTML = "<p class='p-vacio'>Cargando…</p>";
-      var r = await TW.sb.rpc("analiticas_sitio", { p_dias: diasSel });
+      var r = await TW.sb.rpc("analiticas_sitio", { p_dias: diasSel, p_sitio: sitio.id });
       if (r.error || !r.data) { cuerpo.innerHTML = "<p class='p-error'>No se pudieron cargar las analíticas.</p>"; return; }
       datos = r.data;
       pintarAn();
@@ -1707,7 +1829,7 @@
     var r = await fetch("/api/firmar-subida", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ privado: !!privado, resource_type: tipoRes, para_plan: !!(opciones && opciones.paraPlan) })
+      body: JSON.stringify({ privado: !!privado, resource_type: tipoRes, para_plan: !!(opciones && opciones.paraPlan), sitio_id: (opciones && opciones.paraPlan) ? null : (sitio ? sitio.id : null) })
     });
     if (!r.ok) throw new Error("El servidor no firmó la subida");
     var firma = await r.json();

@@ -1567,3 +1567,345 @@ select (select count(*) from public.programas_afiliados) as programas, (select c
 -- sitio, directorio, postulaciones abiertas). Sin publicidad, los
 -- afiliados actuales siguen vendiendo con su enlace.
 alter table public.programas_afiliados add column if not exists publicitado boolean not null default true;
+-- ===== Editores de sitio (nivel unico operativo) =====
+create table if not exists public.sitio_editores (
+  id uuid primary key default gen_random_uuid(),
+  sitio_id uuid not null references public.sitios(id) on delete cascade,
+  usuario_id uuid not null references auth.users(id) on delete cascade,
+  email text not null,
+  estado text not null default 'pendiente' check (estado in ('pendiente','activo')),
+  creado timestamptz not null default now(),
+  unique (sitio_id, usuario_id)
+);
+alter table public.sitio_editores enable row level security;
+
+create or replace function public.es_editor_sitio(p_sitio uuid) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from public.sitio_editores e where e.sitio_id = p_sitio and e.usuario_id = auth.uid() and e.estado = 'activo')
+$$;
+create or replace function public.puede_editar_sitio(p_sitio uuid) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select public.es_dueno(p_sitio) or public.es_editor_sitio(p_sitio)
+$$;
+
+drop policy if exists editores_lectura on public.sitio_editores;
+create policy editores_lectura on public.sitio_editores for select using (
+  usuario_id = auth.uid() or es_dueno(sitio_id) or es_admin_actual());
+drop policy if exists editores_actualiza on public.sitio_editores;
+create policy editores_actualiza on public.sitio_editores for update using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
+drop policy if exists editores_borra on public.sitio_editores;
+create policy editores_borra on public.sitio_editores for delete using (
+  usuario_id = auth.uid() or es_dueno(sitio_id) or es_admin_actual());
+
+create or replace function public.proteger_editor() returns trigger language plpgsql as $$
+begin
+  new.sitio_id := old.sitio_id; new.usuario_id := old.usuario_id; new.email := old.email;
+  return new;
+end $$;
+drop trigger if exists trg_proteger_editor on public.sitio_editores;
+create trigger trg_proteger_editor before update on public.sitio_editores for each row execute function public.proteger_editor();
+
+create or replace function public.notificar_editor_acepta() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+declare v_nombre text; v_sitio text;
+begin
+  if new.estado = 'activo' and old.estado = 'pendiente' then
+    select nombre into v_nombre from public.perfiles where id = new.usuario_id;
+    select nombre into v_sitio from public.sitios where id = new.sitio_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    select s.dueno_id, 'editor', 'Un editor aceptó tu invitación',
+      coalesce(v_nombre, new.email) || ' ya puede editar tu sitio «' || coalesce(v_sitio, '') || '».',
+      'panel.html#editores'
+    from public.sitios s where s.id = new.sitio_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_editor_acepta on public.sitio_editores;
+create trigger trg_editor_acepta after update on public.sitio_editores for each row execute function public.notificar_editor_acepta();
+
+create or replace function public.invitar_editor(p_email text) returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+declare v_sitio record; v_uid uuid; v_id uuid;
+begin
+  select * into v_sitio from public.sitios where dueno_id = auth.uid();
+  if not found then return jsonb_build_object('ok', false, 'error', 'no tenes sitio'); end if;
+  select id into v_uid from auth.users where lower(email) = lower(trim(p_email));
+  if v_uid is null then return jsonb_build_object('ok', false, 'error', 'Esa persona todavía no tiene una cuenta en Emprendika. Pedile que se registre primero.'); end if;
+  if v_uid = auth.uid() then return jsonb_build_object('ok', false, 'error', 'No podés invitarte a vos mismo.'); end if;
+  if exists (select 1 from public.sitio_editores where sitio_id = v_sitio.id and usuario_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'Esa persona ya fue invitada a tu sitio.');
+  end if;
+  insert into public.sitio_editores (sitio_id, usuario_id, email) values (v_sitio.id, v_uid, lower(trim(p_email))) returning id into v_id;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+  values (v_uid, 'editor', 'Te invitaron a editar un sitio',
+    'Te invitaron a ser editor de «' || v_sitio.nombre || '» en Emprendika. Aceptá o rechazá la invitación desde tu panel.',
+    'panel.html');
+  return jsonb_build_object('ok', true, 'id', v_id);
+end $$;
+
+-- Guarda: un editor (no dueno, no admin) no cambia slug, dueno ni plan del sitio
+create or replace function public.proteger_sitio_de_editor() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if auth.uid() is not null and auth.uid() <> old.dueno_id and not public.es_admin_actual() then
+    new.slug := old.slug; new.slug_anterior := old.slug_anterior;
+    new.dueno_id := old.dueno_id; new.plan := old.plan; new.plan_vence := old.plan_vence;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_proteger_sitio_editor on public.sitios;
+create trigger trg_proteger_sitio_editor before update on public.sitios for each row execute function public.proteger_sitio_de_editor();
+
+-- ===== RLS: el editor activo opera el sitio como el dueno =====
+drop policy if exists articulos_crud on public.articulos;
+create policy articulos_crud on public.articulos for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists categorias_crud on public.categorias;
+create policy categorias_crud on public.categorias for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists cursos_crud on public.cursos;
+create policy cursos_crud on public.cursos for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists documentos_crud on public.documentos;
+create policy documentos_crud on public.documentos for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists productos_crud on public.productos;
+create policy productos_crud on public.productos for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists lecciones_crud on public.lecciones;
+create policy lecciones_crud on public.lecciones for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists promociones_crud on public.promociones;
+create policy promociones_crud on public.promociones for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists accesos_productos_gestion on public.accesos_productos;
+create policy accesos_productos_gestion on public.accesos_productos for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists suscripciones_gestion on public.suscripciones;
+create policy suscripciones_gestion on public.suscripciones for all using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists turnos_dueno on public.turnos;
+create policy turnos_dueno on public.turnos for all using (puede_editar_sitio(sitio_id) or es_admin_actual()) with check (puede_editar_sitio(sitio_id) or es_admin_actual());
+drop policy if exists mensajes_dueno on public.mensajes;
+create policy mensajes_dueno on public.mensajes for all using (puede_editar_sitio(sitio_id) or es_admin_actual()) with check (puede_editar_sitio(sitio_id) or es_admin_actual());
+drop policy if exists comprobantes_dueno on public.comprobantes;
+create policy comprobantes_dueno on public.comprobantes for select using (puede_editar_sitio(sitio_id));
+drop policy if exists comprobantes_dueno_edita on public.comprobantes;
+create policy comprobantes_dueno_edita on public.comprobantes for update using (puede_editar_sitio(sitio_id)) with check (puede_editar_sitio(sitio_id));
+drop policy if exists comprobantes_dueno_borra on public.comprobantes;
+create policy comprobantes_dueno_borra on public.comprobantes for delete using (puede_editar_sitio(sitio_id));
+drop policy if exists eventos_leer on public.eventos;
+create policy eventos_leer on public.eventos for select using (puede_editar_sitio(sitio_id) or es_admin_actual());
+drop policy if exists miembros_lectura on public.miembros;
+create policy miembros_lectura on public.miembros for select using (usuario_id = auth.uid() or puede_editar_sitio(sitio_id));
+drop policy if exists miembros_salir on public.miembros;
+create policy miembros_salir on public.miembros for delete using (usuario_id = auth.uid() or puede_editar_sitio(sitio_id));
+drop policy if exists sitios_lectura on public.sitios;
+create policy sitios_lectura on public.sitios for select using (publicado or dueno_id = auth.uid() or es_editor_sitio(id));
+drop policy if exists sitios_editar on public.sitios;
+create policy sitios_editar on public.sitios for update using (dueno_id = auth.uid() or es_editor_sitio(id)) with check (dueno_id = auth.uid() or es_editor_sitio(id));
+drop policy if exists programas_gestion on public.programas_afiliados;
+create policy programas_gestion on public.programas_afiliados for all using (es_admin_actual() or (sitio_id is not null and puede_editar_sitio(sitio_id))) with check (es_admin_actual() or (sitio_id is not null and puede_editar_sitio(sitio_id)));
+drop policy if exists afiliados_gestion on public.afiliados;
+create policy afiliados_gestion on public.afiliados for update using (es_admin_actual() or (exists (select 1 from programas_afiliados p join sitios s on s.id = p.sitio_id where p.id = afiliados.programa_id and puede_editar_sitio(s.id)))) with check (es_admin_actual() or (exists (select 1 from programas_afiliados p join sitios s on s.id = p.sitio_id where p.id = afiliados.programa_id and puede_editar_sitio(s.id))));
+drop policy if exists afiliados_lectura on public.afiliados;
+create policy afiliados_lectura on public.afiliados for select using (usuario_id = auth.uid() or es_admin_actual() or (exists (select 1 from programas_afiliados p join sitios s on s.id = p.sitio_id where p.id = afiliados.programa_id and puede_editar_sitio(s.id))));
+drop policy if exists comisiones_gestion on public.comisiones;
+create policy comisiones_gestion on public.comisiones for update using (es_admin_actual() or (sitio_id is not null and puede_editar_sitio(sitio_id))) with check (es_admin_actual() or (sitio_id is not null and puede_editar_sitio(sitio_id)));
+drop policy if exists comisiones_lectura on public.comisiones;
+create policy comisiones_lectura on public.comisiones for select using (es_admin_actual() or (exists (select 1 from afiliados a where a.id = comisiones.afiliado_id and a.usuario_id = auth.uid())) or (sitio_id is not null and puede_editar_sitio(sitio_id)));
+drop policy if exists liquidaciones_lectura on public.liquidaciones;
+create policy liquidaciones_lectura on public.liquidaciones for select using (es_admin_actual() or (exists (select 1 from afiliados a where a.id = liquidaciones.afiliado_id and a.usuario_id = auth.uid())) or (exists (select 1 from programas_afiliados p join sitios s on s.id = p.sitio_id where p.id = liquidaciones.programa_id and puede_editar_sitio(s.id))));
+drop policy if exists pedidos_ref_lectura on public.pedidos_ref;
+create policy pedidos_ref_lectura on public.pedidos_ref for select using (puede_editar_sitio(sitio_id) or es_admin_actual());
+
+-- ===== RPCs: el editor tambien gestiona ventas y afiliados =====
+create or replace function public.confirmar_pedido_ref(p_id uuid, p_confirmar boolean)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare v_pr record; v_a record; v_p record;
+begin
+  select * into v_pr from public.pedidos_ref where id = p_id and estado = 'pendiente';
+  if not found then return jsonb_build_object('ok', false, 'error', 'pedido inexistente o ya resuelto'); end if;
+  if not public.puede_editar_sitio(v_pr.sitio_id) then
+    return jsonb_build_object('ok', false, 'error', 'sin permiso');
+  end if;
+  if p_confirmar then
+    select * into v_a from public.afiliados where id = v_pr.afiliado_id;
+    select * into v_p from public.programas_afiliados where id = v_a.programa_id;
+    insert into public.comisiones (programa_id, afiliado_id, sitio_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+    values (v_p.id, v_a.id, v_pr.sitio_id, 'whatsapp', coalesce(v_pr.detalle, 'Pedido por WhatsApp'),
+      coalesce(v_pr.monto, 0), v_p.comision_pct, round(coalesce(v_pr.monto, 0) * v_p.comision_pct / 100.0, 2), 0, 'confirmada');
+    update public.pedidos_ref set estado = 'confirmado' where id = p_id;
+  else
+    update public.pedidos_ref set estado = 'descartado' where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true);
+end $function$;
+
+create or replace function public.liquidar_afiliado(p_afiliado uuid, p_medio text, p_nota text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare v_a record; v_p record; v_total numeric; v_liq uuid; v_es_dueno boolean;
+begin
+  select * into v_a from public.afiliados where id = p_afiliado;
+  if not found then return jsonb_build_object('ok', false, 'error', 'afiliado inexistente'); end if;
+  select * into v_p from public.programas_afiliados where id = v_a.programa_id;
+  v_es_dueno := public.es_admin_actual() or (v_p.sitio_id is not null and public.puede_editar_sitio(v_p.sitio_id));
+  if not v_es_dueno then return jsonb_build_object('ok', false, 'error', 'sin permiso'); end if;
+  select coalesce(sum(monto_comision), 0) into v_total from public.comisiones
+    where afiliado_id = p_afiliado and estado = 'confirmada';
+  if v_total <= 0 then return jsonb_build_object('ok', false, 'error', 'sin saldo a liquidar'); end if;
+  insert into public.liquidaciones (programa_id, afiliado_id, monto, medio, nota)
+  values (v_p.id, p_afiliado, v_total, p_medio, p_nota) returning id into v_liq;
+  update public.comisiones set estado = 'pagada', liquidacion_id = v_liq
+    where afiliado_id = p_afiliado and estado = 'confirmada';
+  if v_a.usuario_id is not null then
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_a.usuario_id, 'acceso', '¡Te liquidaron tus comisiones!',
+      'Se marco como pagada tu liquidacion por ' || v_total::text || '. Revisa el detalle en tu panel.', 'panel.html#afiliaciones');
+  end if;
+  return jsonb_build_object('ok', true, 'monto', v_total, 'liquidacion_id', v_liq);
+end $function$;
+drop function if exists public.estadisticas_sitio(integer);
+drop function if exists public.analiticas_sitio(integer);
+CREATE OR REPLACE FUNCTION public.estadisticas_sitio(p_dias integer DEFAULT 30, p_sitio uuid DEFAULT NULL)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_sitio uuid;
+  v_n int := greatest(1, least(coalesce(p_dias, 30), 365));
+  v_desde timestamptz := now() - make_interval(days => greatest(1, least(coalesce(p_dias, 30), 365)));
+  r jsonb;
+begin
+  if p_sitio is not null then
+    if not public.puede_editar_sitio(p_sitio) then return null; end if;
+    v_sitio := p_sitio;
+  else
+    select id into v_sitio from sitios where dueno_id = auth.uid();
+    if v_sitio is null then
+      select sitio_id into v_sitio from public.sitio_editores where usuario_id = auth.uid() and estado = 'activo' order by creado limit 1;
+    end if;
+  end if;
+  if v_sitio is null then return null; end if;
+  select jsonb_build_object(
+    'dias', v_n,
+    'visitas_total', (select count(*) from eventos where sitio_id = v_sitio and creado >= v_desde),
+    'visitas_landing', (select count(*) from eventos where sitio_id = v_sitio and tipo = 'visita' and creado >= v_desde),
+    'por_tipo', coalesce((select jsonb_object_agg(tipo, n) from (select tipo, count(*) as n from eventos where sitio_id = v_sitio and creado >= v_desde group by tipo) t), '{}'::jsonb),
+    'serie', coalesce((select jsonb_agg(jsonb_build_object('dia', d.dia, 'visitas', coalesce(e.n, 0)) order by d.dia)
+      from (select generate_series(((now() at time zone 'America/Argentina/Buenos_Aires')::date - (v_n - 1)), (now() at time zone 'America/Argentina/Buenos_Aires')::date, interval '1 day')::date as dia) d
+      left join (select (creado at time zone 'America/Argentina/Buenos_Aires')::date as dia, count(*) as n from eventos where sitio_id = v_sitio and creado >= v_desde group by 1) e on e.dia = d.dia), '[]'::jsonb),
+    'top_visitados', coalesce((select jsonb_agg(x) from (
+      select jsonb_build_object('tipo', ev.tipo, 'nombre', coalesce(pr.nombre, cu.titulo, dc.titulo, ar.titulo, 'Página'), 'visitas', count(*)) as x
+      from eventos ev
+      left join productos pr on ev.tipo = 'producto' and pr.id = ev.item_id
+      left join cursos cu on ev.tipo = 'curso' and cu.id = ev.item_id
+      left join documentos dc on ev.tipo = 'documento' and dc.id = ev.item_id
+      left join articulos ar on ev.tipo = 'articulo' and ar.id = ev.item_id
+      where ev.sitio_id = v_sitio and ev.creado >= v_desde and ev.tipo <> 'visita'
+      group by ev.tipo, ev.item_id, pr.nombre, cu.titulo, dc.titulo, ar.titulo
+      order by count(*) desc limit 8) t), '[]'::jsonb),
+    'ventas_cantidad', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'aprobado' and creado >= v_desde),
+    'ventas_pendientes', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'pendiente'),
+    'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, cu.precio, dc.precio, 0)) from comprobantes c
+      left join productos pr on pr.id = c.producto_id
+      left join cursos cu on cu.id = c.curso_id
+      left join documentos dc on dc.id = c.documento_id
+      where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.creado >= v_desde), 0),
+    'top_vendidos', coalesce((select jsonb_agg(x) from (
+      select jsonb_build_object('tipo', case when c.producto_id is not null then 'producto' when c.curso_id is not null then 'curso' else 'documento' end,
+        'nombre', coalesce(pr.nombre, cu.titulo, dc.titulo, 'Ítem'), 'cantidad', count(*), 'ingresos', sum(coalesce(c.monto, pr.precio_oferta, pr.precio, cu.precio, dc.precio, 0))) as x
+      from comprobantes c
+      left join productos pr on pr.id = c.producto_id
+      left join cursos cu on cu.id = c.curso_id
+      left join documentos dc on dc.id = c.documento_id
+      where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.creado >= v_desde
+      group by c.producto_id, c.curso_id, c.documento_id, pr.nombre, cu.titulo, dc.titulo
+      order by count(*) desc limit 8) t), '[]'::jsonb)
+  ) into r;
+  return r;
+end $function$;
+CREATE OR REPLACE FUNCTION public.analiticas_sitio(p_dias integer DEFAULT 30, p_sitio uuid DEFAULT NULL)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_sitio uuid;
+  v_n int := greatest(1, least(coalesce(p_dias, 30), 365));
+  v_desde timestamptz := now() - make_interval(days => greatest(1, least(coalesce(p_dias, 30), 365)));
+  r jsonb;
+begin
+  if p_sitio is not null then
+    if not public.puede_editar_sitio(p_sitio) then return null; end if;
+    v_sitio := p_sitio;
+  else
+    select id into v_sitio from sitios where dueno_id = auth.uid();
+    if v_sitio is null then
+      select sitio_id into v_sitio from public.sitio_editores where usuario_id = auth.uid() and estado = 'activo' order by creado limit 1;
+    end if;
+  end if;
+  if v_sitio is null then return null; end if;
+  select jsonb_build_object(
+    'dias', v_n,
+    'visitas_landing', (select count(*) from eventos where sitio_id = v_sitio and tipo = 'visita' and creado >= v_desde),
+    'visitas_fichas', (select count(*) from eventos where sitio_id = v_sitio and tipo <> 'visita' and creado >= v_desde),
+    'ventas', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'aprobado' and creado >= v_desde),
+    'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, cu.precio, dc.precio, 0)) from comprobantes c
+      left join productos pr on pr.id = c.producto_id
+      left join cursos cu on cu.id = c.curso_id
+      left join documentos dc on dc.id = c.documento_id
+      where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.creado >= v_desde), 0),
+    'items', coalesce((select jsonb_agg(x order by (x->>'visitas')::int desc, (x->>'ventas')::int desc, x->>'nombre') from (
+      select jsonb_build_object(
+        'tipo', case when pr.tipo = 'servicio' then 'servicio' else 'producto' end,
+        'id', pr.id, 'nombre', pr.nombre,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'producto' and ev.item_id = pr.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.producto_id = pr.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, 0)) from comprobantes c left join productos pr2 on pr2.id = c.producto_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.producto_id = pr.id and c.creado >= v_desde), 0),
+        'turnos', case when pr.tipo = 'servicio' then (select count(*) from turnos t where t.sitio_id = v_sitio and t.producto_id = pr.id and t.estado = 'confirmado' and t.fecha >= (now() at time zone 'America/Argentina/Buenos_Aires')::date - v_n) else null end
+      ) as x from productos pr where pr.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'curso', 'id', cu.id, 'nombre', cu.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'curso' and ev.item_id = cu.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.curso_id = cu.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, cu.precio, 0)) from comprobantes c left join cursos cu2 on cu2.id = c.curso_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.curso_id = cu.id and c.creado >= v_desde), 0),
+        'turnos', null
+      ) from cursos cu where cu.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'documento', 'id', dc.id, 'nombre', dc.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'documento' and ev.item_id = dc.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.documento_id = dc.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, dc.precio, 0)) from comprobantes c left join documentos dc2 on dc2.id = c.documento_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.documento_id = dc.id and c.creado >= v_desde), 0),
+        'turnos', null
+      ) from documentos dc where dc.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'articulo', 'id', ar.id, 'nombre', ar.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'articulo' and ev.item_id = ar.id and ev.creado >= v_desde),
+        'ventas', 0, 'ingresos', 0, 'turnos', null
+      ) from articulos ar where ar.sitio_id = v_sitio
+    ) t), '[]'::jsonb)
+  ) into r;
+  return r;
+end $function$;
+CREATE OR REPLACE FUNCTION public.metricas_afiliados(p_programa uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_p record; v_ok boolean;
+begin
+  select * into v_p from public.programas_afiliados where id = p_programa;
+  if not found then return '[]'::jsonb; end if;
+  v_ok := public.es_admin_actual() or (v_p.sitio_id is not null and exists (select 1 from public.sitios s where s.id = v_p.sitio_id and public.puede_editar_sitio(s.id)));
+  if not v_ok then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(x order by (x->>'ingresos')::numeric desc) from (
+    select jsonb_build_object(
+      'afiliado_id', a.id, 'nombre', a.nombre, 'codigo', a.codigo, 'estado', a.estado,
+      'clicks', (select count(*) from public.eventos ev where ev.tipo = 'ref' and ev.item_id = a.id
+                   and ((v_p.scope = 'sitio' and ev.sitio_id = v_p.sitio_id) or (v_p.scope = 'plataforma' and ev.sitio_id is null))),
+      'ventas', (select count(*) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')),
+      'ingresos', coalesce((select sum(c.monto_base) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')), 0),
+      'comisiones', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')), 0),
+      'a_pagar', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado = 'confirmada'), 0),
+      'pagado', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado = 'pagada'), 0)
+    ) as x from public.afiliados a where a.programa_id = p_programa and a.estado <> 'rechazado') t), '[]'::jsonb);
+end $function$;

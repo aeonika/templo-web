@@ -70,6 +70,11 @@ module.exports = async function (req, res) {
   if (!sitio) return res.status(404).json({ error: "Sitio no encontrado" });
 
   let acceso = sitio.dueno_id === uid;
+  if (!acceso) {
+    const { data: ed } = await admin.from("sitio_editores").select("id")
+      .eq("sitio_id", item.sitio_id).eq("usuario_id", uid).eq("estado", "activo").maybeSingle();
+    acceso = !!ed;
+  }
   let esPago = false;
   if (!acceso && esLeccion) {
     esPago = !item.es_preview;
