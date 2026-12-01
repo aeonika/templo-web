@@ -25,6 +25,36 @@ module.exports = async function (req, res) {
   const uid = ud.user.id;
 
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+  // Comprobante de una solicitud de plan: lo ve su dueno o el admin.
+  if (cuerpo.solicitud_plan_id) {
+    const { data: sol } = await admin.from("solicitudes_planes").select("*").eq("id", cuerpo.solicitud_plan_id).maybeSingle();
+    if (!sol || !sol.archivo_cloudinary_id) return res.status(404).json({ error: "Contenido no encontrado" });
+    let okSol = sol.usuario_id === uid;
+    if (!okSol) {
+      const { data: pf } = await admin.from("perfiles").select("es_admin").eq("id", uid).maybeSingle();
+      okSol = !!(pf && pf.es_admin);
+    }
+    if (!okSol) return res.status(403).json({ error: "Sin acceso a este contenido" });
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD,
+      api_key: process.env["CLOUDINARY_" + "API_KEY"],
+      api_secret: process.env["CLOUDINARY_" + "API_SECRET"],
+      secure: true
+    });
+    const rtSol = sol.archivo_tipo || "image";
+    let pidSol = sol.archivo_cloudinary_id, fmtSol = "";
+    if (rtSol !== "raw") {
+      const pSol = pidSol.lastIndexOf(".");
+      if (pSol > 0) { fmtSol = pidSol.slice(pSol + 1); pidSol = pidSol.slice(0, pSol); }
+    }
+    const urlSol = cloudinary.utils.private_download_url(pidSol, fmtSol, {
+      type: "authenticated",
+      resource_type: rtSol,
+      expires_at: Math.floor(Date.now() / 1000) + MINUTOS * 60,
+      attachment: rtSol === "raw"
+    });
+    return res.status(200).json({ url: urlSol, vence_en_minutos: MINUTOS });
+  }
   const esLeccion = !!cuerpo.leccion_id;
   const esProducto = !!cuerpo.producto_id;
   const id = cuerpo.leccion_id || cuerpo.documento_id || cuerpo.producto_id;

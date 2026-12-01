@@ -736,6 +736,8 @@
   // ============================================================ planes y codigos
   async function vistaPlanes(cont) {
     cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Los códigos los creás vos: descuento, duración del beneficio y plan. El cliente lo canjea desde su panel y el plan de su sitio se actualiza solo. Al 100% con duración en días, el código es una prueba gratuita; al 100% sin duración, un beneficio permanente (betatesters, amigos).</p>" +
+      "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por 30 días (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
+      "<div class='a-grupo'><h3>Métodos de pago de la plataforma</h3><p class='bajada'>Los datos que ve el cliente al pagar su plan (los mismos tipos que en las tiendas: link, QR o datos para transferir). Sin métodos cargados, el cliente solo puede pedir los datos por WhatsApp.</p><div id='a-pagos-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Planes: precio, módulos y límites</h3><p class='bajada'>Esto manda en el panel de cada cliente al instante: un módulo apagado se bloquea con su candado, el tipo Digital de los productos sigue la opción «Productos digitales» y los límites cortan la creación al llegar (lo ya creado nunca se oculta ni se borra). Límite vacío = sin límite.</p><div id='a-planes-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-cod-grid'><div><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
@@ -838,6 +840,94 @@
       if (elC) { elC.addEventListener("input", syncPreviewCod); elC.addEventListener("change", syncPreviewCod); }
     });
     syncPreviewCod();
+    pintarSolicitudes();
+    pintarPagosPlataforma();
+    async function pintarSolicitudes() {
+      var lista = $("#a-sol-lista");
+      if (!lista) return;
+      var r = await TW.sb.rpc("admin_solicitudes_planes");
+      var filas = r.data || [];
+      if (!filas.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay solicitudes.</p>"; return; }
+      var chip = { pendiente: "En espera", aprobado: "Aprobado", rechazado: "Rechazado" };
+      lista.innerHTML = filas.map(function (f) {
+        return "<div class='a-fila'><div class='a-fila-info'><strong>" + esc(f.nombre || f.email) + "</strong>" +
+          "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + "</span></div>" +
+          "<span class='a-chip a-chip-" + f.estado + "'>" + (chip[f.estado] || f.estado) + "</span>" +
+          "<button class='btn btn-chico' data-sol-ver='" + f.id + "' type='button'>Comprobante</button>" +
+          (f.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-sol-ok='" + f.id + "' type='button'>Aprobar</button><button class='btn btn-chico' data-sol-no='" + f.id + "' type='button'>Rechazar</button>" : "") +
+          "</div>";
+      }).join("");
+      lista.querySelectorAll("[data-sol-ver]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          b.disabled = true;
+          var url = await TW.urlFirmada({ solicitud_plan_id: b.getAttribute("data-sol-ver") });
+          b.disabled = false;
+          if (url) window.open(url, "_blank"); else aviso(false, "No se pudo abrir el comprobante.");
+        });
+      });
+      lista.querySelectorAll("[data-sol-ok]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          var r2 = await TW.sb.rpc("admin_resolver_solicitud_plan", { p_id: b.getAttribute("data-sol-ok"), p_aprobar: true });
+          if (r2.error || (r2.data && !r2.data.ok)) { aviso(false, "No se pudo aprobar."); return; }
+          aviso(true, "Solicitud aprobada: el cliente ya puede crear su sitio.");
+          pintarSolicitudes();
+        });
+      });
+      lista.querySelectorAll("[data-sol-no]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          var r2 = await TW.sb.rpc("admin_resolver_solicitud_plan", { p_id: b.getAttribute("data-sol-no"), p_aprobar: false });
+          if (r2.error || (r2.data && !r2.data.ok)) { aviso(false, "No se pudo rechazar."); return; }
+          aviso(true, "Solicitud rechazada.");
+          pintarSolicitudes();
+        });
+      });
+    }
+    async function pintarPagosPlataforma() {
+      var zona = $("#a-pagos-editor");
+      if (!zona) return;
+      var metodos = [];
+      var rc = await TW.sb.from("config_plataforma").select("valor").eq("clave", "plataforma_pagos").maybeSingle();
+      if (rc.data && rc.data.valor) { try { metodos = JSON.parse(rc.data.valor); } catch (e) { metodos = []; } }
+      if (!Array.isArray(metodos)) metodos = [];
+      function pintar() {
+        zona.innerHTML = metodos.map(function (m, i) {
+          var datosTxt = m.tipo === "datos" && Array.isArray(m.datos) ? m.datos.map(function (d) { return (d.etiqueta || "") + ": " + (d.valor || ""); }).join("\n") : "";
+          return "<div class='a-pago-fila'>" +
+            "<label class='a-campo'>Servicio <input type='text' data-pg='" + i + "' data-k='servicio' value='" + esc(m.servicio || "") + "' placeholder='Mercado Pago'></label>" +
+            "<label class='a-campo'>Tipo <select data-pg='" + i + "' data-k='tipo'><option value='link'" + (m.tipo === "link" ? " selected" : "") + ">Link de pago</option><option value='qr'" + (m.tipo === "qr" ? " selected" : "") + ">QR</option><option value='datos'" + (m.tipo === "datos" ? " selected" : "") + ">Datos para transferir</option></select></label>" +
+            "<label class='a-campo'>Link o URL del QR <input type='text' data-pg='" + i + "' data-k='url' value='" + esc(m.url || "") + "' placeholder='https://…'></label>" +
+            "<label class='a-campo'>Datos (uno por línea: Etiqueta: valor) <textarea data-pg='" + i + "' data-k='datos' rows='2' placeholder='Alias: emprendika.pagos'>" + esc(datosTxt) + "</textarea></label>" +
+            "<button class='btn btn-chico' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>";
+        }).join("") +
+          "<div class='a-portada-form'><button class='btn' id='a-pg-agregar' type='button'>+ Agregar método</button>" +
+          "<button class='btn btn-primario' id='a-pg-guardar' type='button'>Guardar métodos</button></div>";
+        zona.querySelectorAll("[data-pg]").forEach(function (el) {
+          el.addEventListener("input", function () {
+            var i2 = Number(el.getAttribute("data-pg")), k = el.getAttribute("data-k");
+            if (k === "datos") {
+              metodos[i2].datos = el.value.split("\n").map(function (ln) {
+                var p = ln.indexOf(":");
+                return p > 0 ? { etiqueta: ln.slice(0, p).trim(), valor: ln.slice(p + 1).trim() } : (ln.trim() ? { etiqueta: "Dato", valor: ln.trim() } : null);
+              }).filter(Boolean);
+            } else metodos[i2][k] = el.value;
+          });
+          el.addEventListener("change", function () { if (el.getAttribute("data-k") === "tipo") pintar(); });
+        });
+        zona.querySelectorAll("[data-pg-borrar]").forEach(function (b) {
+          b.addEventListener("click", function () { metodos.splice(Number(b.getAttribute("data-pg-borrar")), 1); pintar(); });
+        });
+        $("#a-pg-agregar").addEventListener("click", function () { metodos.push({ servicio: "", tipo: "link", url: "" }); pintar(); });
+        $("#a-pg-guardar").addEventListener("click", async function () {
+          var limpios = metodos.filter(function (m) { return m && (m.servicio || m.url || (m.datos && m.datos.length)); });
+          var r2 = await TW.sb.from("config_plataforma").upsert({ clave: "plataforma_pagos", valor: JSON.stringify(limpios) }, { onConflict: "clave" });
+          if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); return; }
+          metodos = limpios;
+          aviso(true, "Métodos de pago guardados.");
+          pintar();
+        });
+      }
+      pintar();
+    }
     async function pintarCodigos() {
       var rc = await TW.sb.from("codigos_plataforma").select("*").order("creado", { ascending: false });
       var rj = await TW.sb.from("codigos_canjes").select("codigo_id");

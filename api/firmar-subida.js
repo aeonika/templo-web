@@ -26,6 +26,7 @@ module.exports = async function (req, res) {
     .eq("dueno_id", ud.user.id).maybeSingle();
   let folder;
   if (sitio) folder = "templo-web/" + sitio.id;
+  else if (privado && cuerpo.para_plan) folder = "templo-web/planes/" + ud.user.id;
   else if (!privado && resourceType === "image") folder = "templo-web/usuarios/" + ud.user.id;
   else return res.status(403).json({ error: "El usuario no tiene un sitio" });
 

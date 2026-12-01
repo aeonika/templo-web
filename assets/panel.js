@@ -1237,7 +1237,7 @@
     var r = await fetch("/api/firmar-subida", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ privado: !!privado, resource_type: tipoRes })
+      body: JSON.stringify({ privado: !!privado, resource_type: tipoRes, para_plan: !!(opciones && opciones.paraPlan) })
     });
     if (!r.ok) throw new Error("El servidor no firmó la subida");
     var firma = await r.json();
@@ -2285,11 +2285,12 @@
   function vistaSitio(cont) {
     if (!sitio && !(miPerfil && miPerfil.puede_crear_sitio)) {
       cont.innerHTML = "<h2>Vendé con tu propio sitio</h2>" +
-        "<p class='bajada'>Los sitios de Emprendika se contratan de forma personal: elegís tu plan, coordinamos el pago y te habilitamos la creación acá mismo. No hay plan gratuito.</p>" +
-        "<div class='d-stats' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
-        "<div class='p-bloque'><h3>Cómo sigue</h3>" +
-        "<p>Escribinos por WhatsApp contándonos qué querés vender. Cuando tu plan esté confirmado, este mismo lugar se convierte en el creador de tu sitio.</p>" +
-        "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div>" +
+        "<p class='bajada'>Elegí tu plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, este mismo lugar se convierte en el creador de tu sitio. No hay plan gratuito.</p>" +
+        "<div id='g-estado'></div>" +
+        "<div class='g-planes' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
+        "<div class='p-bloque'><h3>Otras vías</h3>" +
+        "<p>¿Preferís coordinarlo por chat? Escribinos por WhatsApp contándonos qué querés vender.</p>" +
+        "<div class='p-acciones'><a class='btn' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div>" +
         "<h3 class='d-sub'>¿Tenés un código?</h3>" +
         "<p>Si te invitaron con un cupón (de descuento, de prueba o permanente), escribilo acá: habilita tu sitio al instante, con el plan del código.</p>" +
         "<div class='p-acciones'><input type='text' id='g-codigo' placeholder='Tu código' autocomplete='off' style='flex:1;min-width:180px'>" +
@@ -2308,14 +2309,101 @@
         msg.textContent = "";
         location.reload();
       });
+      var NOMBRES_PLAN = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      function gFeatures(pk) {
+        var d = TW.cfgPlan(pk);
+        var lim = function (clave, et) { return d.limites[clave] == null ? et + " sin límite" : "Hasta " + d.limites[clave] + " " + et.toLowerCase(); };
+        return [
+          { ok: true, t: "Tu tienda con venta por WhatsApp" },
+          { ok: true, t: lim("productos", "Productos") },
+          { ok: !!d.modulos.cursos, t: lim("cursos", "Cursos") + " y talleres" },
+          { ok: !!d.modulos.documentos, t: lim("documentos", "Documentos") + " pagos" },
+          { ok: !!d.modulos.articulos, t: "Artículos y blog" },
+          { ok: !!d.digitales, t: "Productos digitales con descarga" }
+        ];
+      }
       TW.cargarPlanes().then(function () {
         var caja = document.getElementById("g-planes");
         if (!caja) return;
-        var defs = [["basico", "Básico", "Tu tienda con venta por WhatsApp"], ["premium", "Premium", "Tienda completa: cursos, documentos, artículos y productos digitales"], ["pro", "Pro", "Todo Premium, sin límites de catálogo"]];
-        caja.innerHTML = defs.map(function (d) {
-          return "<div class='d-stat' style='cursor:default'><span class='d-stat-num'>" + esc(TW.precio(TW.cfgPlan(d[0]).precio) || "") + "</span><span class='d-stat-et'>" + d[1] + " · /mes</span><p class='p-ayuda' style='margin:6px 0 0'>" + d[2] + "</p></div>";
+        caja.innerHTML = ["basico", "premium", "pro"].map(function (pk) {
+          var d = TW.cfgPlan(pk);
+          return "<article class='g-plan" + (pk === "premium" ? " g-pop" : "") + "'>" +
+            (pk === "premium" ? "<span class='g-pop-badge'>El más elegido</span>" : "") +
+            "<h3 class='g-plan-nombre'>" + NOMBRES_PLAN[pk] + "</h3>" +
+            "<div class='g-plan-precio'>" + esc(TW.precio(d.precio)) + "<span class='g-plan-por'>/mes</span></div>" +
+            "<ul class='g-feats'>" + gFeatures(pk).map(function (f) {
+              return "<li class='" + (f.ok ? "ok" : "no") + "'>" + (f.ok ? "✓ " : "— ") + esc(f.t) + "</li>";
+            }).join("") + "</ul>" +
+            "<button class='btn " + (pk === "premium" ? "btn-primario" : "") + " g-elegir' data-plan='" + pk + "' type='button'>Elegir " + NOMBRES_PLAN[pk] + "</button></article>";
         }).join("");
+        caja.querySelectorAll(".g-elegir").forEach(function (b) {
+          b.addEventListener("click", function () { gAbrirPago(b.getAttribute("data-plan")); });
+        });
       });
+      TW.sb.from("solicitudes_planes").select("plan, estado, creado").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
+        var zona = document.getElementById("g-estado");
+        if (!zona || !r.data) return;
+        if (r.data.estado === "pendiente") zona.innerHTML = "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.</p>";
+        else if (r.data.estado === "rechazado") zona.innerHTML = "<p class='g-aviso g-aviso-mal'>Tu última solicitud de plan fue rechazada. Revisá los datos de pago y volvé a intentarlo, o escribinos por WhatsApp.</p>";
+      });
+      async function gAbrirPago(pk) {
+        var viejoM = document.getElementById("g-modal");
+        if (viejoM) viejoM.remove();
+        var d = TW.cfgPlan(pk);
+        var metodos = [];
+        var rc = await TW.sb.from("config_plataforma").select("valor").eq("clave", "plataforma_pagos").maybeSingle();
+        if (rc.data && rc.data.valor) {
+          try { metodos = JSON.parse(rc.data.valor).map(function (m) { return TW.normalizarMetodo(m, "AR"); }).filter(Boolean); } catch (e) { metodos = []; }
+        }
+        var ov = document.createElement("div");
+        ov.className = "g-modal-fondo";
+        ov.id = "g-modal";
+        ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
+          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(d.precio)) + "/mes</h3>" +
+          "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
+          (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
+            metodos.map(function (m) {
+              if (m.tipo === "datos") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong>" + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + "</div>";
+              if (m.tipo === "qr") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'></div>";
+              return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a></div>";
+            }).join("") +
+            "<label class='g-campo'>Comprobante (foto o PDF) <input type='file' id='g-archivo' accept='image/*,.pdf'></label>" +
+            "<label class='g-campo'>Tu WhatsApp (opcional) <input type='text' id='g-wpp' placeholder='11 5555 5555' autocomplete='off'></label>" +
+            "<p class='p-error' id='g-pago-msg'></p>" +
+            "<div class='p-acciones'><button class='btn btn-primario' id='g-enviar' type='button'>Ya pagué: enviar comprobante</button></div>"
+          : "<p>Todavía no cargamos los datos de pago acá. Escribinos por WhatsApp y te los pasamos al instante.</p>" +
+            "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20el%20plan%20" + NOMBRES_PLAN[pk] + "%20de%20Emprendika.' target='_blank' rel='noopener'>Pedir los datos por WhatsApp</a></div>") +
+          "</div>";
+        document.body.appendChild(ov);
+        function cerrar() { ov.remove(); }
+        ov.addEventListener("click", function (e) { if (e.target === ov) cerrar(); });
+        ov.querySelector(".g-modal-x").addEventListener("click", cerrar);
+        var btnEnv = document.getElementById("g-enviar");
+        if (btnEnv) btnEnv.addEventListener("click", async function () {
+          var msg = document.getElementById("g-pago-msg");
+          var arch = document.getElementById("g-archivo").files[0];
+          if (!arch) { msg.textContent = "Subí el comprobante para que podamos verificar tu pago."; return; }
+          btnEnv.disabled = true; msg.textContent = "";
+          btnEnv.textContent = "Subiendo…";
+          try {
+            var up = await subirCloudinary(arch, true, { paraPlan: true });
+            var ins = await TW.sb.from("solicitudes_planes").insert({
+              usuario_id: user.id, plan: pk, monto: d.precio,
+              whatsapp: (document.getElementById("g-wpp").value || "").trim() || null,
+              archivo_url: up.secure_url, archivo_cloudinary_id: up.public_id, archivo_tipo: up.resource_type
+            });
+            if (ins.error) throw new Error(ins.error.message);
+            ov.querySelector(".g-modal").innerHTML = "<div class='g-modal-cab'><h3>¡Comprobante enviado!</h3><button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
+              "<p>Recibimos el comprobante de tu plan " + NOMBRES_PLAN[pk] + ". Lo revisamos y, cuando esté aprobado, acá mismo se habilita el creador de tu sitio. Te avisamos por las notificaciones del panel.</p>" +
+              "<div class='p-acciones'><button class='btn btn-primario' id='g-ok' type='button'>Entendido</button></div>";
+            ov.querySelector(".g-modal-x").addEventListener("click", function () { cerrar(); location.reload(); });
+            document.getElementById("g-ok").addEventListener("click", function () { cerrar(); location.reload(); });
+          } catch (e2) {
+            msg.textContent = "No se pudo enviar: " + e2.message;
+            btnEnv.disabled = false; btnEnv.textContent = "Ya pagué: enviar comprobante";
+          }
+        });
+      }
       return;
     }
     if (!sitio) {

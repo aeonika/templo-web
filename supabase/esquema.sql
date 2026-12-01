@@ -1130,3 +1130,16 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- perfil; aplicar_plan_pendiente lo vuelca al sitio recien creado
 -- (la vigencia corre desde la creacion). proteger_perfil acepta el
 -- bypass app.desde_canje y protege tambien los campos nuevos.
+
+-- 2026-12-01 (pago de planes con comprobante, pedido de Cristian): la
+-- pantalla de contratacion es una pagina de ventas — tarjetas de
+-- planes con caracteristicas y boton Elegir que abre el pago: metodos
+-- de la PLATAFORMA (config_plataforma.plataforma_pagos, editor en
+-- Admin -> Planes y codigos) + subida del comprobante (Cloudinary
+-- authenticated, carpeta templo-web/planes/<uid> via firmar-subida
+-- para_plan; lectura firmada por api/firmar con solicitud_plan_id).
+-- Tabla solicitudes_planes (RLS: el dueno crea y lee las suyas; el
+-- admin todo) + RPC admin_solicitudes_planes y
+-- admin_resolver_solicitud_plan: al aprobar, puede_crear_sitio +
+-- plan_pendiente del plan elegido con 30 dias (corre desde la
+-- creacion del sitio) + notificacion; al rechazar, notificacion.
