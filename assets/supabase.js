@@ -537,6 +537,74 @@
         }).catch(function () {});
       } catch (e) {}
     },
+    // ---------- Afiliados: captura del ?ref= y resolucion ----------
+    // El codigo viaja en el enlace (?ref=); se guarda 30 dias en el
+    // navegador (ultimo click) y se resuelve contra la base: solo
+    // afiliados aprobados de programas activos. El click se cuenta
+    // como evento 'ref' (una vez por sesion).
+    refGuardado: function () {
+      try {
+        var raw = localStorage.getItem("tw_ref");
+        if (!raw) return null;
+        var d = JSON.parse(raw);
+        if (!d || !d.codigo || !d.ts || (Date.now() - d.ts) > 30 * 24 * 3600 * 1000) return null;
+        return d;
+      } catch (e) { return null; }
+    },
+    capturarRef: function () {
+      try {
+        var codigo = new URLSearchParams(location.search).get("ref");
+        if (!codigo) return;
+        codigo = String(codigo).trim().slice(0, 60);
+        if (!codigo) return;
+        var previo = TW.refGuardado();
+        if (!previo || previo.codigo !== codigo) {
+          localStorage.setItem("tw_ref", JSON.stringify({ codigo: codigo, ts: Date.now() }));
+          localStorage.removeItem("tw_ref_data");
+        }
+        TW.resolverRefActual();
+      } catch (e) {}
+    },
+    refCacheSync: function () {
+      try {
+        var g = TW.refGuardado();
+        if (!g) return null;
+        var raw = localStorage.getItem("tw_ref_data");
+        if (!raw) return null;
+        var c = JSON.parse(raw);
+        return c && c.codigo === g.codigo ? c.data : null;
+      } catch (e) { return null; }
+    },
+    resolverRefActual: function () {
+      var g = TW.refGuardado();
+      if (!g) return Promise.resolve(null);
+      var cache = TW.refCacheSync();
+      if (cache) return Promise.resolve(cache);
+      if (!TW.sb) return Promise.resolve(null);
+      return TW.sb.rpc("resolver_ref", { p_codigo: g.codigo }).then(function (r) {
+        var d = r && r.data && r.data.ok ? r.data : null;
+        if (d) {
+          d.codigo = g.codigo;
+          try { localStorage.setItem("tw_ref_data", JSON.stringify({ codigo: g.codigo, data: d })); } catch (e) {}
+          if (TW.registrarVisita) TW.registrarVisita(d.scope === "sitio" ? d.sitio_id : null, "ref", d.afiliado_id);
+        }
+        return d;
+      }, function () { return null; });
+    },
+    refParaSitio: function (sitioId) {
+      var d = TW.refCacheSync();
+      return d && d.scope === "sitio" && d.sitio_id === sitioId ? d : null;
+    },
+    // Al iniciar sesion, si el usuario llego por un afiliado de la
+    // plataforma, su cuenta queda referida para siempre.
+    vincularReferido: function (usuarioId) {
+      return TW.resolverRefActual().then(function (d) {
+        if (!d || d.scope !== "plataforma" || !usuarioId || !TW.sb) return;
+        return TW.sb.from("perfiles").update({ referido_afiliado_id: d.afiliado_id })
+          .eq("id", usuarioId).is("referido_afiliado_id", null)
+          .then(function () {}, function () {});
+      });
+    },
     // Planes de la plataforma. El Basico limita modulos (cursos,
     // documentos y articulos); las plantillas son todas en todos los
     // planes. plan_vence en el pasado = sitio en pausa.
@@ -954,10 +1022,29 @@
         });
         lineas.push("");
         lineas.push("*Total" + (sinPrecio() ? " parcial" : "") + ": " + TW.precio(total(), moneda()) + "*");
+        var refCar = TW.refCacheSync ? TW.refCacheSync() : null;
+        var refSitio = refCar && refCar.scope === "sitio" && refCar.sitio_id === sitio.id ? refCar : null;
+        if (refSitio) {
+          if (Number(refSitio.descuento_pct) > 0 && !sinPrecio()) {
+            var totDesc = Math.round(total() * (1 - Number(refSitio.descuento_pct) / 100));
+            lineas.push("Tengo un descuento de afiliado del " + refSitio.descuento_pct + "%: *total con descuento " + TW.precio(totDesc, moneda()) + "*");
+          } else {
+            lineas.push("Vengo por el enlace de un afiliado.");
+          }
+        }
         if (metodosGen.length) {
           var nombresPago = [];
           metodosGen.forEach(function (m) { if (m.servicio && nombresPago.indexOf(m.servicio) === -1) nombresPago.push(m.servicio); });
           if (nombresPago.length) lineas.push("Pago: " + nombresPago.slice(0, 4).join(", "));
+        }
+        if (refSitio) {
+          try {
+            fetch(cfg.SUPABASE_URL + "/rest/v1/pedidos_ref", {
+              method: "POST", keepalive: true,
+              headers: { "apikey": cfg.SUPABASE_ANON, "Authorization": "Bearer " + cfg.SUPABASE_ANON, "Content-Type": "application/json", "Prefer": "return=minimal" },
+              body: JSON.stringify({ sitio_id: sitio.id, afiliado_id: refSitio.afiliado_id, detalle: items.map(function (it) { var pr = catalogo[it.id]; return pr ? pr.nombre + " x" + it.cant : ""; }).filter(Boolean).join(", ").slice(0, 300), monto: total() })
+            }).catch(function () {});
+          } catch (e) {}
         }
         window.open("https://wa.me/" + numero + "?text=" + encodeURIComponent(lineas.join("\n")), "_blank", "noopener");
       });
@@ -1166,4 +1253,5 @@
     t.dataset.sinLiviana = "1";
     t.src = src.replace(/\/image\/upload\/w_[^/]+\//, "/image/upload/");
   }, true);
+  try { window.TW.capturarRef(); } catch (e) {}
 })();

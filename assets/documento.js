@@ -48,6 +48,19 @@
   if (!rd.data) { error("Este documento no existe."); return; }
   var doc = rd.data;
   if (doc && TW.registrarVisita) TW.registrarVisita(sitio.id, "documento", doc.id);
+  var refDet = null, precioRef = null, descRef = 0;
+  if (TW.resolverRefActual) {
+    var rdRef = await TW.resolverRefActual();
+    if (rdRef && rdRef.scope === "sitio" && rdRef.sitio_id === sitio.id) {
+      refDet = rdRef;
+      var baseRef = (doc.precio != null ? Number(doc.precio) : null);
+      if (Number(rdRef.descuento_pct) > 0 && baseRef != null && Number(baseRef) > 0) {
+        precioRef = Math.round(Number(baseRef) * (1 - Number(rdRef.descuento_pct) / 100));
+        descRef = Number(baseRef) - precioRef;
+      }
+    }
+  }
+
   document.title = doc.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
@@ -92,6 +105,7 @@
     '<p class="s-tipo">Documento</p><h1>' + TW.esc(doc.titulo) + "</h1>" +
     (doc.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(doc.descripcion) + "</div>" : "") +
     '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, doc.moneda)) + "</p>" +
+    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, doc.moneda) + '</strong></p>' : "") +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
     pagosHtml + comprobanteHtml;
@@ -143,6 +157,7 @@
         var datos = await TW.subirComprobante(arch);
         var r = await TW.sb.from("comprobantes").insert({
           sitio_id: sitio.id, alumno_id: usuario.id, documento_id: doc.id,
+          afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null, 
           archivo_url: datos.secure_url,
           nota: document.getElementById("comp-nota").value.trim()
         });

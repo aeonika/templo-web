@@ -98,6 +98,23 @@
     (sitio.footer_texto ? "<p>" + TW.esc(sitio.footer_texto) + "</p>" : "") +
     TW.pieContacto(sitio) +
     '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
+  // Afiliados: banner si el visitante llego por un enlace de este
+  // sitio, y enlace para postularse si el sitio tiene programa.
+  (async function () {
+    try {
+      var rProgSitio = await TW.sb.from("programas_afiliados").select("id, activo").eq("sitio_id", sitio.id).eq("scope", "sitio").maybeSingle();
+      if (rProgSitio.data && rProgSitio.data.activo) {
+        var pieCont = footer.querySelector(".contenedor");
+        if (pieCont) pieCont.insertAdjacentHTML("beforeend", '<p class="credito"><a href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">¿Querés ganar vendiendo nuestros productos? Sumate como afiliado</a></p>');
+      }
+      if (TW.resolverRefActual) {
+        var rdSitio = await TW.resolverRefActual();
+        if (rdSitio && rdSitio.scope === "sitio" && rdSitio.sitio_id === sitio.id && Number(rdSitio.descuento_pct) > 0) {
+          main.insertAdjacentHTML("afterbegin", '<div class="contenedor"><p class="s-ref-banner">Llegaste por el enlace de ' + TW.esc(rdSitio.nombre || "un afiliado") + ": tenés <strong>" + rdSitio.descuento_pct + "% de descuento</strong> en tus compras con comprobante en este sitio.</p></div>");
+        }
+      }
+    } catch (e) {}
+  })();
   // ---------- vista de un articulo
   if (artSlug) {
     var ra = await TW.sb.from("articulos").select("*")

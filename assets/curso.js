@@ -49,6 +49,19 @@
   if (!rc.data) { error("Este curso no existe."); return; }
   var curso = rc.data;
   if (curso && TW.registrarVisita) TW.registrarVisita(sitio.id, "curso", curso.id);
+  var refDet = null, precioRef = null, descRef = 0;
+  if (TW.resolverRefActual) {
+    var rdRef = await TW.resolverRefActual();
+    if (rdRef && rdRef.scope === "sitio" && rdRef.sitio_id === sitio.id) {
+      refDet = rdRef;
+      var baseRef = (curso.precio != null ? Number(curso.precio) : null);
+      if (Number(rdRef.descuento_pct) > 0 && baseRef != null && Number(baseRef) > 0) {
+        precioRef = Math.round(Number(baseRef) * (1 - Number(rdRef.descuento_pct) / 100));
+        descRef = Number(baseRef) - precioRef;
+      }
+    }
+  }
+
   document.title = curso.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
@@ -100,6 +113,7 @@
     "<h1>" + TW.esc(curso.titulo) + "</h1>" +
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +
     (curso.precio != null ? '<p class="s-precio">' + TW.precio(curso.precio, curso.moneda) + "</p>" : "") +
+    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, curso.moneda) + '</strong></p>' : "") +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
     '<div id="aula-player"></div>' +
     '<div class="aula-lecciones">' +
@@ -138,6 +152,7 @@
         var datos = await TW.subirComprobante(arch);
         var r = await TW.sb.from("comprobantes").insert({
           sitio_id: sitio.id, alumno_id: usuario.id, curso_id: curso.id,
+          afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null, 
           archivo_url: datos.secure_url,
           nota: document.getElementById("comp-nota").value.trim()
         });

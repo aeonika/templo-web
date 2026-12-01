@@ -351,6 +351,7 @@
   // ============================================================ auth
   async function refrescar() {
     user = await TW.usuario();
+    if (user && TW.vincularReferido) { try { TW.vincularReferido(user.id); } catch (e) {} }
     $("#p-cargando").hidden = true;
     await TW.aplicarMarca();
     $("#btn-salir").hidden = !user;
@@ -777,6 +778,7 @@
     if (tab === "compras") return vistaCompras(cont);
     if (tab === "notificaciones") return vistaNotificaciones(cont);
     if (tab === "perfil") return vistaPerfil(cont);
+    if (tab === "afiliaciones") return vistaAfiliaciones(cont);
     if (!sitio) {
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
       return;
@@ -796,6 +798,7 @@
     if (tab === "qr") return vistaQR(cont);
     if (tab === "estadisticas") return vistaEstadisticas(cont);
     if (tab === "analiticas") return vistaAnaliticas(cont);
+    if (tab === "afiliados") return vistaAfiliados(cont);
   }
 
 
@@ -971,6 +974,286 @@
       pintarAn();
     }
     cargarAn();
+  }
+
+
+  // ============================================================ afiliados
+  function afFecha(f) {
+    try { return new Date(f).toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return ""; }
+  }
+  function afChipEstado(e) {
+    var mapa = { confirmada: ["Confirmada", "nt-ok"], pagada: ["Pagada", "nt-ok"], a_confirmar: ["A confirmar", "nt-esp"], anulada: ["Anulada", "nt-mal"], pendiente: ["Pendiente", "nt-esp"], aprobado: ["Aprobado", "nt-ok"], rechazado: ["Rechazado", "nt-mal"] };
+    var m = mapa[e] || [e, "nt-esp"];
+    return "<span class='nt-chip " + m[1] + "'>" + m[0] + "</span>";
+  }
+
+  // ---------- El afiliado: sus programas, enlaces, ventas y saldos ----------
+  async function vistaAfiliaciones(cont) {
+    cont.innerHTML = "<h2>Mis afiliaciones</h2><p class='bajada'>Tus programas de afiliado: enlaces para compartir, lo que vendiste, lo que te corresponde y lo que ya te pagaron.</p><div id='af-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    var cuerpo = cont.querySelector("#af-cuerpo");
+    var rA = await TW.sb.from("afiliados").select("*, programas_afiliados(*, sitios:sitio_id(nombre, slug))").eq("usuario_id", user.id).order("creado", { ascending: false });
+    var mis = rA.data || [];
+    var ids = mis.map(function (a) { return a.id; });
+    var comisiones = [], liquidaciones = [];
+    if (ids.length) {
+      var rC = await TW.sb.from("comisiones").select("*").in("afiliado_id", ids).order("creado", { ascending: false }).limit(80);
+      comisiones = rC.data || [];
+      var rL = await TW.sb.from("liquidaciones").select("*").in("afiliado_id", ids).order("creado", { ascending: false }).limit(20);
+      liquidaciones = rL.data || [];
+    }
+    var rPlat = await TW.sb.from("programas_afiliados").select("*").eq("scope", "plataforma").maybeSingle();
+    var progPlat = rPlat.data || null;
+    var yaPlat = mis.some(function (a) { return a.programas_afiliados && a.programas_afiliados.scope === "plataforma"; });
+    var slugPre = "";
+    try { slugPre = new URLSearchParams(location.search).get("s") || ""; } catch (e) {}
+
+    function nombreProg(a) {
+      var pr = a.programas_afiliados || {};
+      return pr.scope === "plataforma" ? "Emprendika (planes)" : ((pr.sitios && pr.sitios.nombre) || "Sitio");
+    }
+    function enlaceDe(a) {
+      var pr = a.programas_afiliados || {};
+      if (pr.scope === "plataforma") return location.origin + "/?ref=" + a.codigo;
+      return location.origin + "/sitio/" + ((pr.sitios && pr.sitios.slug) || "") + "?ref=" + a.codigo;
+    }
+    var html = "";
+    mis.forEach(function (a) {
+      var pr = a.programas_afiliados || {};
+      var propias = comisiones.filter(function (c) { return c.afiliado_id === a.id; });
+      var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
+      var delMes = propias.filter(function (c) { return new Date(c.creado) >= mes && (c.estado === "confirmada" || c.estado === "pagada"); });
+      var aCobrar = propias.filter(function (c) { return c.estado === "confirmada"; }).reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0);
+      var cobrado = propias.filter(function (c) { return c.estado === "pagada"; }).reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0);
+      html += "<div class='p-bloque'><h3>" + esc(nombreProg(a)) + " " + afChipEstado(a.estado) + "</h3>";
+      if (a.estado === "pendiente") {
+        html += "<p class='bajada'>Tu postulación está en revisión. Cuando te aprueben, acá aparece tu enlace para vender.</p>";
+      } else if (a.estado === "aprobado") {
+        html += "<p class='bajada'>Tu enlace de afiliado (comisión " + pr.comision_pct + "%" + (pr.scope === "plataforma" && pr.comision_recurrente_pct ? ", " + pr.comision_recurrente_pct + "% en renovaciones" : "") + (Number(pr.descuento_pct) > 0 ? " · tu comprador tiene " + pr.descuento_pct + "% de descuento" : "") + "):</p>" +
+          "<div class='af-enlace'><input type='text' readonly value='" + esc(enlaceDe(a)) + "'><button type='button' class='btn btn-fantasma' data-copiar='" + esc(enlaceDe(a)) + "'>Copiar</button></div>" +
+          "<div class='d-stats'>" +
+          "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + delMes.length + "</span><span class='d-stat-et'>Ventas este mes</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(delMes.reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0)) || "$ 0") + "</span><span class='d-stat-et'>Comisiones del mes</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(TW.precio(aCobrar) || "$ 0") + "</span><span class='d-stat-et'>A cobrar</span></div>" +
+          "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(cobrado) || "$ 0") + "</span><span class='d-stat-et'>Ya cobrado</span></div>" +
+          "</div>" +
+          (propias.length ? "<h4 class='af-sub'>Tus movimientos</h4>" + propias.slice(0, 15).map(function (c) {
+            return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · venta de " + (TW.precio(c.monto_base) || "$ 0") + " · comisión " + c.pct + "%</div></div><strong>" + (TW.precio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) + "</div>";
+          }).join("") : "<p class='p-vacio'>Todavía no tenés ventas con este programa. Compartí tu enlace.</p>");
+      }
+      html += "</div>";
+    });
+    var liqMias = liquidaciones.length ? "<div class='p-bloque'><h3>Liquidaciones recibidas</h3>" + liquidaciones.map(function (l) {
+      var a = mis.find(function (x) { return x.id === l.afiliado_id; });
+      return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + (TW.precio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + " · " + esc(a ? nombreProg(a) : "") + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
+    }).join("") + "</div>" : "";
+    html += liqMias;
+    // Postulaciones
+    html += "<div class='p-bloque'><h3>Sumate a un programa</h3>" +
+      (!yaPlat && progPlat && progPlat.activo ? "<p class='bajada'><strong>Emprendika:</strong> vendé planes de la plataforma y cobrá " + progPlat.comision_pct + "% del primer pago" + (progPlat.comision_recurrente_pct ? " y " + progPlat.comision_recurrente_pct + "% de cada renovación, mientras el cliente siga pagando" : "") + ".</p><button type='button' class='btn btn-primario' id='af-post-plat'>Quiero vender Emprendika</button><div id='af-form-plat'></div>" : "") +
+      "<p class='bajada' style='margin-top:14px'><strong>El programa de un sitio:</strong> escribí la dirección del sitio (por ejemplo «amatista») y postulate a su programa.</p>" +
+      "<div class='af-enlace'><input type='text' id='af-slug' placeholder='Dirección del sitio' value='" + esc(slugPre) + "'><button type='button' class='btn btn-fantasma' id='af-buscar-sitio'>Buscar programa</button></div><div id='af-form-sitio'></div>" +
+      "</div>";
+    cuerpo.innerHTML = html || "<p class='p-vacio'>Cargando…</p>";
+    cuerpo.querySelectorAll("[data-copiar]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copiar);
+        b.textContent = "¡Copiado!";
+        setTimeout(function () { b.textContent = "Copiar"; }, 1600);
+      });
+    });
+    function formPost(contenedor, programaId, nombreProg2) {
+      contenedor.innerHTML = "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
+        "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((perfil && perfil.nombre) || "") + "'></label>" +
+        "<label>Tu WhatsApp<input type='text' name='whatsapp' placeholder='Ej: 11 5555-5555'></label>" +
+        "<label>¿Dónde vas a promocionar?<textarea name='mensaje' rows='2' placeholder='Tus redes, tu comunidad, tu tienda…'></textarea></label>" +
+        "<button type='submit' class='btn btn-primario'>Enviar postulación</button><p class='bajada af-estado'></p></form>";
+      var f = contenedor.querySelector("form");
+      f.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var est = f.querySelector(".af-estado");
+        est.textContent = "Enviando…";
+        var r = await TW.sb.rpc("postular_afiliado", { p_programa: programaId, p_nombre: f.nombre.value.trim(), p_whatsapp: f.whatsapp.value.trim(), p_mensaje: f.mensaje.value.trim() });
+        if (r.error || !r.data || !r.data.ok) { est.textContent = "No se pudo: " + ((r.data && r.data.error) || (r.error && r.error.message) || "error"); return; }
+        est.textContent = r.data.estado === "aprobado" ? "¡Listo! Ya sos afiliado: recargá la página para ver tu enlace." : "Postulación enviada. Te avisamos cuando te aprueben.";
+      });
+    }
+    var bPlat = cuerpo.querySelector("#af-post-plat");
+    if (bPlat) bPlat.addEventListener("click", function () { formPost(cuerpo.querySelector("#af-form-plat"), progPlat.id, "Emprendika"); bPlat.hidden = true; });
+    var bBuscar = cuerpo.querySelector("#af-buscar-sitio");
+    if (bBuscar) bBuscar.addEventListener("click", async function () {
+      var zona = cuerpo.querySelector("#af-form-sitio");
+      var slug = cuerpo.querySelector("#af-slug").value.trim().toLowerCase().replace(/.*sitio\//, "").replace(/[?#].*$/, "");
+      if (!slug) { zona.innerHTML = "<p class='bajada'>Escribí la dirección del sitio.</p>"; return; }
+      zona.innerHTML = "<p class='bajada'>Buscando…</p>";
+      var rS = await TW.sb.from("sitios").select("id, nombre, slug").eq("slug", slug).maybeSingle();
+      if (!rS.data) { zona.innerHTML = "<p class='bajada'>No encontré un sitio con esa dirección.</p>"; return; }
+      var rP = await TW.sb.from("programas_afiliados").select("*").eq("sitio_id", rS.data.id).eq("scope", "sitio").maybeSingle();
+      if (!rP.data || !rP.data.activo) { zona.innerHTML = "<p class='bajada'>«" + esc(rS.data.nombre) + "» todavía no tiene un programa de afiliados activo.</p>"; return; }
+      if (mis.some(function (a) { return a.programa_id === rP.data.id; })) { zona.innerHTML = "<p class='bajada'>Ya estás postulado en el programa de «" + esc(rS.data.nombre) + "».</p>"; return; }
+      zona.innerHTML = "<p class='bajada'>«" + esc(rS.data.nombre) + "» paga " + rP.data.comision_pct + "% de comisión por venta" + (Number(rP.data.descuento_pct) > 0 ? " y tu comprador tiene " + rP.data.descuento_pct + "% de descuento" : "") + ".</p>";
+      formPost(zona, rP.data.id, rS.data.nombre);
+    });
+    if (slugPre && bBuscar) bBuscar.click();
+  }
+
+  // ---------- El dueno (sitio o plataforma): programa, metricas y liquidaciones ----------
+  async function vistaAfiliadosProg(cont, prog, esPlataforma) {
+    var rAf = await TW.sb.from("afiliados").select("*").eq("programa_id", prog.id).order("creado", { ascending: true });
+    var afiliados = rAf.data || [];
+    var pendientes = afiliados.filter(function (a) { return a.estado === "pendiente"; });
+    var rM = await TW.sb.rpc("metricas_afiliados", { p_programa: prog.id });
+    var mets = rM.data || [];
+    var rL = await TW.sb.from("liquidaciones").select("*, afiliados:afiliado_id(nombre)").eq("programa_id", prog.id).order("creado", { ascending: false }).limit(20);
+    var liqs = rL.data || [];
+    var nomAf = function (id) { var a = afiliados.find(function (x) { return x.id === id; }); return a ? a.nombre : "Afiliado"; };
+    var html = "";
+    // Configuracion
+    html += "<div class='p-bloque'><h3>Tu programa de afiliados</h3>" +
+      "<form id='afp-form' class='c-form'><div class='c-grid'>" +
+      "<label>Comisión al afiliado (%)<input type='number' id='afp-com' min='0' max='90' step='0.5' value='" + prog.comision_pct + "'></label>" +
+      (esPlataforma ? "<label>Comisión en renovaciones (%)<input type='number' id='afp-comr' min='0' max='90' step='0.5' value='" + (prog.comision_recurrente_pct != null ? prog.comision_recurrente_pct : "") + "' placeholder='Igual a la primera'></label>" : "") +
+      "<label>Descuento al comprador (%)<input type='number' id='afp-dto' min='0' max='90' step='0.5' value='" + prog.descuento_pct + "'></label>" +
+      "<label>Mínimo para liquidar ($)<input type='number' id='afp-min' min='0' step='500' value='" + prog.minimo_liquidacion + "'></label>" +
+      "</div>" +
+      "<label class='check'><input type='checkbox' id='afp-apr' " + (prog.requiere_aprobacion ? "checked" : "") + "> Los afiliados deben ser aprobados por mí antes de vender</label>" +
+      "<label class='check'><input type='checkbox' id='afp-act' " + (prog.activo ? "checked" : "") + "> Programa activo</label>" +
+      "<div class='p-acciones'><button type='submit' class='btn btn-primario'>Guardar programa</button><span class='bajada' id='afp-estado'></span></div></form></div>";
+    // Postulaciones
+    if (pendientes.length) {
+      html += "<div class='p-bloque'><h3>Postulaciones en espera (" + pendientes.length + ")</h3>" + pendientes.map(function (a) {
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(a.nombre) + "</span><div class='detalle'>" + (a.whatsapp ? "WhatsApp " + esc(a.whatsapp) + " · " : "") + afFecha(a.creado) + (a.mensaje ? " · «" + esc(a.mensaje) + "»" : "") + "</div></div>" +
+          "<button type='button' class='btn btn-primario' data-af-aprobar='" + a.id + "'>Aprobar</button><button type='button' class='btn btn-fantasma' data-af-rechazar='" + a.id + "'>Rechazar</button></div>";
+      }).join("") + "</div>";
+    }
+    // Metricas y ranking
+    var totClicks = mets.reduce(function (s, m) { return s + Number(m.clicks || 0); }, 0);
+    var totVentas = mets.reduce(function (s, m) { return s + Number(m.ventas || 0); }, 0);
+    var totIng = mets.reduce(function (s, m) { return s + Number(m.ingresos || 0); }, 0);
+    var totCom = mets.reduce(function (s, m) { return s + Number(m.comisiones || 0); }, 0);
+    var totPagar = mets.reduce(function (s, m) { return s + Number(m.a_pagar || 0); }, 0);
+    html += "<div class='d-stats'>" +
+      "<div class='d-stat'>" + icoStatSpan('eye') + "<span class='d-stat-num'>" + totClicks + "</span><span class='d-stat-et'>Clicks a enlaces</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + totVentas + "</span><span class='d-stat-et'>Ventas de afiliados</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(totIng) || "$ 0") + "</span><span class='d-stat-et'>Ingresos generados</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(totCom) || "$ 0") + "</span><span class='d-stat-et'>Comisiones generadas</span></div>" +
+      "<div class='d-stat'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + esc(TW.precio(totPagar) || "$ 0") + "</span><span class='d-stat-et'>A pagar (ciclo)</span></div>" +
+      "</div>";
+    html += "<div class='p-bloque'><h3>Afiliados y liquidación del ciclo</h3>" +
+      (mets.length ? "<div class='an-tabla-wrap'><table class='an-tabla'><thead><tr><th>Afiliado</th><th>Clicks</th><th>Ventas</th><th>Conversión</th><th>Ingresos</th><th>Comisiones</th><th>A pagar</th><th></th></tr></thead><tbody>" +
+        mets.map(function (m) {
+          var conv2 = Number(m.clicks) > 0 ? (Number(m.ventas) / Number(m.clicks) * 100).toFixed(1).replace(".", ",") + " %" : "—";
+          var bajoMin = Number(m.a_pagar) > 0 && Number(m.a_pagar) < Number(prog.minimo_liquidacion);
+          return "<tr><td class='an-nom'>" + esc(m.nombre) + "<div class='detalle'>?ref=" + esc(m.codigo) + "</div></td><td>" + m.clicks + "</td><td>" + m.ventas + "</td><td>" + conv2 + "</td><td>" + (TW.precio(m.ingresos) || "$ 0") + "</td><td>" + (TW.precio(m.comisiones) || "$ 0") + "</td><td><strong>" + (TW.precio(m.a_pagar) || "$ 0") + "</strong>" + (bajoMin ? "<div class='detalle'>bajo el mínimo</div>" : "") + "</td>" +
+            "<td>" + (Number(m.a_pagar) > 0 ? "<button type='button' class='btn btn-primario' data-af-liquidar='" + m.afiliado_id + "' data-af-monto='" + m.a_pagar + "'>Marcar pagado</button>" : "") + "</td></tr>";
+        }).join("") + "</tbody></table></div><p class='bajada'>La conversión es ventas ÷ clicks. Al liquidar, pagás por fuera (como todo en la plataforma) y acá queda registrado.</p>"
+        : "<p class='p-vacio'>Todavía no hay afiliados en tu programa.</p>") + "</div>";
+    // Liquidaciones hechas
+    if (liqs.length) {
+      html += "<div class='p-bloque'><h3>Liquidaciones hechas</h3>" + liqs.map(function (l) {
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((l.afiliados && l.afiliados.nombre) || nomAf(l.afiliado_id)) + " — " + (TW.precio(l.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(l.creado) + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
+      }).join("") + "</div>";
+    }
+    return html;
+  }
+
+  async function vistaAfiliados(cont) {
+    cont.innerHTML = "<h2>Afiliados</h2><p class='bajada'>Tu programa de afiliados: terceros venden tus productos con su enlace y ganan una comisión por cada venta aprobada. Vos elegís los porcentajes.</p><div id='afo-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    var cuerpo = cont.querySelector("#afo-cuerpo");
+    var rP = await TW.sb.from("programas_afiliados").select("*").eq("sitio_id", sitio.id).maybeSingle();
+    var prog = rP.data;
+    if (!prog) {
+      cuerpo.innerHTML = "<div class='p-bloque'><h3>Creá tu programa de afiliados</h3>" +
+        "<p class='bajada'>Definí cuánto gana el afiliado por venta y cuánto descuento tiene su comprador. La comisión se acredita sola cuando aprobás el comprobante de la venta.</p>" +
+        "<form id='afo-crear' class='c-form'><div class='c-grid'>" +
+        "<label>Comisión al afiliado (%)<input type='number' id='afo-com' min='0' max='90' step='0.5' value='10'></label>" +
+        "<label>Descuento al comprador (%)<input type='number' id='afo-dto' min='0' max='90' step='0.5' value='5'></label>" +
+        "<label>Mínimo para liquidar ($)<input type='number' id='afo-min' min='0' step='500' value='10000'></label></div>" +
+        "<label class='check'><input type='checkbox' id='afo-apr' checked> Los afiliados deben ser aprobados por mí antes de vender</label>" +
+        "<div class='p-acciones'><button type='submit' class='btn btn-primario'>Crear programa</button></div></form></div>";
+      cuerpo.querySelector("#afo-crear").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var r = await TW.sb.from("programas_afiliados").insert({
+          scope: "sitio", sitio_id: sitio.id,
+          comision_pct: Number(cuerpo.querySelector("#afo-com").value) || 0,
+          descuento_pct: Number(cuerpo.querySelector("#afo-dto").value) || 0,
+          minimo_liquidacion: Number(cuerpo.querySelector("#afo-min").value) || 0,
+          requiere_aprobacion: cuerpo.querySelector("#afo-apr").checked, activo: true
+        });
+        if (r.error) { TW.confirmar({ titulo: "No se pudo crear", texto: r.error.message, botonOk: "Entendido" }); return; }
+        vistaAfiliados(cont);
+      });
+      return;
+    }
+    // Pedidos de WhatsApp a confirmar + movimientos
+    var extra = "";
+    var rPed = await TW.sb.from("pedidos_ref").select("*, afiliados:afiliado_id(nombre)").eq("sitio_id", sitio.id).eq("estado", "pendiente").order("creado", { ascending: false });
+    var peds = rPed.data || [];
+    if (peds.length) {
+      extra += "<div class='p-bloque'><h3>Pedidos por WhatsApp a confirmar (" + peds.length + ")</h3><p class='bajada'>Estos pedidos llegaron por WhatsApp con el enlace de un afiliado. Si la venta se concretó, confirmala y la comisión se acredita.</p>" +
+        peds.map(function (pd) {
+          return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc((pd.afiliados && pd.afiliados.nombre) || "Afiliado") + " — " + (TW.precio(pd.monto) || "$ 0") + "</span><div class='detalle'>" + afFecha(pd.creado) + " · " + esc(pd.detalle || "") + "</div></div>" +
+            "<button type='button' class='btn btn-primario' data-ped-ok='" + pd.id + "'>Se vendió</button><button type='button' class='btn btn-fantasma' data-ped-no='" + pd.id + "'>No se vendió</button></div>";
+        }).join("") + "</div>";
+    }
+    var rC = await TW.sb.from("comisiones").select("*, afiliados:afiliado_id(nombre)").eq("sitio_id", sitio.id).order("creado", { ascending: false }).limit(30);
+    var coms = rC.data || [];
+    if (coms.length) {
+      extra += "<div class='p-bloque'><h3>Movimientos</h3>" + coms.map(function (c) {
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Venta") + "</span><div class='detalle'>" + afFecha(c.creado) + " · " + esc((c.afiliados && c.afiliados.nombre) || "") + " · venta de " + (TW.precio(c.monto_base) || "$ 0") + " · " + c.pct + "%</div></div><strong>" + (TW.precio(c.monto_comision) || "$ 0") + "</strong> " + afChipEstado(c.estado) +
+          (c.estado === "confirmada" ? " <button type='button' class='btn btn-fantasma' data-com-anular='" + c.id + "'>Anular</button>" : "") + "</div>";
+      }).join("") + "</div>";
+    }
+    cuerpo.innerHTML = await vistaAfiliadosProg(cont, prog, false) + extra;
+    enlazarAfiliadosProg(cont, prog, function () { vistaAfiliados(cont); });
+    cuerpo.querySelectorAll("[data-ped-ok]").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var r = await TW.sb.rpc("confirmar_pedido_ref", { p_id: b.dataset.pedOk, p_confirmar: true });
+        if (r.data && r.data.ok) vistaAfiliados(cont); else TW.confirmar({ titulo: "No se pudo", texto: (r.data && r.data.error) || "Error", botonOk: "Entendido" });
+      });
+    });
+    cuerpo.querySelectorAll("[data-ped-no]").forEach(function (b) {
+      b.addEventListener("click", async function () { await TW.sb.rpc("confirmar_pedido_ref", { p_id: b.dataset.pedNo, p_confirmar: false }); vistaAfiliados(cont); });
+    });
+    cuerpo.querySelectorAll("[data-com-anular]").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (!(await TW.confirmar({ titulo: "Anular comisión", texto: "Esta comisión deja de estar a pagar. ¿Seguro?", botonOk: "Anular", peligro: true }))) return;
+        await TW.sb.from("comisiones").update({ estado: "anulada" }).eq("id", b.dataset.comAnular);
+        vistaAfiliados(cont);
+      });
+    });
+  }
+
+  function enlazarAfiliadosProg(cont, prog, recargar) {
+    var f = cont.querySelector("#afp-form");
+    if (f) f.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var datos = {
+        comision_pct: Number(cont.querySelector("#afp-com").value) || 0,
+        descuento_pct: Number(cont.querySelector("#afp-dto").value) || 0,
+        minimo_liquidacion: Number(cont.querySelector("#afp-min").value) || 0,
+        requiere_aprobacion: cont.querySelector("#afp-apr").checked,
+        activo: cont.querySelector("#afp-act").checked
+      };
+      var comr = cont.querySelector("#afp-comr");
+      if (comr) datos.comision_recurrente_pct = comr.value === "" ? null : Number(comr.value);
+      var r = await TW.sb.from("programas_afiliados").update(datos).eq("id", prog.id);
+      var est = cont.querySelector("#afp-estado");
+      if (est) est.textContent = r.error ? "Error: " + r.error.message : "Guardado ✓";
+    });
+    cont.querySelectorAll("[data-af-aprobar]").forEach(function (b) {
+      b.addEventListener("click", async function () { await TW.sb.from("afiliados").update({ estado: "aprobado" }).eq("id", b.dataset.afAprobar); recargar(); });
+    });
+    cont.querySelectorAll("[data-af-rechazar]").forEach(function (b) {
+      b.addEventListener("click", async function () { await TW.sb.from("afiliados").update({ estado: "rechazado" }).eq("id", b.dataset.afRechazar); recargar(); });
+    });
+    cont.querySelectorAll("[data-af-liquidar]").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (!(await TW.confirmar({ titulo: "Marcar pagado", texto: "Vas a liquidar " + (TW.precio(Number(b.dataset.afMonto)) || "$ 0") + " a este afiliado. Se entiende que ya le pagaste por fuera (transferencia, efectivo, etc.).", botonOk: "Ya le pagué" }))) return;
+        var r = await TW.sb.rpc("liquidar_afiliado", { p_afiliado: b.dataset.afLiquidar, p_medio: "", p_nota: "" });
+        if (r.data && r.data.ok) recargar();
+        else TW.confirmar({ titulo: "No se pudo liquidar", texto: (r.data && r.data.error) || "Error", botonOk: "Entendido" });
+      });
+    });
   }
 
   // Contador de comprobantes pendientes en el botón del menú.
@@ -2592,6 +2875,19 @@
         var viejoM = document.getElementById("g-modal");
         if (viejoM) viejoM.remove();
         var d = TW.cfgPlan(pk);
+        var dtoRefPlan = 0, precioPlanFinal = d.precio;
+        try {
+          if (perfil && perfil.referido_afiliado_id) {
+            var rPrev = await TW.sb.from("solicitudes_planes").select("id").eq("usuario_id", user.id).eq("estado", "aprobado").limit(1);
+            if (!rPrev.data || !rPrev.data.length) {
+              var rProgP = await TW.sb.from("programas_afiliados").select("descuento_pct").eq("scope", "plataforma").maybeSingle();
+              if (rProgP.data && Number(rProgP.data.descuento_pct) > 0) {
+                dtoRefPlan = Number(rProgP.data.descuento_pct);
+                precioPlanFinal = Math.round(Number(d.precio) * (1 - dtoRefPlan / 100));
+              }
+            }
+          }
+        } catch (e) {}
         var metodos = [];
         var rc = await TW.sb.from("config_plataforma").select("valor").eq("clave", "plataforma_pagos").maybeSingle();
         if (rc.data && rc.data.valor) {
@@ -2601,7 +2897,8 @@
         ov.className = "g-modal-fondo";
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
-          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(d.precio)) + "/mes</h3>" +
+          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(precioPlanFinal)) + "/mes</h3>" +
+          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
@@ -2632,7 +2929,7 @@
           try {
             var up = await subirCloudinary(arch, true, { paraPlan: true });
             var ins = await TW.sb.from("solicitudes_planes").insert({
-              usuario_id: user.id, plan: pk, monto: d.precio,
+              usuario_id: user.id, plan: pk, monto: precioPlanFinal, afiliado_id: (perfil && perfil.referido_afiliado_id) || null,
               whatsapp: (document.getElementById("g-wpp").value || "").trim() || null,
               archivo_url: up.secure_url, archivo_cloudinary_id: up.public_id, archivo_tipo: up.resource_type
             });

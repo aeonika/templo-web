@@ -126,6 +126,108 @@
     if (tab === "usuarios") return vistaUsuarios(cont);
     if (tab === "suscripciones") return vistaSuscripciones(cont);
     if (tab === "planes") return vistaPlanes(cont);
+    if (tab === "afiliados") return vistaAfiliadosAdmin(cont);
+  }
+
+
+  // ============================================================ afiliados del SaaS
+  function aAfFecha(f) {
+    try { return new Date(f).toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return ""; }
+  }
+  async function vistaAfiliadosAdmin(cont) {
+    cont.innerHTML = "<h2>Afiliados de la plataforma</h2><p class='bajada'>El programa que vende planes de Emprendika: comisión del primer pago y de cada renovación mientras el cliente siga pagando. Acá aprobás afiliados, ves cuánto generó cada uno y liquidás el ciclo.</p><div id='aa-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    var cuerpo = cont.querySelector("#aa-cuerpo");
+    var rP = await TW.sb.from("programas_afiliados").select("*").eq("scope", "plataforma").maybeSingle();
+    var prog = rP.data;
+    if (!prog) { cuerpo.innerHTML = "<p class='p-error'>No existe el programa de la plataforma en la base.</p>"; return; }
+    var rAf = await TW.sb.from("afiliados").select("*").eq("programa_id", prog.id).order("creado", { ascending: true });
+    var afiliados = rAf.data || [];
+    var pendientes = afiliados.filter(function (a) { return a.estado === "pendiente"; });
+    var rM = await TW.sb.rpc("metricas_afiliados", { p_programa: prog.id });
+    var mets = rM.data || [];
+    var rC = await TW.sb.from("comisiones").select("*, afiliados:afiliado_id(nombre)").eq("programa_id", prog.id).order("creado", { ascending: false }).limit(30);
+    var coms = rC.data || [];
+    var rL = await TW.sb.from("liquidaciones").select("*, afiliados:afiliado_id(nombre)").eq("programa_id", prog.id).order("creado", { ascending: false }).limit(20);
+    var liqs = rL.data || [];
+    var rRef = await TW.sb.from("perfiles").select("nombre, email, creado, referido_afiliado_id").not("referido_afiliado_id", "is", null).order("creado", { ascending: false }).limit(40);
+    var referidos = rRef.data || [];
+    var nomAf = function (id) { var a = afiliados.find(function (x) { return x.id === id; }); return a ? a.nombre : "Afiliado"; };
+    var chip = function (e) {
+      var col = e === "confirmada" || e === "pagada" || e === "aprobado" ? "#1d9e57" : (e === "anulada" || e === "rechazado" ? "#d23b3b" : "#d99a00");
+      return "<span style='display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;background:" + col + "'>" + e + "</span>";
+    };
+    var html = "<div class='a-bloque'><h3>Configuración del programa</h3>" +
+      "<form id='aa-form' class='a-campos'><div class='a-grid'>" +
+      "<label>Comisión primer pago (%)<input type='number' id='aa-com' min='0' max='90' step='0.5' value='" + prog.comision_pct + "'></label>" +
+      "<label>Comisión renovaciones (%)<input type='number' id='aa-comr' min='0' max='90' step='0.5' value='" + (prog.comision_recurrente_pct != null ? prog.comision_recurrente_pct : "") + "' placeholder='Igual a la primera'></label>" +
+      "<label>Descuento al comprador (%)<input type='number' id='aa-dto' min='0' max='90' step='0.5' value='" + prog.descuento_pct + "'></label>" +
+      "<label>Mínimo para liquidar ($)<input type='number' id='aa-min' min='0' step='500' value='" + prog.minimo_liquidacion + "'></label>" +
+      "</div>" +
+      "<label class='a-check'><input type='checkbox' id='aa-apr' " + (prog.requiere_aprobacion ? "checked" : "") + "> Los afiliados deben ser aprobados antes de vender</label>" +
+      "<label class='a-check'><input type='checkbox' id='aa-act' " + (prog.activo ? "checked" : "") + "> Programa activo</label>" +
+      "<div><button type='submit' class='btn btn-primario'>Guardar</button> <span class='bajada' id='aa-estado'></span></div></form></div>";
+    if (pendientes.length) {
+      html += "<div class='a-bloque'><h3>Postulaciones en espera (" + pendientes.length + ")</h3>" + pendientes.map(function (a) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(a.nombre) + "</span><div class='detalle'>" + (a.whatsapp ? "WhatsApp " + esc(a.whatsapp) + " · " : "") + aAfFecha(a.creado) + (a.mensaje ? " · «" + esc(a.mensaje) + "»" : "") + "</div></div>" +
+          "<button type='button' class='btn btn-primario' data-aa-aprobar='" + a.id + "'>Aprobar</button><button type='button' class='btn btn-fantasma' data-aa-rechazar='" + a.id + "'>Rechazar</button></div>";
+      }).join("") + "</div>";
+    }
+    var totPagar = mets.reduce(function (s, m) { return s + Number(m.a_pagar || 0); }, 0);
+    var totIng = mets.reduce(function (s, m) { return s + Number(m.ingresos || 0); }, 0);
+    var totCom = mets.reduce(function (s, m) { return s + Number(m.comisiones || 0); }, 0);
+    html += "<div class='a-bloque'><h3>Afiliados, métricas y liquidación del ciclo</h3>" +
+      "<p class='bajada'>Ingresos generados por afiliados: <strong>" + (TW.precio(totIng) || "$ 0") + "</strong> · Comisiones generadas: <strong>" + (TW.precio(totCom) || "$ 0") + "</strong> · A pagar en este ciclo: <strong>" + (TW.precio(totPagar) || "$ 0") + "</strong></p>" +
+      (mets.length ? "<div class='a-tabla-wrap'><table class='a-tabla'><thead><tr><th>Afiliado</th><th>Clicks</th><th>Ventas</th><th>Conversión</th><th>Ingresos</th><th>Comisiones</th><th>A pagar</th><th></th></tr></thead><tbody>" +
+        mets.map(function (m) {
+          var conv = Number(m.clicks) > 0 ? (Number(m.ventas) / Number(m.clicks) * 100).toFixed(1).replace(".", ",") + " %" : "—";
+          var bajoMin = Number(m.a_pagar) > 0 && Number(m.a_pagar) < Number(prog.minimo_liquidacion);
+          return "<tr><td><strong>" + esc(m.nombre) + "</strong><div class='detalle'>?ref=" + esc(m.codigo) + "</div></td><td>" + m.clicks + "</td><td>" + m.ventas + "</td><td>" + conv + "</td><td>" + (TW.precio(m.ingresos) || "$ 0") + "</td><td>" + (TW.precio(m.comisiones) || "$ 0") + "</td><td><strong>" + (TW.precio(m.a_pagar) || "$ 0") + "</strong>" + (bajoMin ? "<div class='detalle'>bajo el mínimo</div>" : "") + "</td>" +
+            "<td>" + (Number(m.a_pagar) > 0 ? "<button type='button' class='btn btn-primario' data-aa-liquidar='" + m.afiliado_id + "' data-aa-monto='" + m.a_pagar + "'>Marcar pagado</button>" : "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : "<p class='p-vacio'>Todavía no hay afiliados aprobados.</p>") + "</div>";
+    if (referidos.length) {
+      html += "<div class='a-bloque'><h3>Clientes referidos (" + referidos.length + ")</h3>" + referidos.map(function (pf) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(pf.nombre || pf.email || "Cliente") + "</span><div class='detalle'>Llegó por " + esc(nomAf(pf.referido_afiliado_id)) + " · registrado el " + aAfFecha(pf.creado) + "</div></div></div>";
+      }).join("") + "</div>";
+    }
+    if (coms.length) {
+      html += "<div class='a-bloque'><h3>Movimientos</h3>" + coms.map(function (c) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(c.descripcion || "Plan") + "</span><div class='detalle'>" + aAfFecha(c.creado) + " · " + esc((c.afiliados && c.afiliados.nombre) || "") + " · pago de " + (TW.precio(c.monto_base) || "$ 0") + " · " + c.pct + "%</div></div><strong>" + (TW.precio(c.monto_comision) || "$ 0") + "</strong> " + chip(c.estado) + "</div>";
+      }).join("") + "</div>";
+    }
+    if (liqs.length) {
+      html += "<div class='a-bloque'><h3>Liquidaciones hechas</h3>" + liqs.map(function (l) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc((l.afiliados && l.afiliados.nombre) || nomAf(l.afiliado_id)) + " — " + (TW.precio(l.monto) || "$ 0") + "</span><div class='detalle'>" + aAfFecha(l.creado) + (l.medio ? " · " + esc(l.medio) : "") + (l.nota ? " · " + esc(l.nota) : "") + "</div></div></div>";
+      }).join("") + "</div>";
+    }
+    cuerpo.innerHTML = html;
+    var f = cuerpo.querySelector("#aa-form");
+    f.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var datos = {
+        comision_pct: Number(cuerpo.querySelector("#aa-com").value) || 0,
+        comision_recurrente_pct: cuerpo.querySelector("#aa-comr").value === "" ? null : Number(cuerpo.querySelector("#aa-comr").value),
+        descuento_pct: Number(cuerpo.querySelector("#aa-dto").value) || 0,
+        minimo_liquidacion: Number(cuerpo.querySelector("#aa-min").value) || 0,
+        requiere_aprobacion: cuerpo.querySelector("#aa-apr").checked,
+        activo: cuerpo.querySelector("#aa-act").checked
+      };
+      var r = await TW.sb.from("programas_afiliados").update(datos).eq("id", prog.id);
+      cuerpo.querySelector("#aa-estado").textContent = r.error ? "Error: " + r.error.message : "Guardado ✓";
+    });
+    cuerpo.querySelectorAll("[data-aa-aprobar]").forEach(function (b) {
+      b.addEventListener("click", async function () { await TW.sb.from("afiliados").update({ estado: "aprobado" }).eq("id", b.dataset.aaAprobar); vistaAfiliadosAdmin(cont); });
+    });
+    cuerpo.querySelectorAll("[data-aa-rechazar]").forEach(function (b) {
+      b.addEventListener("click", async function () { await TW.sb.from("afiliados").update({ estado: "rechazado" }).eq("id", b.dataset.aaRechazar); vistaAfiliadosAdmin(cont); });
+    });
+    cuerpo.querySelectorAll("[data-aa-liquidar]").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (!(await TW.confirmar({ titulo: "Marcar pagado", texto: "Vas a liquidar " + (TW.precio(Number(b.dataset.aaMonto)) || "$ 0") + " a este afiliado. Se entiende que ya le pagaste por fuera.", botonOk: "Ya le pagué" }))) return;
+        var r = await TW.sb.rpc("liquidar_afiliado", { p_afiliado: b.dataset.aaLiquidar, p_medio: "", p_nota: "" });
+        if (r.data && r.data.ok) vistaAfiliadosAdmin(cont);
+        else TW.confirmar({ titulo: "No se pudo liquidar", texto: (r.data && r.data.error) || "Error", botonOk: "Entendido" });
+      });
+    });
   }
 
   // ============================================================ resumen

@@ -68,6 +68,19 @@
       precioHtml = '<p class="s-precio s-precio-grande">' + TW.precio(p.precio, p.moneda) + "</p>";
     }
   }
+  var refDet = null, precioRef = null, descRef = 0;
+  if (TW.resolverRefActual) {
+    var rdRef = await TW.resolverRefActual();
+    if (rdRef && rdRef.scope === "sitio" && rdRef.sitio_id === sitio.id) {
+      refDet = rdRef;
+      var baseRef = (enOferta ? Number(p.precio_oferta) : (p.precio != null ? Number(p.precio) : null));
+      if (Number(rdRef.descuento_pct) > 0 && baseRef != null && Number(baseRef) > 0) {
+        precioRef = Math.round(Number(baseRef) * (1 - Number(rdRef.descuento_pct) / 100));
+        descRef = Number(baseRef) - precioRef;
+      }
+    }
+  }
+  if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, p.moneda) + '</strong></p>';
   var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;
   var agotado = st !== null && st <= 0;
@@ -289,6 +302,7 @@
             var datos = await TW.subirComprobante(arch);
             var r = await TW.sb.from("comprobantes").insert({
               sitio_id: sitio.id, alumno_id: usuario.id, producto_id: p.id,
+              afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null, 
               archivo_url: datos.secure_url, nota: "Turno: " + cuando,
               turno_id: selTurno.id, whatsapp: waVal
             });
@@ -466,6 +480,7 @@
         var datos = await TW.subirComprobante(arch);
         var r = await TW.sb.from("comprobantes").insert({
           sitio_id: sitio.id, alumno_id: usuario.id, producto_id: p.id,
+          afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null, 
           archivo_url: datos.secure_url,
           nota: document.getElementById("comp-nota").value.trim()
         });

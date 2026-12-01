@@ -1206,3 +1206,358 @@ begin
   return r;
 end $function$;
 
+-- ============================================================
+-- Programa de afiliados (2026-12-01): dos niveles (plataforma y
+-- sitios), comisiones sobre comprobantes aprobados, liquidacion
+-- mensual manual, metricas por afiliado.
+-- ============================================================
+
+create table if not exists public.programas_afiliados (
+  id uuid primary key default gen_random_uuid(),
+  scope text not null check (scope in ('plataforma','sitio')),
+  sitio_id uuid references public.sitios(id) on delete cascade,
+  comision_pct numeric not null default 10,
+  comision_recurrente_pct numeric,
+  descuento_pct numeric not null default 0,
+  requiere_aprobacion boolean not null default true,
+  activo boolean not null default true,
+  minimo_liquidacion numeric not null default 10000,
+  creado timestamptz not null default now()
+);
+create unique index if not exists programas_plat_uq on public.programas_afiliados (scope) where scope = 'plataforma';
+create unique index if not exists programas_sitio_uq on public.programas_afiliados (sitio_id) where scope = 'sitio';
+
+create table if not exists public.afiliados (
+  id uuid primary key default gen_random_uuid(),
+  programa_id uuid not null references public.programas_afiliados(id) on delete cascade,
+  usuario_id uuid references public.perfiles(id) on delete cascade,
+  nombre text not null,
+  whatsapp text,
+  mensaje text,
+  codigo text not null unique,
+  estado text not null default 'pendiente' check (estado in ('pendiente','aprobado','rechazado')),
+  creado timestamptz not null default now(),
+  unique (programa_id, usuario_id)
+);
+
+create table if not exists public.liquidaciones (
+  id uuid primary key default gen_random_uuid(),
+  programa_id uuid not null references public.programas_afiliados(id) on delete cascade,
+  afiliado_id uuid not null references public.afiliados(id) on delete cascade,
+  monto numeric not null,
+  medio text,
+  nota text,
+  creado timestamptz not null default now()
+);
+
+create table if not exists public.comisiones (
+  id uuid primary key default gen_random_uuid(),
+  programa_id uuid not null references public.programas_afiliados(id) on delete cascade,
+  afiliado_id uuid not null references public.afiliados(id) on delete cascade,
+  sitio_id uuid references public.sitios(id) on delete cascade,
+  comprobante_id uuid references public.comprobantes(id) on delete set null,
+  solicitud_plan_id uuid references public.solicitudes_planes(id) on delete set null,
+  cliente_id uuid,
+  origen text not null check (origen in ('comprobante','plan','whatsapp')),
+  descripcion text,
+  monto_base numeric not null default 0,
+  pct numeric not null default 0,
+  monto_comision numeric not null default 0,
+  descuento numeric not null default 0,
+  estado text not null default 'confirmada' check (estado in ('a_confirmar','confirmada','anulada','pagada')),
+  liquidacion_id uuid references public.liquidaciones(id) on delete set null,
+  creado timestamptz not null default now()
+);
+create unique index if not exists comisiones_comp_uq on public.comisiones (comprobante_id) where comprobante_id is not null;
+create unique index if not exists comisiones_sol_uq on public.comisiones (solicitud_plan_id) where solicitud_plan_id is not null;
+
+create table if not exists public.pedidos_ref (
+  id uuid primary key default gen_random_uuid(),
+  sitio_id uuid not null references public.sitios(id) on delete cascade,
+  afiliado_id uuid not null references public.afiliados(id) on delete cascade,
+  detalle text,
+  monto numeric,
+  estado text not null default 'pendiente' check (estado in ('pendiente','confirmado','descartado')),
+  creado timestamptz not null default now()
+);
+
+alter table public.perfiles add column if not exists referido_afiliado_id uuid references public.afiliados(id) on delete set null;
+alter table public.comprobantes add column if not exists afiliado_id uuid references public.afiliados(id) on delete set null;
+alter table public.comprobantes add column if not exists afiliado_pct numeric;
+alter table public.comprobantes add column if not exists afiliado_descuento numeric;
+alter table public.solicitudes_planes add column if not exists afiliado_id uuid references public.afiliados(id) on delete set null;
+
+-- Programa de la plataforma (defaults conversados: 30% primer pago,
+-- 20% renovaciones, 10% de descuento al comprador, con aprobacion).
+insert into public.programas_afiliados (scope, sitio_id, comision_pct, comision_recurrente_pct, descuento_pct, requiere_aprobacion, activo, minimo_liquidacion)
+values ('plataforma', null, 30, 20, 10, true, true, 10000)
+on conflict do nothing;
+
+-- ---------- RLS ----------
+alter table public.programas_afiliados enable row level security;
+alter table public.afiliados enable row level security;
+alter table public.comisiones enable row level security;
+alter table public.liquidaciones enable row level security;
+alter table public.pedidos_ref enable row level security;
+
+drop policy if exists programas_lectura on public.programas_afiliados;
+create policy programas_lectura on public.programas_afiliados for select using (true);
+drop policy if exists programas_gestion on public.programas_afiliados;
+create policy programas_gestion on public.programas_afiliados for all
+  using (public.es_admin_actual() or (sitio_id is not null and exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())))
+  with check (public.es_admin_actual() or (sitio_id is not null and exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())));
+
+drop policy if exists afiliados_lectura on public.afiliados;
+create policy afiliados_lectura on public.afiliados for select using (
+  usuario_id = auth.uid() or public.es_admin_actual() or exists (
+    select 1 from public.programas_afiliados p join public.sitios s on s.id = p.sitio_id
+    where p.id = programa_id and s.dueno_id = auth.uid()));
+drop policy if exists afiliados_gestion on public.afiliados;
+create policy afiliados_gestion on public.afiliados for update
+  using (public.es_admin_actual() or exists (
+    select 1 from public.programas_afiliados p join public.sitios s on s.id = p.sitio_id
+    where p.id = programa_id and s.dueno_id = auth.uid()))
+  with check (public.es_admin_actual() or exists (
+    select 1 from public.programas_afiliados p join public.sitios s on s.id = p.sitio_id
+    where p.id = programa_id and s.dueno_id = auth.uid()));
+
+drop policy if exists comisiones_lectura on public.comisiones;
+create policy comisiones_lectura on public.comisiones for select using (
+  public.es_admin_actual()
+  or exists (select 1 from public.afiliados a where a.id = afiliado_id and a.usuario_id = auth.uid())
+  or (sitio_id is not null and exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())));
+drop policy if exists comisiones_gestion on public.comisiones;
+create policy comisiones_gestion on public.comisiones for update
+  using (public.es_admin_actual() or (sitio_id is not null and exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())))
+  with check (public.es_admin_actual() or (sitio_id is not null and exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())));
+
+drop policy if exists liquidaciones_lectura on public.liquidaciones;
+create policy liquidaciones_lectura on public.liquidaciones for select using (
+  public.es_admin_actual()
+  or exists (select 1 from public.afiliados a where a.id = afiliado_id and a.usuario_id = auth.uid())
+  or exists (select 1 from public.programas_afiliados p join public.sitios s on s.id = p.sitio_id where p.id = programa_id and s.dueno_id = auth.uid()));
+
+drop policy if exists pedidos_ref_insert on public.pedidos_ref;
+create policy pedidos_ref_insert on public.pedidos_ref for insert with check (true);
+drop policy if exists pedidos_ref_lectura on public.pedidos_ref;
+create policy pedidos_ref_lectura on public.pedidos_ref for select using (
+  exists (select 1 from public.sitios s where s.id = sitio_id and s.dueno_id = auth.uid())
+  or exists (select 1 from public.afiliados a where a.id = afiliado_id and a.usuario_id = auth.uid()));
+
+-- ---------- Resolver un codigo de afiliado (publico) ----------
+create or replace function public.resolver_ref(p_codigo text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v record;
+begin
+  select a.id as afiliado_id, a.nombre, p.id as programa_id, p.scope, p.sitio_id, p.descuento_pct, s.slug as sitio_slug
+    into v
+  from public.afiliados a
+  join public.programas_afiliados p on p.id = a.programa_id
+  left join public.sitios s on s.id = p.sitio_id
+  where a.codigo = p_codigo and a.estado = 'aprobado' and p.activo;
+  if not found then return jsonb_build_object('ok', false); end if;
+  return jsonb_build_object('ok', true, 'afiliado_id', v.afiliado_id, 'nombre', v.nombre,
+    'programa_id', v.programa_id, 'scope', v.scope, 'sitio_id', v.sitio_id,
+    'sitio_slug', v.sitio_slug, 'descuento_pct', v.descuento_pct);
+end $f$;
+
+-- ---------- Postularse como afiliado ----------
+create or replace function public.postular_afiliado(p_programa uuid, p_nombre text, p_whatsapp text, p_mensaje text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v_p record; v_codigo text; v_estado text; v_id uuid; v_base text;
+begin
+  if auth.uid() is null then return jsonb_build_object('ok', false, 'error', 'inicia sesion'); end if;
+  select * into v_p from public.programas_afiliados where id = p_programa and activo;
+  if not found then return jsonb_build_object('ok', false, 'error', 'programa no disponible'); end if;
+  if exists (select 1 from public.afiliados where programa_id = p_programa and usuario_id = auth.uid()) then
+    return jsonb_build_object('ok', false, 'error', 'ya estas postulado en este programa');
+  end if;
+  v_base := lower(regexp_replace(coalesce(nullif(trim(p_nombre), ''), 'afiliado'), '[^a-zA-Z0-9]+', '-', 'g'));
+  v_base := trim(both '-' from v_base);
+  if v_base = '' then v_base := 'afiliado'; end if;
+  loop
+    v_codigo := v_base || '-' || substr(md5(random()::text || clock_timestamp()::text), 1, 4);
+    exit when not exists (select 1 from public.afiliados where codigo = v_codigo);
+  end loop;
+  v_estado := case when v_p.requiere_aprobacion then 'pendiente' else 'aprobado' end;
+  insert into public.afiliados (programa_id, usuario_id, nombre, whatsapp, mensaje, codigo, estado)
+  values (p_programa, auth.uid(), p_nombre, p_whatsapp, p_mensaje, v_codigo, v_estado)
+  returning id into v_id;
+  -- Aviso al dueno del programa
+  if v_p.scope = 'plataforma' then
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    select pf.id, 'afiliado', 'Nueva postulacion de afiliado', p_nombre || ' quiere vender Emprendika como afiliado.', 'admin.html'
+    from public.perfiles pf where pf.es_admin and pf.id <> auth.uid();
+  else
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    select s.dueno_id, 'afiliado', 'Nueva postulacion de afiliado', p_nombre || ' quiere vender los productos de tu sitio como afiliado.', 'panel.html#afiliados'
+    from public.sitios s where s.id = v_p.sitio_id and s.dueno_id <> auth.uid();
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'codigo', v_codigo, 'estado', v_estado);
+end $f$;
+
+-- ---------- Comision automatica al aprobar un comprobante ----------
+create or replace function public.crear_comision_comprobante()
+returns trigger language plpgsql security definer set search_path to 'public' as $f$
+declare v_a record; v_p record; v_base numeric; v_nombre text;
+begin
+  if new.estado = 'aprobado' and coalesce(old.estado, '') <> 'aprobado' and new.afiliado_id is not null then
+    select * into v_a from public.afiliados where id = new.afiliado_id and estado = 'aprobado';
+    if found and v_a.usuario_id is distinct from new.alumno_id then
+      select * into v_p from public.programas_afiliados where id = v_a.programa_id and activo;
+      if found then
+        v_base := coalesce(new.monto,
+          (select coalesce(precio_oferta, precio) from public.productos where id = new.producto_id),
+          (select precio from public.cursos where id = new.curso_id),
+          (select precio from public.documentos where id = new.documento_id), 0);
+        v_nombre := coalesce(
+          (select nombre from public.productos where id = new.producto_id),
+          (select titulo from public.cursos where id = new.curso_id),
+          (select titulo from public.documentos where id = new.documento_id), 'Venta');
+        insert into public.comisiones (programa_id, afiliado_id, sitio_id, comprobante_id, cliente_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+        values (v_p.id, v_a.id, new.sitio_id, new.id, new.alumno_id, 'comprobante', v_nombre,
+          v_base, coalesce(new.afiliado_pct, v_p.comision_pct),
+          round(v_base * coalesce(new.afiliado_pct, v_p.comision_pct) / 100.0, 2),
+          coalesce(new.afiliado_descuento, 0), 'confirmada')
+        on conflict do nothing;
+        if v_a.usuario_id is not null then
+          insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+          values (v_a.usuario_id, 'acceso', '¡Nueva comision de afiliado!',
+            'Se aprobo una venta de ' || v_nombre || ' y sumaste una comision.', 'panel.html#afiliaciones');
+        end if;
+      end if;
+    end if;
+  end if;
+  if new.estado = 'rechazado' and coalesce(old.estado, '') <> 'rechazado' then
+    update public.comisiones set estado = 'anulada' where comprobante_id = new.id and estado = 'confirmada';
+  end if;
+  return new;
+end $f$;
+drop trigger if exists trg_comision_comprobante on public.comprobantes;
+create trigger trg_comision_comprobante after update on public.comprobantes
+  for each row execute function public.crear_comision_comprobante();
+
+-- ---------- Liquidar a un afiliado (cierre de ciclo) ----------
+create or replace function public.liquidar_afiliado(p_afiliado uuid, p_medio text, p_nota text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v_a record; v_p record; v_total numeric; v_liq uuid; v_es_dueno boolean;
+begin
+  select * into v_a from public.afiliados where id = p_afiliado;
+  if not found then return jsonb_build_object('ok', false, 'error', 'afiliado inexistente'); end if;
+  select * into v_p from public.programas_afiliados where id = v_a.programa_id;
+  v_es_dueno := public.es_admin_actual() or (v_p.sitio_id is not null and exists (select 1 from public.sitios s where s.id = v_p.sitio_id and s.dueno_id = auth.uid()));
+  if not v_es_dueno then return jsonb_build_object('ok', false, 'error', 'sin permiso'); end if;
+  select coalesce(sum(monto_comision), 0) into v_total from public.comisiones
+    where afiliado_id = p_afiliado and estado = 'confirmada';
+  if v_total <= 0 then return jsonb_build_object('ok', false, 'error', 'sin saldo a liquidar'); end if;
+  insert into public.liquidaciones (programa_id, afiliado_id, monto, medio, nota)
+  values (v_p.id, p_afiliado, v_total, p_medio, p_nota) returning id into v_liq;
+  update public.comisiones set estado = 'pagada', liquidacion_id = v_liq
+    where afiliado_id = p_afiliado and estado = 'confirmada';
+  if v_a.usuario_id is not null then
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_a.usuario_id, 'acceso', '¡Te liquidaron tus comisiones!',
+      'Se marco como pagada tu liquidacion por ' || v_total::text || '. Revisa el detalle en tu panel.', 'panel.html#afiliaciones');
+  end if;
+  return jsonb_build_object('ok', true, 'monto', v_total, 'liquidacion_id', v_liq);
+end $f$;
+
+-- ---------- Confirmar / descartar un pedido de WhatsApp referido ----------
+create or replace function public.confirmar_pedido_ref(p_id uuid, p_confirmar boolean)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v_pr record; v_a record; v_p record;
+begin
+  select * into v_pr from public.pedidos_ref where id = p_id and estado = 'pendiente';
+  if not found then return jsonb_build_object('ok', false, 'error', 'pedido inexistente o ya resuelto'); end if;
+  if not exists (select 1 from public.sitios s where s.id = v_pr.sitio_id and s.dueno_id = auth.uid()) then
+    return jsonb_build_object('ok', false, 'error', 'sin permiso');
+  end if;
+  if p_confirmar then
+    select * into v_a from public.afiliados where id = v_pr.afiliado_id;
+    select * into v_p from public.programas_afiliados where id = v_a.programa_id;
+    insert into public.comisiones (programa_id, afiliado_id, sitio_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+    values (v_p.id, v_a.id, v_pr.sitio_id, 'whatsapp', coalesce(v_pr.detalle, 'Pedido por WhatsApp'),
+      coalesce(v_pr.monto, 0), v_p.comision_pct, round(coalesce(v_pr.monto, 0) * v_p.comision_pct / 100.0, 2), 0, 'confirmada');
+    update public.pedidos_ref set estado = 'confirmado' where id = p_id;
+  else
+    update public.pedidos_ref set estado = 'descartado' where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true);
+end $f$;
+
+-- ---------- Metricas por afiliado (dueno del programa) ----------
+create or replace function public.metricas_afiliados(p_programa uuid)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v_p record; v_ok boolean;
+begin
+  select * into v_p from public.programas_afiliados where id = p_programa;
+  if not found then return '[]'::jsonb; end if;
+  v_ok := public.es_admin_actual() or (v_p.sitio_id is not null and exists (select 1 from public.sitios s where s.id = v_p.sitio_id and s.dueno_id = auth.uid()));
+  if not v_ok then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(x order by (x->>'ingresos')::numeric desc) from (
+    select jsonb_build_object(
+      'afiliado_id', a.id, 'nombre', a.nombre, 'codigo', a.codigo, 'estado', a.estado,
+      'clicks', (select count(*) from public.eventos ev where ev.tipo = 'ref' and ev.item_id = a.id
+                   and ((v_p.scope = 'sitio' and ev.sitio_id = v_p.sitio_id) or (v_p.scope = 'plataforma' and ev.sitio_id is null))),
+      'ventas', (select count(*) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')),
+      'ingresos', coalesce((select sum(c.monto_base) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')), 0),
+      'comisiones', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado in ('confirmada','pagada')), 0),
+      'a_pagar', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado = 'confirmada'), 0),
+      'pagado', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado = 'pagada'), 0)
+    ) as x from public.afiliados a where a.programa_id = p_programa and a.estado <> 'rechazado') t), '[]'::jsonb);
+end $f$;
+
+-- ---------- Comision del SaaS al aprobar una solicitud de plan ----------
+create or replace function public.admin_resolver_solicitud_plan(p_id uuid, p_aprobar boolean)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare v_s record; v_plan_nombre text; v_ref uuid; v_a record; v_p record; v_previas int; v_pct numeric;
+begin
+  if not public.es_admin_actual() then return jsonb_build_object('ok', false, 'error', 'solo admin'); end if;
+  select * into v_s from public.solicitudes_planes where id = p_id;
+  if not found then return jsonb_build_object('ok', false, 'error', 'no existe'); end if;
+  if v_s.estado <> 'pendiente' then return jsonb_build_object('ok', false, 'error', 'ya resuelta'); end if;
+  v_plan_nombre := case v_s.plan when 'basico' then 'Básico' when 'pro' then 'Pro' else 'Premium' end;
+  if p_aprobar then
+    perform set_config('app.desde_canje', '1', true);
+    update public.perfiles set puede_crear_sitio = true, plan_pendiente = v_s.plan,
+      plan_pendiente_dias = 30 where id = v_s.usuario_id;
+    update public.solicitudes_planes set estado = 'aprobado', resuelto = now() where id = p_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_s.usuario_id, 'acceso', '¡Tu plan ' || v_plan_nombre || ' está activo!',
+      'Aprobamos tu pago. Ya podés crear tu sitio desde tu panel: queda con el plan ' || v_plan_nombre || ' por 30 días desde que lo crees.',
+      'panel.html#sitio');
+    -- Comision recurrente del afiliado que trajo a este cliente
+    select referido_afiliado_id into v_ref from public.perfiles where id = v_s.usuario_id;
+    if v_ref is not null then
+      select * into v_a from public.afiliados where id = v_ref and estado = 'aprobado';
+      if found and v_a.usuario_id is distinct from v_s.usuario_id then
+        select * into v_p from public.programas_afiliados where id = v_a.programa_id and scope = 'plataforma' and activo;
+        if found then
+          select count(*) into v_previas from public.comisiones
+            where afiliado_id = v_a.id and cliente_id = v_s.usuario_id and origen = 'plan' and estado in ('confirmada','pagada');
+          v_pct := case when v_previas = 0 then v_p.comision_pct else coalesce(v_p.comision_recurrente_pct, v_p.comision_pct) end;
+          insert into public.comisiones (programa_id, afiliado_id, sitio_id, solicitud_plan_id, cliente_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+          values (v_p.id, v_a.id, null, p_id, v_s.usuario_id, 'plan',
+            case when v_previas = 0 then 'Plan ' || v_plan_nombre || ' (primer pago)' else 'Plan ' || v_plan_nombre || ' (renovacion)' end,
+            coalesce(v_s.monto, 0), v_pct, round(coalesce(v_s.monto, 0) * v_pct / 100.0, 2), 0, 'confirmada')
+          on conflict do nothing;
+          update public.solicitudes_planes set afiliado_id = v_a.id where id = p_id;
+          if v_a.usuario_id is not null then
+            insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+            values (v_a.usuario_id, 'acceso', '¡Nueva comision de afiliado!',
+              'Un cliente tuyo pago el plan ' || v_plan_nombre || ' y sumaste una comision.', 'panel.html#afiliaciones');
+          end if;
+        end if;
+      end if;
+    end if;
+  else
+    update public.solicitudes_planes set estado = 'rechazado', resuelto = now() where id = p_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_s.usuario_id, 'compra_rechazada', 'No pudimos aprobar tu comprobante',
+      'Revisamos el comprobante de tu plan ' || v_plan_nombre || ' y no pudimos aprobarlo. Escribinos por WhatsApp y lo resolvemos.',
+      'panel.html#sitio');
+  end if;
+  return jsonb_build_object('ok', true);
+end $f$;
+
+select (select count(*) from public.programas_afiliados) as programas, (select count(*) from pg_trigger where tgname = 'trg_comision_comprobante') as trigger_ok;
