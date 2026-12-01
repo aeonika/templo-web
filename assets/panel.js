@@ -625,7 +625,7 @@
       }).join("");
       lista.querySelectorAll("[data-ed-quitar]").forEach(function (b) {
         b.onclick = async function () {
-          if (!confirm("¿Seguro? Esa persona deja de poder editar tu sitio.")) return;
+          if (!(await TW.confirmar({ titulo: "Quitar editor", texto: "¿Seguro? Esa persona deja de poder editar tu sitio.", botonOk: "Quitar acceso", peligro: true }))) return;
           await TW.sb.from("sitio_editores").delete().eq("id", b.getAttribute("data-ed-quitar"));
           pintarListaEditores();
         };
