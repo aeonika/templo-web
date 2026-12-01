@@ -1967,7 +1967,7 @@
           '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
         (cfg.gestionTurnos ? '<div class="p-archivo" id="cr-turnos-card"><h4 class="p-seccion-t">Turnos de este servicio</h4>' +
           (editando && editando.id
-            ? '<p class="p-nota">Los turnos se crean aparte de este formulario: elegís los días y las horas (por ejemplo, miércoles 9, 10, 11 y 13) y cada uno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Crear y gestionar los turnos</button></div>'
+            ? '<p class="p-nota">Los turnos se crean aparte de este formulario: elegís los días y las horas (por ejemplo, miércoles 9, 10, 11 y 13) y cada uno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Gestionar turnos</button></div>'
             : '<p class="p-nota">Primero guardá el servicio. Cuando exista, acá mismo vas a tener el botón para crearle los turnos (día y hora, uno por uno).</p>') +
           '</div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
@@ -2078,7 +2078,10 @@
       }
       $("#cr-f").addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        var obj = leerCampos(ev.target, cfg.campos);
+        $("#cr-error").textContent = "Guardando…";
+        var obj;
+        try { obj = leerCampos(ev.target, cfg.campos); }
+        catch (eL) { $("#cr-error").textContent = "No se pudo guardar (al leer el formulario): " + eL.message; return; }
         if (cfg.tabla === "productos") {
           var swF = ev.target.querySelector('[name="flash"]');
           if (swF && !swF.checked) obj.oferta_hasta = null;
