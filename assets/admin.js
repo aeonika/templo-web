@@ -31,7 +31,7 @@
     calendar: svgIco("<rect x='4' y='5.5' width='16' height='15' rx='2'/><path d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/>"),
     refresh: svgIco("<path d='M19.5 4.5v4h-4'/><path d='M19.7 8.5A8 8 0 104.5 13'/>")
   };
-  var A_ICO_MAP = [["Sitios Premium","crown"],["Suscripciones activas","check"],["Suscripciones pendientes","clock"],["Visitas a la landing","home"],["Visitas totales","eye"],["Ventas de las tiendas","bag"],["Ingresos del SaaS","trend"],["Usuarios","user"],["Sitios","globe"],["Productos","box"],["Cursos","monitor"],["Artículos","doc"],["Documentos","folder"],["Publicaciones","plane"],["Ventas","cart"],["Sitios nuevos","plus"],["Usuarios nuevos","plus"],["Planes","layers"]];
+  var A_ICO_MAP = [["Sitios Premium","crown"],["Sitios Pro","layers"],["Sitios Básico","box"],["Suscripciones activas","check"],["Suscripciones pendientes","clock"],["Visitas a la landing","home"],["Visitas totales","eye"],["Ventas de las tiendas","bag"],["Ingresos del SaaS","trend"],["Usuarios","user"],["Sitios","globe"],["Productos","box"],["Cursos","monitor"],["Artículos","doc"],["Documentos","folder"],["Publicaciones","plane"],["Ventas","cart"],["Sitios nuevos","plus"],["Usuarios nuevos","plus"],["Planes","layers"]];
   function aIco(et) { for (var i = 0; i < A_ICO_MAP.length; i++) if (et.indexOf(A_ICO_MAP[i][0]) === 0) return ICO_STAT[A_ICO_MAP[i][1]]; return ICO_STAT.globe; }
   var avisoTimer = null;
   function aviso(ok, msg) {
@@ -72,6 +72,7 @@
     if (!r.data || !r.data.es_admin) { $("#a-denegado").hidden = false; if (window.TW && TW.finSplash) TW.finSplash(); return; }
     $("#a-panel").hidden = false;
     pintarTab(tabActual);
+    refrescarBadgePlanes();
     if (window.TW && TW.finSplash) TW.finSplash();
   }
 
@@ -104,6 +105,15 @@
     if (b) pintarTab(b.dataset.tab);
   });
 
+  async function refrescarBadgePlanes() {
+    var badge = document.getElementById("a-badge-planes");
+    if (!badge) return;
+    var r = await TW.sb.from("solicitudes_planes").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
+    var n = r.count || 0;
+    badge.textContent = n;
+    badge.hidden = n === 0;
+  }
+
   function pintarTab(tab) {
     tabActual = tab;
     document.querySelectorAll("#a-tabs button").forEach(function (b) {
@@ -120,12 +130,15 @@
 
   // ============================================================ resumen
   async function vistaResumen(cont) {
-    cont.innerHTML = "<h2>Resumen</h2><p class='bajada'>La plataforma de un vistazo.</p><div class='a-stats' id='a-stats'><p class='p-vacio'>Cargando…</p></div><div id='a-plataforma'></div><div id='a-marca'></div>";
+    cont.innerHTML = "<h2>Resumen</h2><p class='bajada'>La plataforma de un vistazo.</p><div id='a-alerta-sol'></div><div class='a-stats' id='a-stats'><p class='p-vacio'>Cargando…</p></div><div id='a-plataforma'></div><div id='a-marca'></div>";
     var r = await TW.sb.rpc("admin_estadisticas");
     if (r.error || !r.data) { $("#a-stats").innerHTML = "<p class='p-error'>No se pudieron cargar las estadísticas.</p>"; return; }
     var d = r.data;
+    var rPlanes = await TW.sb.from("sitios").select("plan");
+    var cntPlan = { basico: 0, premium: 0, pro: 0 };
+    (rPlanes.data || []).forEach(function (x) { if (cntPlan[x.plan] !== undefined) cntPlan[x.plan]++; });
     var stats = [
-      ["Usuarios", d.usuarios], ["Sitios", d.sitios], ["Sitios Premium", d.sitios_premium],
+      ["Usuarios", d.usuarios], ["Sitios", d.sitios], ["Sitios Premium", d.sitios_premium], ["Sitios Pro", cntPlan.pro], ["Sitios Básico", cntPlan.basico],
       ["Productos", d.productos], ["Cursos", d.cursos], ["Artículos", d.articulos],
       ["Documentos", d.documentos], ["Suscripciones activas", d.suscripciones_activas],
       ["Suscripciones pendientes", d.suscripciones_pendientes], ["Publicaciones", d.publicaciones]
@@ -136,6 +149,18 @@
     }).join("");
     cargarMarca();
     pintarStatsPlataforma();
+    pintarAlertaSolicitudes();
+  }
+  async function pintarAlertaSolicitudes() {
+    var zona = document.getElementById("a-alerta-sol");
+    if (!zona) return;
+    var r = await TW.sb.from("solicitudes_planes").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
+    var n = r.count || 0;
+    if (!n) { zona.innerHTML = ""; return; }
+    zona.innerHTML = "<div class='a-alerta-sol'><div class='crece'><strong>Tenés " + n + " solicitud" + (n === 1 ? "" : "es") + " de plan esperando revisión</strong>" +
+      "<span>Un cliente ya pagó y subió su comprobante: aprobala para habilitarle el sitio.</span></div>" +
+      "<button class='btn btn-primario' id='a-alerta-ir' type='button'>Revisar ahora</button></div>";
+    document.getElementById("a-alerta-ir").addEventListener("click", function () { pintarTab("planes"); });
   }
 
   // Estadisticas generales del SaaS (ultimos 30 dias): visitas de
@@ -845,6 +870,7 @@
     async function pintarSolicitudes() {
       var lista = $("#a-sol-lista");
       if (!lista) return;
+      refrescarBadgePlanes();
       var r = await TW.sb.rpc("admin_solicitudes_planes");
       var filas = r.data || [];
       if (!filas.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay solicitudes.</p>"; return; }
