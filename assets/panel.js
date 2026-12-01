@@ -988,7 +988,7 @@
       "<div id='cp-lista'><p class='p-vacio'>Cargando…</p></div>";
     var lista = document.getElementById("cp-lista");
     var r = await TW.sb.from("comprobantes")
-      .select("*, perfiles:alumno_id ( nombre ), cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre )")
+      .select("*, perfiles:alumno_id ( nombre ), cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre ), turnos:turno_id ( fecha, hora )")
       .eq("sitio_id", sitio.id).order("creado", { ascending: false }).limit(100);
     if (r.error) { lista.innerHTML = "<p class='p-error'>No se pudieron cargar: " + esc(r.error.message) + "</p>"; return; }
     var filas = r.data || [];
@@ -1003,7 +1003,9 @@
       var pill = c.estado === "pendiente" ? "<span class='p-pill p-pill-pend'>Pendiente</span>"
         : c.estado === "aprobado" ? "<span class='p-pill p-pill-ok'>Aprobado</span>" : "<span class='p-pill p-pill-mal'>Rechazado</span>";
       return "<div class='p-fila-lista'><div class='crece'><strong>" + esc(c.perfiles ? c.perfiles.nombre : "Alumno") + "</strong> " + pill +
-        "<div class='detalle'>" + esc(que + " — " + new Date(c.creado).toLocaleDateString("es")) + (c.nota ? " — «" + esc(c.nota) + "»" : "") + "</div></div>" +
+        "<div class='detalle'>" + esc(que + " — " + new Date(c.creado).toLocaleDateString("es")) + (c.nota ? " — «" + esc(c.nota) + "»" : "") +
+        (c.turnos ? " · <strong>Turno: " + esc(new Date(c.turnos.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })) + " " + esc(String(c.turnos.hora).slice(0, 5)) + "</strong>" : "") +
+        (c.whatsapp ? " · WhatsApp: " + esc(c.whatsapp) : "") + "</div></div>" +
         "<a class='btn btn-fantasma' href='" + esc(c.archivo_url) + "' target='_blank' rel='noopener'>Ver</a>" +
         (c.estado === "pendiente" ? "<button class='btn btn-primario' data-cp-aprobar='" + c.id + "'>Aprobar</button><button class='btn btn-fantasma' data-cp-rechazar='" + c.id + "'>Rechazar</button>" : "") +
         "<button class='btn btn-fantasma' data-cp-quitar='" + c.id + "'>Quitar</button></div>";
@@ -1029,8 +1031,16 @@
           if (rp2.data) await TW.sb.from("accesos_productos").update({ estado: "activa" }).eq("id", rp2.data.id);
           else await TW.sb.from("accesos_productos").insert({ sitio_id: sitio.id, alumno_id: c.alumno_id, producto_id: c.producto_id, estado: "activa" });
         }
+        var turnoPerdido = false;
+        if (c.turno_id) {
+          var rt = await TW.sb.from("turnos").select("estado").eq("id", c.turno_id).maybeSingle();
+          if (rt.data && rt.data.estado === "disponible") {
+            await TW.sb.from("turnos").update({ estado: "confirmado", cliente_nombre: (c.perfiles && c.perfiles.nombre) || "Cliente", cliente_whatsapp: c.whatsapp || null, nota: "Reserva con pago aprobado" }).eq("id", c.turno_id);
+          } else { turnoPerdido = true; }
+        }
         await TW.sb.from("comprobantes").update({ estado: "aprobado" }).eq("id", c.id);
         vistaComprobantes(cont); refrescarBadgePagos();
+        if (turnoPerdido) TW.confirmar({ titulo: "El turno ya no está disponible", texto: "El pago quedó aprobado, pero el turno que había elegido este cliente ya lo ocupó otra reserva aprobada antes. Escribile por WhatsApp para ofrecerle otro horario.", botonOk: "Entendido" });
       });
     });
     lista.querySelectorAll("[data-cp-rechazar]").forEach(function (b) {
@@ -1270,6 +1280,7 @@
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con esto activo, creás los turnos disponibles (día y hora, uno por uno) con el botón «Turnos» de este servicio en la lista de Servicios. Cada turno se agota cuando un cliente lo reserva." },
         { k: "duracion_min", et: "Duración de cada turno (minutos)", tipo: "number", ph: "60" },
+        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "«Reservar turno»: el cliente elige el turno en un calendario, paga y envía el comprobante; el turno se ocupa recién cuando aprobás el pago en Comprobantes. «Coordinar por WhatsApp»: elige el turno en el calendario y te lo pide por WhatsApp. «Solo WhatsApp»: el botón abre WhatsApp como siempre, sin mostrar turnos." },
         { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", seccion: "Venta y entrega", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
         { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", desc: "El botón principal abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },

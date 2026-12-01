@@ -1040,3 +1040,9 @@ begin
   return n = 1;
 end $$;
 grant execute on function public.reservar_turno(uuid, text, text, text) to anon, authenticated;
+
+-- 2026-12-01: modo del boton principal en servicios con turnos y
+-- vinculo comprobante -> turno (la ocupacion ocurre al aprobar el pago).
+alter table public.productos add column if not exists turnos_modo text not null default 'pago' check (turnos_modo in ('pago','whatsapp','directo'));
+alter table public.comprobantes add column if not exists turno_id uuid references public.turnos(id) on delete set null;
+alter table public.comprobantes add column if not exists whatsapp text;
