@@ -879,7 +879,13 @@
       "<div class='a-cupon' aria-hidden='true'><span class='a-cupon-et'>Así se ve tu código</span><span class='a-cupon-codigo' id='pv-codigo'>PRUEBA14</span>" +
       "<span class='a-cupon-desc'><strong id='pv-desc'>100%</strong> de descuento</span>" +
       "<span class='a-cupon-det'><span id='pv-plan'>Plan Premium</span> · <span id='pv-duracion'>Permanente</span> · <span id='pv-usos'>Usos ilimitados</span></span></div>" +
-      "</div></div>" +
+      "</div>" +
+      "<div class='a-cup-estudio'><h4>Imagen del cupón</h4><p class='bajada'>El código como una imagen lista para mandar por WhatsApp o publicar: escribí el mensaje, elegí un fondo y descargala. Se actualiza sola con los datos del código de arriba.</p>" +
+      "<label class='a-campo'>Mensaje del cupón <input type='text' id='a-cup-mensaje' value='¡Te han regalado una web!' maxlength='90' autocomplete='off'></label>" +
+      "<div class='a-cup-fondos' id='a-cup-fondos'></div>" +
+      "<canvas id='a-cup-canvas' width='1200' height='630'></canvas>" +
+      "<div class='a-portada-form'><button class='btn btn-primario' id='a-cup-descargar' type='button'>Descargar imagen (PNG)</button><span class='bajada'>Tamaño 1200 × 630, ideal para WhatsApp y redes.</span></div></div>" +
+      "</div>" +
       "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
     await TW.cargarPlanes();
@@ -964,7 +970,193 @@
       $("#pv-duracion").textContent = dias ? "Dura " + dias + " días" : "Permanente";
       var usos = $("#a-cod-usos").value;
       $("#pv-usos").textContent = usos ? "Hasta " + usos + " usos" : "Usos ilimitados";
+      dibujarCupon();
     };
+    // ---------- imagen del cupón (canvas 1200×630, exportable a PNG) ----------
+    var BASE_FONDOS = "https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/";
+    var FONDOS_CUPON = [
+      { id: "f1", nombre: "Regalo", url: BASE_FONDOS + "cupon-fondo-1.jpg" },
+      { id: "f2", nombre: "Emprendedor", url: BASE_FONDOS + "cupon-fondo-2.jpg" },
+      { id: "f3", nombre: "Fiesta", url: BASE_FONDOS + "cupon-fondo-3.jpg" },
+      { id: "f4", nombre: "Tienda", url: BASE_FONDOS + "cupon-fondo-4.jpg" },
+      { id: "g1", nombre: "Índigo", grad: ["#1e1b4b", "#4f46e5", "#7c3aed"] },
+      { id: "g2", nombre: "Atardecer", grad: ["#7c2d12", "#ea580c", "#f59e0b"] },
+      { id: "g3", nombre: "Bosque", grad: ["#052e16", "#15803d", "#22c55e"] }
+    ];
+    var fondoCupon = "f1";
+    var imgsCupon = {};
+    var cuponListo = false;
+    function pilaCanvas(varCss) {
+      var v = "";
+      try { v = getComputedStyle(document.documentElement).getPropertyValue(varCss).trim(); } catch (e) { }
+      return v || "system-ui, sans-serif";
+    }
+    function rrCupon(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function partirLineas(ctx, texto, maxAncho, maxLineas) {
+      var palabras = String(texto || "").split(/\s+/).filter(Boolean);
+      var lineas = [], actual = "";
+      palabras.forEach(function (p) {
+        var prueba = actual ? actual + " " + p : p;
+        if (ctx.measureText(prueba).width <= maxAncho || !actual) actual = prueba;
+        else { lineas.push(actual); actual = p; }
+      });
+      if (actual) lineas.push(actual);
+      if (lineas.length > maxLineas) {
+        lineas = lineas.slice(0, maxLineas);
+        var ult = lineas[maxLineas - 1];
+        while (ult.length && ctx.measureText(ult + "…").width > maxAncho) ult = ult.slice(0, -1);
+        lineas[maxLineas - 1] = ult + "…";
+      }
+      return lineas;
+    }
+    function datosCupon() {
+      var nombres = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var dias = $("#a-cod-dias") ? $("#a-cod-dias").value : "";
+      var usos = $("#a-cod-usos") ? $("#a-cod-usos").value : "";
+      return {
+        codigo: (($("#a-cod-nombre").value || "").trim().toUpperCase()) || "TUCODIGO",
+        desc: Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0)),
+        plan: "Plan " + (nombres[$("#a-cod-plan").value] || "Premium"),
+        duracion: dias ? "Dura " + dias + " días" : "Permanente",
+        usos: usos ? "Hasta " + usos + " usos" : "Usos ilimitados",
+        mensaje: (($("#a-cup-mensaje") || {}).value || "").trim() || "¡Te han regalado una web!"
+      };
+    }
+    function dibujarCupon() {
+      if (!cuponListo) return;
+      var cv = document.getElementById("a-cup-canvas");
+      if (!cv) return;
+      var ctx = cv.getContext("2d");
+      var W = 1200, H = 630;
+      var d = datosCupon();
+      var fondo = FONDOS_CUPON.filter(function (f) { return f.id === fondoCupon; })[0] || FONDOS_CUPON[0];
+      // fondo: imagen (cover) o degradé
+      if (fondo.grad) {
+        var g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, fondo.grad[0]); g.addColorStop(0.55, fondo.grad[1]); g.addColorStop(1, fondo.grad[2]);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = "#17122b"; ctx.fillRect(0, 0, W, H);
+        var img = imgsCupon[fondo.id];
+        if (img && img.complete && img.naturalWidth) {
+          var esc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+          var iw = img.naturalWidth * esc, ih = img.naturalHeight * esc;
+          ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+        }
+      }
+      // velo para que el texto se lea
+      var velo = ctx.createLinearGradient(0, 0, W, 0);
+      velo.addColorStop(0, "rgba(9,7,20,0.88)");
+      velo.addColorStop(0.55, "rgba(9,7,20,0.58)");
+      velo.addColorStop(1, "rgba(9,7,20,0.18)");
+      ctx.fillStyle = velo; ctx.fillRect(0, 0, W, H);
+      // borde punteado de cupón
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2.5; ctx.setLineDash([16, 12]);
+      rrCupon(ctx, 24, 24, W - 48, H - 48, 22); ctx.stroke();
+      ctx.restore();
+      var pilaD = pilaCanvas("--font-display"), pilaB = pilaCanvas("--font-body");
+      // marca
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.font = "700 33px " + pilaD;
+      ctx.fillText((TW.marcaNombre() || "Emprendika"), 64, 94);
+      ctx.font = "600 19px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.fillText("TU TIENDA ONLINE", 66, 124);
+      // etiqueta
+      ctx.font = "700 20px " + pilaB; ctx.fillStyle = "#fbbf24";
+      ctx.fillText("C U P Ó N   D E   R E G A L O", 64, 178);
+      // mensaje
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 57px " + pilaD;
+      var lineas = partirLineas(ctx, d.mensaje, 660, 3);
+      lineas.forEach(function (ln, i) { ctx.fillText(ln, 64, 248 + i * 66); });
+      // gran descuento a la derecha
+      ctx.textAlign = "right";
+      if (d.desc >= 100) {
+        ctx.font = "800 96px " + pilaB; ctx.fillStyle = "#ffffff";
+        ctx.fillText("¡GRATIS!", 1136, 300);
+        ctx.font = "600 23px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillText(d.duracion === "Permanente" ? "PARA SIEMPRE" : "POR " + d.duracion.replace("Dura ", "").toUpperCase(), 1136, 342);
+      } else if (d.desc > 0) {
+        ctx.font = "800 118px " + pilaB; ctx.fillStyle = "#ffffff";
+        ctx.fillText("−" + d.desc + "%", 1136, 306);
+        ctx.font = "600 23px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillText("DE DESCUENTO", 1136, 346);
+      }
+      ctx.textAlign = "left";
+      // caja del código
+      ctx.font = "700 45px ui-monospace, Menlo, monospace";
+      try { ctx.letterSpacing = "4px"; } catch (e) { }
+      var anchoCod = ctx.measureText(d.codigo).width;
+      var cajaW = Math.min(anchoCod + 64, W - 128), cajaX = 64, cajaY = 448, cajaH = 84;
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      rrCupon(ctx, cajaX, cajaY, cajaW, cajaH, 14); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+      rrCupon(ctx, cajaX, cajaY, cajaW, cajaH, 14); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(d.codigo, cajaX + 32, cajaY + 57, cajaW - 64);
+      try { ctx.letterSpacing = "0px"; } catch (e) { }
+      // detalle y canje
+      ctx.font = "500 25px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillText(d.plan + " · " + d.duracion + " · " + d.usos, 64, 584);
+      ctx.font = "700 24px " + pilaB; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
+      ctx.fillText("Canjealo en " + location.host, 1136, 584);
+      ctx.textAlign = "left";
+    }
+    function pintarFondosCupon() {
+      var zona = document.getElementById("a-cup-fondos");
+      if (!zona) return;
+      zona.innerHTML = FONDOS_CUPON.map(function (f) {
+        var bg = f.url ? "background-image:url('" + f.url + "')" : "background-image:linear-gradient(120deg," + f.grad[0] + "," + f.grad[1] + "," + f.grad[2] + ")";
+        return "<button type='button' class='a-cup-fondo" + (f.id === fondoCupon ? " sel" : "") + "' data-cup-fondo='" + f.id + "' style=\"" + bg + "\" title='" + esc(f.nombre) + "'><span>" + esc(f.nombre) + "</span></button>";
+      }).join("");
+    }
+    FONDOS_CUPON.forEach(function (f) {
+      if (!f.url) return;
+      var im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = function () { dibujarCupon(); };
+      im.src = f.url;
+      imgsCupon[f.id] = im;
+    });
+    pintarFondosCupon();
+    var zonaFondos = document.getElementById("a-cup-fondos");
+    if (zonaFondos) zonaFondos.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-cup-fondo]"); if (!b) return;
+      fondoCupon = b.getAttribute("data-cup-fondo");
+      pintarFondosCupon(); dibujarCupon();
+    });
+    var inpMensaje = document.getElementById("a-cup-mensaje");
+    if (inpMensaje) inpMensaje.addEventListener("input", dibujarCupon);
+    var btnDescargar = document.getElementById("a-cup-descargar");
+    if (btnDescargar) btnDescargar.addEventListener("click", function () {
+      var cv = document.getElementById("a-cup-canvas"); if (!cv) return;
+      var d = datosCupon();
+      try {
+        cv.toBlob(function (blob) {
+          if (!blob) { aviso(false, "No se pudo generar la imagen."); return; }
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "cupon-" + d.codigo.toLowerCase() + ".png";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+          aviso(true, "Imagen del cupón descargada.");
+        }, "image/png");
+      } catch (e) { aviso(false, "No se pudo exportar la imagen en este navegador."); }
+    });
+    cuponListo = true;
+    dibujarCupon();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dibujarCupon(); });
     ["a-cod-nombre", "a-cod-desc", "a-cod-dias", "a-cod-plan", "a-cod-usos"].forEach(function (idC) {
       var elC = document.getElementById(idC);
       if (elC) { elC.addEventListener("input", syncPreviewCod); elC.addEventListener("change", syncPreviewCod); }
@@ -1176,8 +1368,10 @@
       }
       pintar();
     }
+    var codigosCache = [];
     async function pintarCodigos() {
       var rc = await TW.sb.from("codigos_plataforma").select("*").order("creado", { ascending: false });
+      codigosCache = rc.data || [];
       var rj = await TW.sb.from("codigos_canjes").select("codigo_id");
       var usos = {};
       (rj.data || []).forEach(function (j) { usos[j.codigo_id] = (usos[j.codigo_id] || 0) + 1; });
@@ -1193,10 +1387,25 @@
           "<span class='a-chip'>" + (c.duracion_dias ? "Dura " + c.duracion_dias + " días" : "Permanente") + "</span>" +
           "<span class='a-chip'>" + u + (c.usos_max ? "/" + c.usos_max : "") + " usos</span></div>" +
           (c.usos_max ? "<div class='a-cod-barra'><span style='width:" + pctUso + "%'></span></div>" : "") +
-          "</div><div class='a-cod-der'><span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small></div>" +
+          "</div><div class='a-cod-der'><span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small><button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button></div>" +
           "<label class='a-switch' title='Activar o desactivar el código'><input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
       }).join("");
     }
+    $("#a-cod-lista").addEventListener("click", function (ev) {
+      var btn = ev.target.closest("[data-cod-cupon]");
+      if (!btn) return;
+      var c = codigosCache.filter(function (x) { return x.id === btn.dataset.codCupon; })[0];
+      if (!c) return;
+      $("#a-cod-nombre").value = c.codigo;
+      $("#a-cod-desc").value = c.descuento_pct;
+      $("#a-cod-dias").value = c.duracion_dias || "";
+      $("#a-cod-plan").value = c.plan;
+      $("#a-cod-usos").value = c.usos_max || "";
+      syncPreviewCod();
+      var cv = document.getElementById("a-cup-canvas");
+      if (cv) cv.scrollIntoView({ behavior: "smooth", block: "center" });
+      aviso(true, "Cupón de " + c.codigo + " listo arriba: ajustá el mensaje y descargá la imagen.");
+    });
     $("#a-cod-lista").addEventListener("change", async function (ev) {
       var chk = ev.target.closest("[data-cod-activo]");
       if (!chk) return;
