@@ -1,0 +1,182 @@
+// ============================================================
+// SEO en el borde (Edge Middleware de Vercel)
+//
+// Las direcciones lindas (/sitio/<slug>, /producto/<slug>/<id>,
+// /curso/... y /documento/...) sirven un HTML estatico que se
+// completa con JavaScript. Los buscadores y las vistas previas de
+// WhatsApp/Facebook no ejecutan ese JS: sin esto, cada sitio y cada
+// producto se compartia con el titulo generico "Sitio"/"Producto".
+//
+// Aca interceptamos SOLO esas rutas, buscamos los datos reales en
+// Supabase (lectura publica; la clave anon es publica por diseno,
+// es la misma que ya viaja en config.js) e inyectamos en el <head>
+// el titulo, la descripcion, Open Graph, Twitter Card, la URL
+// canonica y el JSON-LD que corresponde. Si cualquier paso falla,
+// devolvemos undefined y la pagina sale tal cual estaba: el SEO
+// nunca puede romper un sitio.
+// ============================================================
+
+const SUPA = "https://zmzvrtojrvgqsummglxh.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InptenZydG9qcnZncXN1bW1nbHhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0OTE1OTUsImV4cCI6MjExMTA2NzU5NX0.BA_xEO37h5LgC8hauQ0kjXTY4mocf-MuNODGj4H88SQ";
+
+export const config = {
+  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*"]
+};
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function plano(html) {
+  return String(html == null ? "" : html)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ").trim();
+}
+
+function cortar(s, n) {
+  if (s.length <= n) return s;
+  var c = s.slice(0, n - 1);
+  var i = c.lastIndexOf(" ");
+  return (i > 40 ? c.slice(0, i) : c).trim() + "…";
+}
+
+async function fila(tabla, query) {
+  try {
+    var r = await fetch(SUPA + "/rest/v1/" + tabla + "?" + query, {
+      headers: { apikey: ANON, Authorization: "Bearer " + ANON }
+    });
+    if (!r.ok) return null;
+    var datos = await r.json();
+    return Array.isArray(datos) && datos.length ? datos[0] : null;
+  } catch (e) { return null; }
+}
+
+function inyectar(html, m) {
+  var salida = html.replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(m.titulo) + "</title>");
+  salida = salida.replace(/<meta name="description" content="[^"]*">/,
+    '<meta name="description" content="' + esc(m.desc) + '">');
+  var tags = [
+    '<link rel="canonical" href="' + esc(m.canon) + '">',
+    '<meta property="og:type" content="' + m.tipoOg + '">',
+    '<meta property="og:site_name" content="' + esc(m.marca) + '">',
+    '<meta property="og:title" content="' + esc(m.titulo) + '">',
+    '<meta property="og:description" content="' + esc(m.desc) + '">',
+    '<meta property="og:url" content="' + esc(m.canon) + '">'
+  ];
+  if (m.imagen) {
+    tags.push('<meta property="og:image" content="' + esc(m.imagen) + '">');
+    tags.push('<meta name="twitter:card" content="summary_large_image">');
+  } else {
+    tags.push('<meta name="twitter:card" content="summary">');
+  }
+  tags.push('<meta name="twitter:title" content="' + esc(m.titulo) + '">');
+  tags.push('<meta name="twitter:description" content="' + esc(m.desc) + '">');
+  if (m.imagen) tags.push('<meta name="twitter:image" content="' + esc(m.imagen) + '">');
+  if (m.jsonld) tags.push('<script type="application/ld+json">' +
+    JSON.stringify(m.jsonld).replace(/</g, "\\u003c") + "</script>");
+  return salida.replace("</head>", tags.join("\n") + "\n</head>");
+}
+
+export default async function middleware(req) {
+  try {
+    var url = new URL(req.url);
+    var partes = url.pathname.split("/").filter(Boolean).map(function (p) {
+      try { return decodeURIComponent(p); } catch (e) { return p; }
+    });
+    var seccion = partes[0], slug = partes[1], itemId = partes[2];
+    var esSitio = (seccion === "sitio" || seccion === "s") && !!slug && partes.length === 2;
+    var esItem = ["producto", "curso", "documento"].indexOf(seccion) >= 0 && !!slug && !!itemId && partes.length === 3;
+    if (!esSitio && !esItem) return;
+
+    var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
+    var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
+      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro");
+    var itemFila = Promise.resolve(null);
+    if (esItem && seccion === "producto") itemFila = fila("productos", "id=eq." + encodeURIComponent(itemId) +
+      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock");
+    if (esItem && seccion === "curso") itemFila = fila("cursos", "id=eq." + encodeURIComponent(itemId) +
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda");
+    if (esItem && seccion === "documento") itemFila = fila("documentos_indice", "id=eq." + encodeURIComponent(itemId) +
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda");
+    var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
+      : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
+        (seccion === "producto" ? "p" : seccion === "curso" ? "c" : "d") + "=" + encodeURIComponent(itemId);
+    var htmlProm = fetch(new URL(destino, url.origin)).then(function (r) {
+      return r.ok ? r.text() : null;
+    }).catch(function () { return null; });
+
+    var res = await Promise.all([marcaFila, sitioFila, itemFila, htmlProm]);
+    var marca = (res[0] && res[0].valor) || "Emprendika";
+    var sitio = res[1], item = res[2], html = res[3];
+    if (!sitio || !html) return;
+    if (esItem && (!item || item.sitio_id !== sitio.id)) return;
+
+    var canon = url.origin + (esSitio ? "/sitio/" + slug
+      : "/" + seccion + "/" + slug + "/" + itemId);
+    var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null };
+
+    if (esSitio) {
+      m.titulo = sitio.nombre + " · " + marca;
+      m.desc = cortar(plano(sitio.descripcion) ||
+        ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 170);
+      m.imagen = sitio.foto_url || sitio.avatar_url || sitio.logo_url || "";
+      m.jsonld = { "@context": "https://schema.org", "@type": "Store",
+        name: sitio.nombre, description: m.desc, url: canon };
+      if (m.imagen) m.jsonld.image = m.imagen;
+    } else if (seccion === "producto") {
+      var precio = item.precio;
+      if (item.precio_oferta != null && item.precio != null &&
+          Number(item.precio_oferta) < Number(item.precio) &&
+          (!item.oferta_hasta || new Date(item.oferta_hasta).getTime() > Date.now())) {
+        precio = item.precio_oferta;
+      }
+      m.titulo = item.nombre + " · " + sitio.nombre;
+      m.desc = cortar(plano(item.descripcion) ||
+        (item.nombre + " en " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || "";
+      m.tipoOg = "product";
+      m.jsonld = { "@context": "https://schema.org", "@type": "Product",
+        name: item.nombre, description: m.desc, url: canon };
+      if (m.imagen) m.jsonld.image = m.imagen;
+      if (precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
+        price: Number(precio), priceCurrency: item.moneda || "ARS",
+        availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
+          ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
+    } else if (seccion === "curso") {
+      m.titulo = item.titulo + " · " + sitio.nombre;
+      m.desc = cortar(plano(item.descripcion) ||
+        (item.titulo + " — un curso de " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || "";
+      m.jsonld = { "@context": "https://schema.org", "@type": "Course",
+        name: item.titulo, description: m.desc, url: canon,
+        provider: { "@type": "Organization", name: sitio.nombre } };
+      if (m.imagen) m.jsonld.image = m.imagen;
+      if (item.precio != null) m.jsonld.offers = { "@type": "Offer",
+        price: Number(item.precio), priceCurrency: item.moneda || "ARS",
+        availability: "https://schema.org/InStock" };
+    } else {
+      m.titulo = item.titulo + " · " + sitio.nombre;
+      m.desc = cortar(plano(item.descripcion) ||
+        (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
+      m.imagen = item.imagen_url || "";
+      m.tipoOg = "product";
+      m.jsonld = { "@context": "https://schema.org", "@type": "Product",
+        name: item.titulo, description: m.desc, url: canon };
+      if (m.imagen) m.jsonld.image = m.imagen;
+      if (item.precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
+        price: Number(item.precio), priceCurrency: item.moneda || "ARS",
+        availability: "https://schema.org/InStock" };
+    }
+
+    var headers = new Headers();
+    headers.set("content-type", "text/html; charset=utf-8");
+    headers.set("cache-control", "public, s-maxage=600, stale-while-revalidate=86400");
+    return new Response(inyectar(html, m), { status: 200, headers: headers });
+  } catch (e) {
+    return;
+  }
+}
