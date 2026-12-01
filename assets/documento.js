@@ -61,8 +61,8 @@
     accionesHtml = '<button class="btn btn-acento" id="dd-leer" type="button">Leer / Descargar</button>';
   } else if (acceso) {
     accionesHtml = '<button class="btn btn-acento" id="dd-abrir" type="button">Abrir documento</button>';
-  } else if (doc.link_pago) {
-    accionesHtml = '<a class="btn btn-acento" href="' + TW.esc(doc.link_pago) + '" target="_blank" rel="noopener">Comprar ahora</a>' +
+  } else if (TW.linkPagoEfectivo(doc)) {
+    accionesHtml = '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(doc)) + '" target="_blank" rel="noopener">Comprar ahora</a>' +
       (wa ? ' <a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "");
   } else if (wa) {
     accionesHtml = '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>';

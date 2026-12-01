@@ -197,7 +197,7 @@
       }).join("") + "</div>";
     }
     var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + p.id;
-    var linkPago = (TW.cobrable ? TW.cobrable(p, sitio.config) : true) ? p.link_pago : null;
+    var linkPago = (TW.cobrable ? TW.cobrable(p, sitio.config) : true) ? (TW.linkPagoEfectivo ? TW.linkPagoEfectivo(p) : null) : null;
     var boton = agotado
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
       : (linkPago

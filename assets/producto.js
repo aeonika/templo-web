@@ -98,7 +98,7 @@
   }
 
   var cobrable = TW.cobrable ? TW.cobrable(p, sitio.config) : true;
-  var linkPago = cobrable ? p.link_pago : null;
+  var linkPago = cobrable ? TW.linkPagoEfectivo(p) : null;
   var metodos = TW.metodosEfectivos(p, sitio.config);
   var esDigitalPago = p.tipo === "digital" && Number(p.precio) > 0;
   var accesoCompra = false;

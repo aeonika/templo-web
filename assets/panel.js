@@ -1272,7 +1272,7 @@
     servicios: {
       titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
       dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true, gestionTurnos: true,
-      bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio. Con el botón «Turnos» de cada servicio creás sus turnos disponibles (día y hora); las reservas llegan a la pestaña Turnos.",
+      bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito. Qué hace su botón principal se configura en cada servicio, en la sección «Botón principal»: abrir WhatsApp o, si el servicio acepta turnos, abrir el calendario para reservar con pago o coordinar por WhatsApp. Las reservas llegan a la pestaña Turnos.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
@@ -1282,12 +1282,12 @@
         { k: "precio_oferta", et: "Precio de oferta (opcional)", tipo: "number" },
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
-        { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con esto activo, creás los turnos disponibles (día y hora, uno por uno) con el botón «Turnos» de este servicio en la lista de Servicios. Cada turno se agota cuando un cliente lo reserva." },
         { k: "duracion_min", et: "Duración de cada turno (minutos)", tipo: "number", ph: "60" },
-        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "«Reservar turno»: el cliente elige el turno en un calendario, paga y envía el comprobante; el turno se ocupa recién cuando aprobás el pago en Comprobantes. «Coordinar por WhatsApp»: elige el turno en el calendario y te lo pide por WhatsApp. «Solo WhatsApp»: el botón abre WhatsApp como siempre, sin mostrar turnos." },
-        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", seccion: "Venta y entrega", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
-        { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", desc: "El botón principal abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
+        { k: "boton_texto", et: "Texto del botón principal (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", seccion: "Botón principal", desc: "Lo que dice el botón grande del servicio: «Reservar turno», «Pedir presupuesto»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
+        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Solo si el servicio acepta turnos. «Reservar turno»: el cliente elige el turno en un calendario, paga y envía el comprobante (ese modo ya incluye el cobro, no hace falta activar ningún pago anticipado); el turno se ocupa recién cuando aprobás el pago en Comprobantes. «Coordinar por WhatsApp»: elige el turno en el calendario y te lo pide por WhatsApp. «Solo WhatsApp»: el botón abre WhatsApp como siempre, sin mostrar turnos." },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", desc: "Solo si el servicio NO usa turnos: muestra el pago por adelantado en la página del servicio (métodos y comprobante), en vez de solo WhatsApp. Con turnos en modo «Reservar turno» el cobro ya está incluido en ese modo." },
+        { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
@@ -2082,6 +2082,19 @@
           swFlash.addEventListener("change", syncFlash);
           syncFlash();
         }
+      }
+      var selModoPago = caja.querySelector('[name="pagos_modo"]');
+      if (selModoPago) {
+        var syncPagos = function () {
+          var propios = selModoPago.value === "propios" || selModoPago.value === "ambos";
+          ["link_pago", "metodos_pago"].forEach(function (k3) {
+            var el3 = caja.querySelector('[name="' + k3 + '"]');
+            var w3 = el3 ? el3.closest("label, .c-campo, .c-switch-fila") : null;
+            if (w3) w3.style.display = propios ? "" : "none";
+          });
+        };
+        selModoPago.addEventListener("change", syncPagos);
+        syncPagos();
       }
       $("#cr-f").addEventListener("submit", async function (ev) {
         ev.preventDefault();

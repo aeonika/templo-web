@@ -82,10 +82,10 @@
   } else if (!usuario) {
     estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
       '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '">Ingresar</a>' +
-      (curso.link_pago ? '<a class="btn" href="' + TW.esc(curso.link_pago) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "");
+      (TW.linkPagoEfectivo(curso) ? '<a class="btn" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "");
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
-      (curso.link_pago ? '<a class="btn btn-acento" href="' + TW.esc(curso.link_pago) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
+      (TW.linkPagoEfectivo(curso) ? '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
       '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + comprobanteHtml;
   }
 

@@ -563,8 +563,22 @@
       if (!p) return true;
       if (p.pago_anticipado) return true;
       if (p.tipo === "fisico") return !!(cfg && cfg.pago_anticipado_fisicos);
-      if (p.tipo === "servicio") return !!(cfg && cfg.pago_anticipado_servicios);
+      if (p.tipo === "servicio") {
+        // Con turnos en modo «pago», el cobro es parte de ese modo:
+        // no depende del pago anticipado del sitio ni del item.
+        if (p.turnos && (p.turnos_modo || "pago") === "pago") return true;
+        return !!(cfg && cfg.pago_anticipado_servicios);
+      }
       return true;
+    },
+    // El link de pago propio del item solo manda si el item usa
+    // metodos personalizados (pagos_modo «propios» o «ambos»). Con
+    // «los del sitio», el cobro va por los metodos generales del
+    // sitio y el link del item no aparece en ninguna pantalla.
+    linkPagoEfectivo: function (p) {
+      if (!p || !p.link_pago) return null;
+      var modo = p.pagos_modo || "sitio";
+      return (modo === "propios" || modo === "ambos") ? p.link_pago : null;
     },
     // Texto del boton principal de un servicio: el del item si lo tiene,
     // si no el del sitio, si no el de siempre. Ese boton abre WhatsApp.
