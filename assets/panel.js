@@ -2877,96 +2877,162 @@
     var r = await TW.sb.from("productos").select("*").eq("id", servId).maybeSingle();
     if (!r.data) { cont.innerHTML = "<p class='bajada'>No se encontró el servicio.</p>"; return; }
     var sv = r.data;
+    var cfgT = (sv.turnos_cfg && typeof sv.turnos_cfg === "object") ? sv.turnos_cfg : {};
+    var DIAS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+    var semana = {};
+    var base = cfgT.horarioSemanal || cfgT.horarios || {};
+    DIAS.forEach(function (dd) {
+      var arr = base[String(dd[0])] || base[dd[0]] || [];
+      semana[dd[0]] = arr.map(function (t) { return [String(t[0]).slice(0, 5), String(t[1]).slice(0, 5)]; });
+    });
     function isoF(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
     cont.innerHTML =
       "<p><a href='#' id='ts-volver'>← Volver a Servicios</a></p>" +
       "<h2>Turnos de «" + esc(sv.nombre) + "»</h2>" +
-      "<p class='bajada'>Vos creás los turnos, uno por uno: elegís los días y las horas, y cada turno creado queda disponible en la página del servicio. Cuando un cliente reserva uno, ese turno pasa a «Reservado» y deja de ofrecerse en la web.</p>" +
+      "<p class='bajada'>Como en Calendly o Booksy: marcás los días que atendés y los tramos de horario, y la duración de cada turno. Con eso se crean los turnos concretos, que se agotan a medida que los clientes reservan.</p>" +
       "<div class='p-bloque'><label class='t-dia-switch'><input type='checkbox' id='ts-on'" + (sv.turnos ? " checked" : "") + "> Este servicio acepta reservas</label>" +
       "<p class='p-ok' id='ts-on-ok'></p></div>" +
-      "<div class='p-bloque'><h3>Crear turnos</h3>" +
-      "<div class='ts-modos'><label><input type='radio' name='ts-modo' value='semana' checked> Un día de la semana</label><label><input type='radio' name='ts-modo' value='fecha'> Fechas puntuales</label></div>" +
-      "<div id='ts-modo-semana' class='ts-fila'>" +
-      "<label>Día <select id='ts-sem-dia'><option value='1'>Lunes</option><option value='2'>Martes</option><option value='3'>Miércoles</option><option value='4'>Jueves</option><option value='5'>Viernes</option><option value='6'>Sábado</option><option value='0'>Domingo</option></select></label>" +
-      "<label>durante las próximas <input type='number' id='ts-sem-n' value='4' min='1' max='12'> semanas</label></div>" +
-      "<div id='ts-modo-fecha' class='ts-fila' hidden>" +
-      "<label>Fecha <input type='date' id='ts-fec-in'></label><button class='btn btn-fantasma btn-chico' id='ts-fec-add' type='button'>Agregar fecha</button>" +
-      "<span class='ts-chips' id='ts-fec-chips'></span></div>" +
-      "<div class='ts-fila'><label>Hora <input type='time' id='ts-hora-in'></label><button class='btn btn-fantasma btn-chico' id='ts-hora-add' type='button'>Agregar hora</button>" +
-      "<span class='ts-chips' id='ts-hora-chips'></span></div>" +
-      "<div class='ts-fila'><label>Duración de cada turno <input type='number' id='ts-dur' value='" + (Number(sv.duracion_min) > 0 ? Number(sv.duracion_min) : 60) + "' min='5' max='720'> minutos</label>" +
-      "<button class='btn btn-primario' id='ts-crear' type='button'>Crear turnos</button></div>" +
-      "<p class='bajada'>Ejemplo: día Miércoles, horas 09:00, 10:00, 11:00 y 13:00 → se crean 4 turnos por miércoles (a las 12 no hay turno: es tu descanso).</p>" +
+      "<div class='p-bloque'><h3>1 · Tu horario semanal</h3>" +
+      "<div class='ts-dur-fila'><span>Duración de cada turno:</span>" +
+      [15, 30, 45, 60, 90, 120].map(function (m) { return "<button type='button' class='btn btn-fantasma btn-chico ts-dur-chip' data-dur='" + m + "'>" + m + " min</button>"; }).join("") +
+      "<input type='number' id='ts-dur' value='" + (Number(cfgT.duracion) > 0 ? Number(cfgT.duracion) : (Number(sv.duracion_min) > 0 ? Number(sv.duracion_min) : 60)) + "' min='5' max='720'> min</div>" +
+      "<div id='ts-semana'></div>" +
+      "<div class='ts-aplicar'><label>Aplicar a las próximas <select id='ts-sem-n'><option value='2'>2</option><option value='4' selected>4</option><option value='8'>8</option></select> semanas</label>" +
+      "<button class='btn btn-primario' id='ts-crear' type='button'>Crear turnos con este horario</button></div>" +
+      "<p class='bajada' id='ts-cuenta'></p>" +
+      "<p class='bajada'>Ejemplo: Miércoles de 09:00 a 12:00 y de 13:00 a 14:00, con turnos de 60 minutos, crea los turnos de las 9, 10, 11 y 13 (a las 12 es tu descanso).</p>" +
       "<p class='p-ok' id='ts-ok'></p><p class='p-error' id='ts-error'></p></div>" +
-      "<div class='p-bloque'><h3>Turnos creados</h3><div id='ts-lista'><p class='bajada'>Cargando…</p></div></div>";
+      "<div class='p-bloque'><h3>2 · Turnos sueltos</h3>" +
+      "<p class='bajada'>Para un día especial que no sigue el horario semanal: elegí la fecha y la hora y agregalo.</p>" +
+      "<div class='ts-fila'><label>Fecha <input type='date' id='ts-suelto-f'></label><label>Hora <input type='time' id='ts-suelto-h'></label>" +
+      "<button class='btn btn-fantasma' id='ts-suelto-add' type='button'>Agregar turno</button></div>" +
+      "<p class='p-ok' id='ts-suelto-ok'></p><p class='p-error' id='ts-suelto-error'></p></div>" +
+      "<div class='p-bloque'><h3>3 · Turnos creados</h3><div id='ts-lista'><p class='bajada'>Cargando…</p></div></div>";
     document.getElementById("ts-volver").addEventListener("click", function (ev) { ev.preventDefault(); irA("servicios"); });
     document.getElementById("ts-on").addEventListener("change", async function (ev) {
       var r2 = await TW.sb.from("productos").update({ turnos: ev.target.checked }).eq("id", sv.id);
       var okE = document.getElementById("ts-on-ok");
       if (!r2.error && okE) okE.textContent = ev.target.checked ? "Reservas activadas para este servicio." : "Reservas desactivadas: la página del servicio no muestra turnos.";
     });
-    var fechasSel = [], horasSel = [];
-    function chipsEn(cajaId, arr, fmt) {
-      var caja = document.getElementById(cajaId);
-      caja.innerHTML = arr.map(function (v, i) {
-        return "<span class='c-chip'>" + esc(fmt ? fmt(v) : v) + "<button type='button' class='c-chip-x' data-chip='" + i + "' aria-label='Quitar'>×</button></span>";
+    var cajaSem = document.getElementById("ts-semana");
+    function pintarSemana() {
+      cajaSem.innerHTML = DIAS.map(function (dd) {
+        var d = dd[0], nombre = dd[1];
+        var activo = semana[d].length > 0;
+        var tramos = semana[d].map(function (t, i) {
+          return "<span class='ts-tramo'><input type='time' value='" + t[0] + "' data-dia='" + d + "' data-tramo='" + i + "' data-ext='0'> – <input type='time' value='" + t[1] + "' data-dia='" + d + "' data-tramo='" + i + "' data-ext='1'><button type='button' class='ts-x' data-del-tramo='" + d + ":" + i + "' title='Quitar tramo'>×</button></span>";
+        }).join("");
+        return "<div class='ts-dia" + (activo ? "" : " ts-off") + "'><label class='t-dia-switch ts-dia-tog'><input type='checkbox' data-dia-on='" + d + "'" + (activo ? " checked" : "") + "> <span class='ts-dia-nombre'>" + nombre + "</span></label>" +
+          "<span class='ts-tramos'>" + (activo ? tramos : "<span class='bajada'>No atiende</span>") + "</span>" +
+          (activo ? "<span class='ts-dia-acciones'><button type='button' class='btn btn-fantasma btn-chico' data-add-tramo='" + d + "'>+ Tramo</button><button type='button' class='btn btn-fantasma btn-chico' data-copiar='" + d + "'>Copiar a todos</button></span>" : "") +
+          "</div>";
       }).join("");
-      caja.querySelectorAll("[data-chip]").forEach(function (b) {
-        b.addEventListener("click", function () { arr.splice(Number(b.dataset.chip), 1); chipsEn(cajaId, arr, fmt); });
+    }
+    function syncSemana() {
+      cajaSem.querySelectorAll("input[type='time'][data-dia]").forEach(function (inp) {
+        var d = inp.dataset.dia, i = Number(inp.dataset.tramo), e = Number(inp.dataset.ext);
+        if (semana[d] && semana[d][i] && inp.value) semana[d][i][e] = inp.value;
       });
     }
-    function fmtFecha(v) { var f = new Date(v + "T12:00:00"); return f.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" }); }
-    document.querySelectorAll("[name='ts-modo']").forEach(function (rd) {
-      rd.addEventListener("change", function () {
-        document.getElementById("ts-modo-semana").hidden = rd.value !== "semana" || !rd.checked;
-        document.getElementById("ts-modo-fecha").hidden = rd.value !== "fecha" || !rd.checked;
-      });
+    function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }
+    function aMin(hhmm) { var p = String(hhmm).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
+    function aHora(min) { return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
+    function candidatos() {
+      var dur = durVal();
+      var nSem = Number(document.getElementById("ts-sem-n").value) || 4;
+      var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      var ahora = new Date();
+      var out = [];
+      for (var i = 0; i < nSem * 7; i++) {
+        var f = new Date(hoy); f.setDate(f.getDate() + i);
+        var tramos = semana[f.getDay()] || [];
+        tramos.forEach(function (t) {
+          var ini = aMin(t[0]), fin = aMin(t[1]);
+          for (var m = ini; m + dur <= fin; m += dur) {
+            var dt = new Date(f); dt.setHours(Math.floor(m / 60), m % 60, 0, 0);
+            if (dt > ahora) out.push({ fecha: isoF(f), hora: aHora(m) });
+          }
+        });
+      }
+      return out;
+    }
+    var existentes = {};
+    async function cargarExistentes() {
+      var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      var rEx = await TW.sb.from("turnos").select("fecha, hora").eq("producto_id", sv.id).gte("fecha", isoF(hoy)).limit(1000);
+      existentes = {};
+      (rEx.data || []).forEach(function (t) { existentes[t.fecha + "|" + String(t.hora).slice(0, 5)] = true; });
+    }
+    function contar() {
+      var c = candidatos().filter(function (x) { return !existentes[x.fecha + "|" + x.hora]; });
+      var el = document.getElementById("ts-cuenta");
+      if (el) el.textContent = c.length ? "Con este horario se crearían " + c.length + " turnos nuevos." : "Con este horario no hay turnos nuevos para crear (ya están creados o los horarios ya pasaron).";
+    }
+    cajaSem.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (t.matches("[data-dia-on]")) {
+        syncSemana();
+        var d = t.dataset.diaOn;
+        semana[d] = t.checked ? (semana[d].length ? semana[d] : [["09:00", "13:00"]]) : [];
+        pintarSemana(); contar();
+        return;
+      }
+      syncSemana(); contar();
     });
-    document.getElementById("ts-fec-add").addEventListener("click", function () {
-      var v = document.getElementById("ts-fec-in").value;
-      if (v && fechasSel.indexOf(v) < 0) { fechasSel.push(v); fechasSel.sort(); chipsEn("ts-fec-chips", fechasSel, fmtFecha); }
+    cajaSem.addEventListener("click", function (ev) {
+      var add = ev.target.closest("[data-add-tramo]");
+      var del = ev.target.closest("[data-del-tramo]");
+      var cop = ev.target.closest("[data-copiar]");
+      if (add) { syncSemana(); semana[add.dataset.addTramo].push(["15:00", "18:00"]); pintarSemana(); contar(); }
+      if (del) { syncSemana(); var partes = del.dataset.delTramo.split(":"); semana[partes[0]].splice(Number(partes[1]), 1); pintarSemana(); contar(); }
+      if (cop) {
+        syncSemana();
+        var orig = semana[cop.dataset.copiar].map(function (t) { return [t[0], t[1]]; });
+        DIAS.forEach(function (dd) { semana[dd[0]] = orig.map(function (t) { return [t[0], t[1]]; }); });
+        pintarSemana(); contar();
+      }
     });
-    document.getElementById("ts-hora-add").addEventListener("click", function () {
-      var v = document.getElementById("ts-hora-in").value;
-      if (v && horasSel.indexOf(v) < 0) { horasSel.push(v); horasSel.sort(); chipsEn("ts-hora-chips", horasSel, null); }
+    document.querySelectorAll(".ts-dur-chip").forEach(function (b) {
+      b.addEventListener("click", function () { document.getElementById("ts-dur").value = b.dataset.dur; contar(); });
     });
+    document.getElementById("ts-dur").addEventListener("change", contar);
+    document.getElementById("ts-sem-n").addEventListener("change", contar);
     document.getElementById("ts-crear").addEventListener("click", async function () {
       var okE = document.getElementById("ts-ok"), errE = document.getElementById("ts-error");
       okE.textContent = ""; errE.textContent = "";
-      var modo = document.querySelector("[name='ts-modo']:checked").value;
-      var fechas = [];
-      var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-      if (modo === "semana") {
-        var diaSem = Number(document.getElementById("ts-sem-dia").value);
-        var nSem = Math.max(1, Math.min(12, Math.round(Number(document.getElementById("ts-sem-n").value)) || 4));
-        var f = new Date(hoy);
-        while (f.getDay() !== diaSem) f.setDate(f.getDate() + 1);
-        for (var i = 0; i < nSem; i++) { fechas.push(isoF(f)); f.setDate(f.getDate() + 7); }
-      } else {
-        fechas = fechasSel.slice();
+      syncSemana();
+      var dur = durVal();
+      var nuevos = candidatos().filter(function (x) { return !existentes[x.fecha + "|" + x.hora]; });
+      var plantilla = { horarioSemanal: semana, duracion: dur };
+      if (!nuevos.length) {
+        await TW.sb.from("productos").update({ turnos_cfg: plantilla, duracion_min: dur }).eq("id", sv.id);
+        errE.textContent = "No hay turnos nuevos para crear con este horario (ya están creados o pasaron). Tu horario quedó guardado.";
+        return;
       }
-      if (!fechas.length) { errE.textContent = modo === "semana" ? "Elegí el día de la semana." : "Agregá al menos una fecha."; return; }
-      if (!horasSel.length) { errE.textContent = "Agregá al menos una hora: escribila y tocá «Agregar hora» por cada turno."; return; }
-      var dur = Math.round(Number(document.getElementById("ts-dur").value)) || 60;
-      var ahora = new Date();
-      var rEx = await TW.sb.from("turnos").select("fecha, hora").eq("producto_id", sv.id).gte("fecha", isoF(hoy));
-      var existentes = {};
-      (rEx.data || []).forEach(function (t) { existentes[t.fecha + "|" + String(t.hora).slice(0, 5)] = true; });
-      var filas = [], saltados = 0, pasados = 0;
-      fechas.forEach(function (fec) {
-        horasSel.forEach(function (hh) {
-          var clave = fec + "|" + hh;
-          if (existentes[clave]) { saltados++; return; }
-          var dt = new Date(fec + "T" + hh + ":00");
-          if (dt <= ahora) { pasados++; return; }
-          filas.push({ sitio_id: sitio.id, producto_id: sv.id, fecha: fec, hora: hh, duracion_min: dur });
-        });
-      });
-      if (!filas.length) { errE.textContent = "No se creó ningún turno nuevo" + (saltados ? " (todos ya existían)" : "") + (pasados ? " (los horarios ya pasaron)" : "") + "."; return; }
+      var filas = nuevos.map(function (x) { return { sitio_id: sitio.id, producto_id: sv.id, fecha: x.fecha, hora: x.hora, duracion_min: dur }; });
       var rIns = await TW.sb.from("turnos").insert(filas);
       if (rIns.error) { errE.textContent = "No se pudieron crear los turnos."; return; }
-      await TW.sb.from("productos").update({ duracion_min: dur }).eq("id", sv.id);
-      okE.textContent = "Se crearon " + filas.length + " turno" + (filas.length === 1 ? "" : "s") + "." + (saltados ? " " + saltados + " ya existían y se saltearon." : "") + (pasados ? " " + pasados + " ya habían pasado y se saltearon." : "");
+      await TW.sb.from("productos").update({ turnos_cfg: plantilla, duracion_min: dur, turnos: true }).eq("id", sv.id);
+      var chk = document.getElementById("ts-on"); if (chk) chk.checked = true;
+      filas.forEach(function (f) { existentes[f.fecha + "|" + f.hora] = true; });
+      okE.textContent = "Se crearon " + filas.length + " turnos y las reservas quedaron activadas. Tu horario semanal quedó guardado para la próxima vez.";
+      contar();
+      pintarTurnosCreados();
+    });
+    document.getElementById("ts-suelto-add").addEventListener("click", async function () {
+      var okE = document.getElementById("ts-suelto-ok"), errE = document.getElementById("ts-suelto-error");
+      okE.textContent = ""; errE.textContent = "";
+      var f = document.getElementById("ts-suelto-f").value, h = document.getElementById("ts-suelto-h").value;
+      if (!f || !h) { errE.textContent = "Elegí la fecha y la hora del turno."; return; }
+      var dt = new Date(f + "T" + h + ":00");
+      if (dt <= new Date()) { errE.textContent = "Ese día y hora ya pasaron."; return; }
+      if (existentes[f + "|" + h]) { errE.textContent = "Ya existe un turno ese día a esa hora."; return; }
+      var rIns = await TW.sb.from("turnos").insert([{ sitio_id: sitio.id, producto_id: sv.id, fecha: f, hora: h, duracion_min: durVal() }]);
+      if (rIns.error) { errE.textContent = "No se pudo agregar el turno."; return; }
+      existentes[f + "|" + h] = true;
+      await TW.sb.from("productos").update({ turnos: true }).eq("id", sv.id);
+      var chk2 = document.getElementById("ts-on"); if (chk2) chk2.checked = true;
+      okE.textContent = "Turno agregado: " + f.split("-").reverse().join("/") + " a las " + h + ".";
       pintarTurnosCreados();
     });
     async function pintarTurnosCreados() {
@@ -2976,7 +3042,7 @@
       var r = await TW.sb.from("turnos").select("*").eq("producto_id", sv.id).gte("fecha", isoF(hoy)).order("fecha", { ascending: true }).order("hora", { ascending: true }).limit(300);
       if (r.error) { caja.innerHTML = "<p class='bajada'>No se pudieron cargar los turnos.</p>"; return; }
       var filas = r.data || [];
-      if (!filas.length) { caja.innerHTML = "<p class='bajada'>Todavía no creaste turnos para este servicio. Usá el creador de arriba: día, horas y «Crear turnos».</p>"; return; }
+      if (!filas.length) { caja.innerHTML = "<p class='bajada'>Todavía no creaste turnos para este servicio. Armá tu horario semanal arriba y tocá «Crear turnos con este horario», o agregá un turno suelto.</p>"; return; }
       var grupos = {};
       filas.forEach(function (t) { (grupos[t.fecha] = grupos[t.fecha] || []).push(t); });
       caja.innerHTML = Object.keys(grupos).sort().map(function (fec) {
@@ -2995,9 +3061,12 @@
         }).join("");
       }).join("");
       caja.querySelectorAll("[data-ts-conf]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").update({ estado: "confirmado" }).eq("id", b.dataset.tsConf); pintarTurnosCreados(); refrescarBadgeTurnos(); }); });
-      caja.querySelectorAll("[data-ts-lib]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").update({ estado: "disponible", cliente_nombre: null, cliente_whatsapp: null, nota: null }).eq("id", b.dataset.tsLib); pintarTurnosCreados(); refrescarBadgeTurnos(); }); });
-      caja.querySelectorAll("[data-ts-del]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").delete().eq("id", b.dataset.tsDel); pintarTurnosCreados(); }); });
+      caja.querySelectorAll("[data-ts-lib]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").update({ estado: "disponible", cliente_nombre: null, cliente_whatsapp: null, nota: null }).eq("id", b.dataset.tsLib); pintarTurnosCreados(); cargarExistentes(); refrescarBadgeTurnos(); }); });
+      caja.querySelectorAll("[data-ts-del]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").delete().eq("id", b.dataset.tsDel); pintarTurnosCreados(); cargarExistentes().then(contar); }); });
     }
+    pintarSemana();
+    await cargarExistentes();
+    contar();
     pintarTurnosCreados();
   }
 

@@ -182,7 +182,7 @@
   async function iniciarTurnos() {
     function isoF(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
     var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    var rT = await TW.sb.from("turnos_publicos").select("*").eq("producto_id", p.id).gte("fecha", isoF(hoy)).order("fecha", { ascending: true }).order("hora", { ascending: true }).limit(80);
+    var rT = await TW.sb.from("turnos_publicos").select("*").eq("producto_id", p.id).gte("fecha", isoF(hoy)).order("fecha", { ascending: true }).order("hora", { ascending: true }).limit(120);
     var turnos = rT.data || [];
     if (!turnos.length) {
       zonaTurnos.innerHTML = "<h2>Turnos</h2><p>No hay turnos disponibles por ahora. Consultá por WhatsApp.</p>";
@@ -191,10 +191,15 @@
     var porFecha = {};
     turnos.forEach(function (t) { (porFecha[t.fecha] = porFecha[t.fecha] || []).push(t); });
     var fechas = Object.keys(porFecha).sort();
-    var selTurno = null;
+    var selTurno = null, selFecha = null;
+    var mesVista = fechas[0].slice(0, 7);
+    var mesMin = isoF(hoy).slice(0, 7), mesMax = fechas[fechas.length - 1].slice(0, 7);
     zonaTurnos.innerHTML = "<h2>Reservar turno</h2>" +
-      "<p class='t-nota'>Elegí el día y la hora. Al reservar, ese turno queda apartado para vos y deja de ofrecerse.</p>" +
-      "<div class='s-talles-sel t-dias'></div><div class='s-talles-sel t-horas'></div>" +
+      "<p class='t-nota'>Elegí el día en el calendario y después la hora. Al reservar, ese turno queda apartado para vos y deja de ofrecerse.</p>" +
+      "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='t-cal-prev' aria-label='Mes anterior'>‹</button><strong id='t-cal-mes'></strong><button type='button' class='t-cal-nav' id='t-cal-next' aria-label='Mes siguiente'>›</button></div>" +
+      "<div class='t-cal-sem'><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>" +
+      "<div class='t-cal-dias' id='t-cal-dias'></div></div>" +
+      "<div class='t-horas-zona'><h3 id='t-horas-t' hidden>Horarios</h3><div class='s-talles-sel t-horas'></div></div>" +
       "<form class='t-form' hidden>" +
       "<input type='text' id='t-nombre' placeholder='Tu nombre' autocomplete='name'>" +
       "<input type='tel' id='t-wa' placeholder='Tu WhatsApp (con código de área)' autocomplete='tel'>" +
@@ -202,10 +207,15 @@
       "<input type='text' id='t-empresa' tabindex='-1' autocomplete='off' style='display:none'>" +
       "<button class='btn btn-acento' id='t-confirmar' type='submit'>Reservar este turno</button>" +
       "<p class='t-estado'></p></form>";
-    var cDias = zonaTurnos.querySelector(".t-dias"), cHoras = zonaTurnos.querySelector(".t-horas"), form = zonaTurnos.querySelector(".t-form");
+    var cDias = zonaTurnos.querySelector("#t-cal-dias"), cMes = zonaTurnos.querySelector("#t-cal-mes");
+    var cHoras = zonaTurnos.querySelector(".t-horas"), hTit = zonaTurnos.querySelector("#t-horas-t"), form = zonaTurnos.querySelector(".t-form");
+    var btnPrev = zonaTurnos.querySelector("#t-cal-prev"), btnNext = zonaTurnos.querySelector("#t-cal-next");
     function pintarHoras(fecha) {
       selTurno = null;
       form.hidden = true;
+      var f = new Date(fecha + "T12:00:00");
+      hTit.hidden = false;
+      hTit.textContent = "Horarios · " + f.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
       cHoras.innerHTML = (porFecha[fecha] || []).map(function (t) {
         return "<button type='button' class='s-talle' data-turno='" + t.id + "' data-hora='" + String(t.hora).slice(0, 5) + "'>" + String(t.hora).slice(0, 5) + "</button>";
       }).join("");
@@ -218,18 +228,42 @@
         });
       });
     }
-    cDias.innerHTML = fechas.map(function (fec) {
-      var f = new Date(fec + "T12:00:00");
-      var et = f.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
-      return "<button type='button' class='s-talle' data-fecha='" + fec + "'>" + TW.esc(et) + "</button>";
-    }).join("");
-    cDias.querySelectorAll("[data-fecha]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        cDias.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
-        b.classList.add("sel");
-        pintarHoras(b.dataset.fecha);
+    function pintarMes() {
+      var partes = mesVista.split("-");
+      var anio = Number(partes[0]), mes = Number(partes[1]) - 1;
+      var primero = new Date(anio, mes, 1);
+      cMes.textContent = primero.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+      btnPrev.disabled = mesVista <= mesMin;
+      btnNext.disabled = mesVista >= mesMax;
+      var offset = (primero.getDay() + 6) % 7;
+      var diasMes = new Date(anio, mes + 1, 0).getDate();
+      var html = "";
+      for (var i = 0; i < offset; i++) html += "<span class='t-cal-vacio'></span>";
+      for (var d = 1; d <= diasMes; d++) {
+        var fec = mesVista + "-" + String(d).padStart(2, "0");
+        var tiene = !!porFecha[fec] && fec >= isoF(hoy);
+        var esHoy = fec === isoF(hoy);
+        if (tiene) html += "<button type='button' class='t-cal-dia" + (fec === selFecha ? " sel" : "") + (esHoy ? " hoy" : "") + "' data-fecha='" + fec + "'>" + d + "</button>";
+        else html += "<span class='t-cal-dia off'>" + d + "</span>";
+      }
+      cDias.innerHTML = html;
+      cDias.querySelectorAll("[data-fecha]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          selFecha = b.dataset.fecha;
+          pintarMes();
+          pintarHoras(selFecha);
+        });
       });
-    });
+    }
+    function moverMes(delta) {
+      var partes = mesVista.split("-");
+      var f = new Date(Number(partes[0]), Number(partes[1]) - 1 + delta, 1);
+      mesVista = isoF(f).slice(0, 7);
+      pintarMes();
+    }
+    btnPrev.addEventListener("click", function () { moverMes(-1); });
+    btnNext.addEventListener("click", function () { moverMes(1); });
+    pintarMes();
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
       var est = form.querySelector(".t-estado");

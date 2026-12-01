@@ -1638,3 +1638,20 @@ html[data-maqueta="boutique"] .car-item img { border-radius: 16px; }
 .t-estado { color: var(--acento); margin: 0; min-height: 1.2em; }
 
 .t-completo { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+
+/* Reserva de turnos: calendario mensual (patron Calendly/Cal.com) */
+.t-cal { max-width: 340px; margin: 10px 0 4px; }
+.t-cal-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.t-cal-cab strong { text-transform: capitalize; }
+.t-cal-nav { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--linea, #ddd); background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+.t-cal-nav:disabled { opacity: .3; cursor: default; }
+.t-cal-sem, .t-cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.t-cal-sem span { text-align: center; font-size: 12px; opacity: .6; padding: 2px 0; }
+.t-cal-dia { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 15px; }
+button.t-cal-dia { border: 1px solid var(--linea, #ddd); background: var(--fondo-2, #f4f4f4); color: inherit; cursor: pointer; font-weight: 700; }
+button.t-cal-dia:hover { border-color: var(--acento, #b98a1e); }
+button.t-cal-dia.sel { background: var(--acento, #b98a1e); color: #fff; border-color: var(--acento, #b98a1e); }
+button.t-cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento, #b98a1e); }
+.t-cal-dia.off { opacity: .32; }
+.t-cal-vacio { height: 40px; }
+.t-horas-zona h3 { text-transform: capitalize; margin: 14px 0 6px; }

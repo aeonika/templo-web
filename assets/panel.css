@@ -635,3 +635,16 @@ body.con-drawer { overflow: hidden; }
 .ts-disp { color: var(--color-success, #1e7d46); }
 .ts-pend { color: var(--color-warning, #9a6a00); }
 .ts-conf { color: var(--color-accent, #2f6bd8); }
+
+.ts-dia { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--color-rule, #e3e3e3); flex-wrap: wrap; }
+.ts-dia-tog { min-width: 150px; padding-top: 4px; }
+.ts-dia-nombre { font-weight: 700; }
+.ts-tramos { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 220px; }
+.ts-tramo { display: inline-flex; gap: 6px; align-items: center; }
+.ts-tramo input[type="time"] { width: 118px; }
+.ts-x { border: 1px solid var(--color-rule, #ddd); background: transparent; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; line-height: 1; }
+.ts-dia-acciones { display: inline-flex; gap: 6px; }
+.ts-off .ts-dia-nombre { opacity: .55; }
+.ts-dur-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.ts-dur-fila input[type="number"] { width: 76px; }
+.ts-aplicar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
