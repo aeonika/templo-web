@@ -1114,3 +1114,11 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- estadisticas_plataforma suma ademas ingresos_saas = planes activos
 -- (plan_vence nulo o vigente) valuados a planes_config. La metrica
 -- vieja «Ingresos estimados» es ventas de las TIENDAS, no del SaaS.
+
+-- 2026-12-01 (seguridad, pedido de Cristian): sin plan gratuito, la
+-- creacion de sitios queda con llave: perfiles.puede_crear_sitio
+-- (default false; true para los duenos actuales). La policy
+-- sitios_crear exige la autorizacion o ser admin, proteger_perfil
+-- impide auto-autorizarse, y el admin autoriza desde Usuarios
+-- (RPC admin_autorizar_sitio). Sin autorizacion, el panel muestra
+-- los planes y el contacto en vez del formulario de creacion.

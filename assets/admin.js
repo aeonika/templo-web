@@ -609,6 +609,7 @@
         "<div class='crece'><span class='titulo'>" + esc(u.nombre || "(sin nombre)") + "</span>" +
         "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
         (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
+        (!u.sitio_slug ? "<button class='btn " + (u.puede_crear_sitio ? "btn-primario" : "btn-fantasma") + "' data-autorizar='" + u.id + "' data-valor='" + (u.puede_crear_sitio ? "false" : "true") + "'>" + (u.puede_crear_sitio ? "Sitio autorizado" : "Autorizar sitio") + "</button>" : "") +
         "<label class='check'><input type='checkbox' data-admin='" + u.id + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
         "<button class='btn btn-fantasma' data-restablecer='" + u.id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
         (u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
@@ -626,6 +627,14 @@
       else aviso(true, "Guardado.");
     });
     lista.addEventListener("click", async function (ev) {
+      var ba = ev.target.closest("[data-autorizar]");
+      if (ba) {
+        ba.disabled = true;
+        var ra = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: ba.dataset.autorizar, p_valor: ba.dataset.valor === "true" });
+        if (ra.error) { aviso(false, "No se pudo guardar: " + ra.error.message); ba.disabled = false; }
+        else { aviso(true, ba.dataset.valor === "true" ? "Sitio autorizado: ya puede crearlo desde su panel." : "Autorización quitada."); vistaUsuarios(cont); }
+        return;
+      }
       var br = ev.target.closest("[data-restablecer]");
       if (br) {
         br.disabled = true; br.textContent = "Generando…";

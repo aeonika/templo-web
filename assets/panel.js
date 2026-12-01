@@ -357,7 +357,7 @@
       if (await unirseYVolver(user.id)) return;
       var r = await TW.sb.from("sitios").select("*").eq("dueno_id", user.id).maybeSingle();
       sitio = r.data || null;
-      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo").eq("id", user.id).maybeSingle();
+      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio").eq("id", user.id).maybeSingle();
       miPerfil = rpf.data || null;
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
@@ -2280,6 +2280,23 @@
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   }
   function vistaSitio(cont) {
+    if (!sitio && !(miPerfil && miPerfil.puede_crear_sitio)) {
+      cont.innerHTML = "<h2>Vendé con tu propio sitio</h2>" +
+        "<p class='bajada'>Los sitios de Emprendika se contratan de forma personal: elegís tu plan, coordinamos el pago y te habilitamos la creación acá mismo. No hay plan gratuito.</p>" +
+        "<div class='d-stats' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
+        "<div class='p-bloque'><h3>Cómo sigue</h3>" +
+        "<p>Escribinos por WhatsApp contándonos qué querés vender. Cuando tu plan esté confirmado, este mismo lugar se convierte en el creador de tu sitio.</p>" +
+        "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div></div>";
+      TW.cargarPlanes().then(function () {
+        var caja = document.getElementById("g-planes");
+        if (!caja) return;
+        var defs = [["basico", "Básico", "Tu tienda con venta por WhatsApp"], ["premium", "Premium", "Tienda completa: cursos, documentos, artículos y productos digitales"], ["pro", "Pro", "Todo Premium, sin límites de catálogo"]];
+        caja.innerHTML = defs.map(function (d) {
+          return "<div class='d-stat' style='cursor:default'><span class='d-stat-num'>" + esc(TW.precio(TW.cfgPlan(d[0]).precio) || "") + "</span><span class='d-stat-et'>" + d[1] + " · /mes</span><p class='p-ayuda' style='margin:6px 0 0'>" + d[2] + "</p></div>";
+        }).join("");
+      });
+      return;
+    }
     if (!sitio) {
       cont.innerHTML = "<h2>Creá tu sitio</h2><p class='bajada'>Elegí el nombre y la dirección. Podés cambiar todo lo demás cuando quieras.</p>" +
         "<div class='p-bloque'><form id='f-crear'>" +
