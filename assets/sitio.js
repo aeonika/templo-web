@@ -291,6 +291,7 @@
         return '<figure class="s-testi"><img src="' + TW.esc(TW.imgUrl(t.imagen_url, 700)) + '" alt="" loading="lazy">' +
           (t.texto && t.pie !== false ? "<figcaption>" + TW.esc(t.texto) + "</figcaption>" : "") + "</figure>";
       }).join("") + '</div>' +
+      (testisNav.length > 1 ? '<button type="button" class="s-testis-flecha s-testis-ant" aria-label="Testimonios anteriores"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button type="button" class="s-testis-flecha s-testis-sig" aria-label="Testimonios siguientes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>' : "") +
       (testisNav.length > 1 ? '<div class="s-testis-dots">' + testisNav.map(function (t, i) {
         return '<button type="button" aria-label="Ir a la foto ' + (i + 1) + '"></button>';
       }).join("") + "</div>" : "") + "</div>");
@@ -456,7 +457,9 @@
     .forEach(function (k) { if (BLOQUES[k]) html += BLOQUES[k]; });
 
   // Carrusel de testimonios: avanza solo cada 4 s, se pausa al
-  // tocarlo o pasar el cursor, y los puntos saltan a cada foto.
+  // tocarlo o pasar el cursor, los puntos saltan a cada foto, las
+  // flechas (escritorio, solo si desborda) van y vienen, y la pista
+  // se arrastra con el dedo o el mouse y encaja en la foto cercana.
   function iniciarTestis() {
     var caja = document.querySelector(".s-testis");
     if (!caja) return;
@@ -466,21 +469,54 @@
     if (track.scrollWidth <= caja.clientWidth + 2) { caja.classList.add("estatico"); return; }
     track.style.justifyContent = "flex-start";
     var dots = Array.prototype.slice.call(caja.querySelectorAll(".s-testis-dots button"));
-    var idx = 0, timer = null;
+    var idx = 0, timer = null, reanudar = null;
     var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function paso() { return track.children[0].offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 14); }
+    function maximo() { return Math.max(0, track.scrollWidth - caja.clientWidth); }
+    function aplicar(x) { track.style.transform = "translateX(" + x + "px)"; }
     function ir(i) {
       idx = ((i % total) + total) % total;
-      var paso = track.children[0].offsetWidth + 14;
-      var maximo = Math.max(0, track.scrollWidth - caja.clientWidth);
-      track.style.transform = "translateX(" + (-Math.min(paso * idx, maximo)) + "px)";
+      aplicar(-Math.min(paso() * idx, maximo()));
       dots.forEach(function (d, j) { d.classList.toggle("activo", j === idx); });
     }
     function auto() { if (!reducido && !timer) timer = setInterval(function () { ir(idx + 1); }, 4000); }
     function pausa() { if (timer) { clearInterval(timer); timer = null; } }
+    function reanudarLuego() {
+      if (reanudar) clearTimeout(reanudar);
+      reanudar = setTimeout(auto, 5000);
+    }
     caja.addEventListener("pointerenter", pausa);
-    caja.addEventListener("pointerdown", pausa);
     caja.addEventListener("pointerleave", auto);
     dots.forEach(function (d, j) { d.addEventListener("click", function () { ir(j); }); });
+    var ant = caja.querySelector(".s-testis-ant"), sig = caja.querySelector(".s-testis-sig");
+    if (ant) ant.addEventListener("click", function () { ir(idx - 1); });
+    if (sig) sig.addEventListener("click", function () { ir(idx + 1); });
+    var arrastrando = false, inicioX = 0, baseX = 0, actualX = 0;
+    track.addEventListener("pointerdown", function (ev) {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if (ev.pointerType === "mouse") ev.preventDefault();
+      arrastrando = true;
+      inicioX = ev.clientX;
+      baseX = -Math.min(paso() * idx, maximo());
+      actualX = baseX;
+      caja.classList.add("arrastrando");
+      pausa();
+      try { track.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    track.addEventListener("pointermove", function (ev) {
+      if (!arrastrando) return;
+      actualX = Math.max(-maximo(), Math.min(0, baseX + (ev.clientX - inicioX)));
+      aplicar(actualX);
+    });
+    function soltar() {
+      if (!arrastrando) return;
+      arrastrando = false;
+      caja.classList.remove("arrastrando");
+      ir(Math.round(-actualX / paso()));
+      reanudarLuego();
+    }
+    track.addEventListener("pointerup", soltar);
+    track.addEventListener("pointercancel", soltar);
     ir(0);
     auto();
   }
