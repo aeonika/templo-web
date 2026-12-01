@@ -1284,7 +1284,7 @@
         { k: "precio_oferta", et: "Precio de oferta (opcional)", tipo: "number" },
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
-        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con las reservas activas, el cliente reserva desde el calendario de turnos: los días, los horarios y la duración de cada turno se cargan en «Gestionar turnos» (la tarjeta al final del formulario). El selector de «Botón principal» se adapta a este tilde: decide si la reserva se paga o se coordina por WhatsApp." },
+        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con las reservas activas, el cliente reserva desde el calendario de turnos: los días, los horarios y la duración de cada turno se cargan con el botón «Gestionar turnos» de esta misma caja. El selector de «Botón principal» se adapta a este tilde: decide si la reserva se paga o se coordina por WhatsApp." },
         { k: "boton_texto", et: "Texto del botón principal (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", seccion: "Botón principal", desc: "Lo que dice el botón grande del servicio: «Reservar turno», «Pedir presupuesto»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Es la única decisión de cobro del servicio: si el modo dice pago, se cobra; si dice WhatsApp, no. Las opciones se adaptan a si el servicio usa turnos o no (abajo del selector te lo indica)." },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
@@ -1974,11 +1974,6 @@
           '<button type="button" class="btn btn-fantasma" id="cr-archivo-quitar" hidden>Quitar archivo</button></div>' +
           '<input type="hidden" id="cr-archivo-borrar" value="">' +
           '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
-        (cfg.gestionTurnos ? '<div class="p-archivo" id="cr-turnos-card"><h4 class="p-seccion-t">Turnos de este servicio</h4>' +
-          (editando && editando.id
-            ? '<p class="p-nota">Desde el botón: los días y horarios, la duración de cada turno y los turnos creados. Que el servicio acepte reservas se activa acá en el formulario, en la caja «Turnos». Cada turno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Gestionar turnos</button></div>'
-            : '<p class="p-nota">Primero guardá el servicio. Cuando exista, acá mismo vas a tener el botón para crearle los turnos (día y hora, uno por uno).</p>') +
-          '</div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
         '<button class="btn btn-fantasma" type="button" id="cr-cancelar">Cancelar</button>' +
         "</div><p class='p-error' id='cr-error'></p></form>";
@@ -2094,6 +2089,26 @@
         notaModo.className = "c-desc";
         var wModo = selTurnosModo.closest("label, .c-campo, .c-switch-fila") || selTurnosModo.parentElement;
         if (wModo && wModo.parentElement) wModo.parentElement.insertBefore(notaModo, wModo.nextSibling);
+        var secTurnos = swTurnos.closest(".p-seccion");
+        var btnGest = null, notaGest = null;
+        if (secTurnos) {
+          if (editando && editando.id) {
+            var zonaGest = document.createElement("div");
+            zonaGest.className = "p-archivo-acciones";
+            zonaGest.innerHTML = '<button type="button" class="btn btn-primario" id="cr-ir-turnos">Gestionar turnos</button>';
+            secTurnos.appendChild(zonaGest);
+            btnGest = zonaGest.querySelector("#cr-ir-turnos");
+            btnGest.addEventListener("click", function () { vistaTurnosServicio(cont, editando.id); });
+            notaGest = document.createElement("p");
+            notaGest.className = "c-desc";
+            secTurnos.appendChild(notaGest);
+          } else {
+            var notaNuevo = document.createElement("p");
+            notaNuevo.className = "c-desc";
+            notaNuevo.textContent = "Primero guardá el servicio: cuando exista, en esta misma caja vas a tener el botón para crearle los turnos.";
+            secTurnos.appendChild(notaNuevo);
+          }
+        }
         var syncModo = function () {
           var actual = selTurnosModo.value;
           if (swTurnos.checked) {
@@ -2105,6 +2120,8 @@
             selTurnosModo.value = actual === "pago" ? "pago" : "directo";
             notaModo.textContent = "Sin reservas no hay calendario: el botón cobra por adelantado en la página o coordina por WhatsApp.";
           }
+          if (btnGest) btnGest.disabled = !swTurnos.checked;
+          if (notaGest) notaGest.textContent = swTurnos.checked ? "Días y horarios, la duración y los turnos creados: todo desde el botón." : "Activá las reservas para poder gestionar los turnos de este servicio.";
         };
         swTurnos.addEventListener("change", syncModo);
         syncModo();

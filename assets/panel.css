@@ -695,3 +695,5 @@ body.con-drawer { overflow: hidden; }
    la fila queda plana y el punto se apaga. */
 .nt-nueva { background: color-mix(in oklab, var(--color-accent) 7%, transparent); }
 .nt-fila:not(.nt-nueva) .nt-punto { opacity: .28; }
+
+.btn[disabled] { opacity: .45; pointer-events: none; }
