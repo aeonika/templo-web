@@ -62,7 +62,7 @@ create table if not exists public.sitios (
   tema text not null default 'crepusculo',
   acento text,
   footer_texto text not null default '',
-  plan text not null default 'gratis' check (plan in ('gratis', 'premium')),
+  plan text not null default 'premium' check (plan in ('basico', 'premium', 'pro')),
   modulos jsonb not null default '{"quienes":true,"destacados":true,"productos":true,"cursos":true,"articulos":true,"documentos":true,"promociones":true,"feed":true}'::jsonb,
   publicado boolean not null default true,
   creado timestamptz not null default now()
@@ -780,7 +780,13 @@ alter table public.documentos drop column if exists og_imagen_url;
 -- el cliente los canjea desde su panel via la RPC canjear_codigo
 -- (security definer: valida usos, un canje por cuenta, y nunca acorta
 -- un vencimiento vigente mas lejano).
-alter table public.sitios add column if not exists plan text not null default 'premium';
+-- La columna plan existia con check ('gratis','premium') y default
+-- 'gratis': se amplio el check a los tres planes pagos, el default
+-- paso a 'premium' y los sitios 'gratis' se normalizaron a 'premium'.
+alter table public.sitios drop constraint if exists sitios_plan_check;
+alter table public.sitios add constraint sitios_plan_check check (plan in ('basico', 'premium', 'pro'));
+alter table public.sitios alter column plan set default 'premium';
+update public.sitios set plan = 'premium' where plan = 'gratis';
 alter table public.sitios add column if not exists plan_vence timestamptz;
 create table if not exists public.codigos_plataforma (
   id uuid primary key default gen_random_uuid(),
