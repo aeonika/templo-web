@@ -671,12 +671,14 @@
 
   // Guardar desde la barra superior: visible solo en «Mi sitio» y
   // envia el mismo formulario que el boton del final de la pagina.
+  var ultimaTabSitio = "identidad";
   var btnGuardarNav = document.getElementById("p-guardar-sitio");
   if (btnGuardarNav) btnGuardarNav.addEventListener("click", function () {
     var fSitio = document.querySelector("#f-sitio");
     if (fSitio) fSitio.requestSubmit();
   });
   function avisarGuardadoNav(ok) {
+    if (ok) document.querySelectorAll(".p-sucio").forEach(function (b) { b.classList.remove("p-sucio"); });
     if (!btnGuardarNav) return;
     btnGuardarNav.textContent = ok ? "¡Guardado!" : "Error — revisá el formulario";
     setTimeout(function () { btnGuardarNav.textContent = "Guardar cambios"; }, 3000);
@@ -3176,12 +3178,27 @@
     }
     mejorarConRico(document.querySelector("#f-sitio [name='quienes_somos']"));
     var fSitioEl = $("#f-sitio");
-    if (fSitioEl) fSitioEl.addEventListener("click", function (ev) {
-      var tab = ev.target.closest("[data-ctab]");
-      if (!tab) return;
-      fSitioEl.querySelectorAll("[data-ctab]").forEach(function (b) { b.classList.toggle("activa", b === tab); });
-      fSitioEl.querySelectorAll("[data-cpanel]").forEach(function (pn) { pn.hidden = pn.dataset.cpanel !== tab.dataset.ctab; });
-    });
+    if (fSitioEl) {
+      var activarTabSitio = function (nombre, conScroll) {
+        fSitioEl.querySelectorAll("[data-ctab]").forEach(function (b) { b.classList.toggle("activa", b.dataset.ctab === nombre); });
+        fSitioEl.querySelectorAll("[data-cpanel]").forEach(function (pn) { pn.hidden = pn.dataset.cpanel !== nombre; });
+        if (conScroll) window.scrollTo({ top: fSitioEl.getBoundingClientRect().top + window.scrollY - 76, behavior: "smooth" });
+      };
+      fSitioEl.addEventListener("click", function (ev) {
+        var tab = ev.target.closest("[data-ctab]");
+        if (!tab) return;
+        ultimaTabSitio = tab.dataset.ctab;
+        activarTabSitio(ultimaTabSitio, true);
+      });
+      if (ultimaTabSitio && ultimaTabSitio !== "identidad") activarTabSitio(ultimaTabSitio, false);
+      var marcarSucio = function () {
+        if (btnGuardarNav) btnGuardarNav.classList.add("p-sucio");
+        var bg = fSitioEl.querySelector("button[type='submit']");
+        if (bg) bg.classList.add("p-sucio");
+      };
+      fSitioEl.addEventListener("input", marcarSucio);
+      fSitioEl.addEventListener("change", marcarSucio);
+    }
     $("#f-sitio").addEventListener("submit", async function (ev) {
       ev.preventDefault();
       var f = new FormData(ev.target);

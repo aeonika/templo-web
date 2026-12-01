@@ -58,6 +58,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .p-marca { display: inline-flex; align-items: center; gap: var(--space-xs); font-family: var(--font-display); font-weight: 600; font-size: 19px; color: var(--color-ink); text-decoration: none; }
 .p-nav-titulo { color: var(--color-muted); }
 .p-nav .btn { white-space: nowrap; flex: none; }
+/* Punto ambar: hay cambios sin guardar en Mi sitio. */
+.btn.p-sucio { position: relative; }
+.btn.p-sucio::after { content: ""; position: absolute; top: 5px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #f5a623; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.18); }
 .p-nav-usuario { color: var(--color-muted); font-size: 14px; }
 .p-spacer { flex: 1 1 auto; }
 #p-ver-sitio[hidden], #p-guardar-sitio[hidden] { display: none; }
