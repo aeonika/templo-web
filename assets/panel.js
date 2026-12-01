@@ -363,7 +363,7 @@
       if (await unirseYVolver(user.id)) return;
       var r = await TW.sb.from("sitios").select("*").eq("dueno_id", user.id).maybeSingle();
       sitio = r.data || null;
-      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio").eq("id", user.id).maybeSingle();
+      var rpf = await TW.sb.from("perfiles").select("es_admin, nombre, foto_url, codigo, puede_crear_sitio, referido_afiliado_id").eq("id", user.id).maybeSingle();
       miPerfil = rpf.data || null;
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
@@ -1063,7 +1063,7 @@
     });
     function formPost(contenedor, programaId, nombreProg2) {
       contenedor.innerHTML = "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
-        "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((perfil && perfil.nombre) || "") + "'></label>" +
+        "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((miPerfil && miPerfil.nombre) || "") + "'></label>" +
         "<label>Tu WhatsApp<input type='text' name='whatsapp' placeholder='Ej: 11 5555-5555'></label>" +
         "<label>¿Dónde vas a promocionar?<textarea name='mensaje' rows='2' placeholder='Tus redes, tu comunidad, tu tienda…'></textarea></label>" +
         "<button type='submit' class='btn btn-primario'>Enviar postulación</button><p class='bajada af-estado'></p></form>";
@@ -2877,7 +2877,7 @@
         var d = TW.cfgPlan(pk);
         var dtoRefPlan = 0, precioPlanFinal = d.precio;
         try {
-          if (perfil && perfil.referido_afiliado_id) {
+          if (miPerfil && miPerfil.referido_afiliado_id) {
             var rPrev = await TW.sb.from("solicitudes_planes").select("id").eq("usuario_id", user.id).eq("estado", "aprobado").limit(1);
             if (!rPrev.data || !rPrev.data.length) {
               var rProgP = await TW.sb.from("programas_afiliados").select("descuento_pct").eq("scope", "plataforma").maybeSingle();
@@ -2929,7 +2929,7 @@
           try {
             var up = await subirCloudinary(arch, true, { paraPlan: true });
             var ins = await TW.sb.from("solicitudes_planes").insert({
-              usuario_id: user.id, plan: pk, monto: precioPlanFinal, afiliado_id: (perfil && perfil.referido_afiliado_id) || null,
+              usuario_id: user.id, plan: pk, monto: precioPlanFinal, afiliado_id: (miPerfil && miPerfil.referido_afiliado_id) || null,
               whatsapp: (document.getElementById("g-wpp").value || "").trim() || null,
               archivo_url: up.secure_url, archivo_cloudinary_id: up.public_id, archivo_tipo: up.resource_type
             });
