@@ -130,7 +130,7 @@
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
     : (linkPago
       ? '<a class="btn' + (esDigitalPago ? "" : " btn-acento") + '" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
-      : (wa && !esDigitalPago ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : ""));
+      : (wa && !esDigitalPago ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar por WhatsApp") + "</a>" : ""));
 
   var compraHtml = (wa && !agotado && p.tipo !== "digital")
     ? '<div class="car-compra"><div class="car-cant" aria-label="Cantidad"><button type="button" id="car-menos" aria-label="Quitar uno">−</button><span id="car-n">1</span><button type="button" id="car-mas" aria-label="Agregar uno">+</button></div>' +

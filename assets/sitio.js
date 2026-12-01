@@ -202,7 +202,7 @@
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
       : (linkPago
         ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
-        : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar</a>' : ""));
+        : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
     var btnCarrito = (wa && !agotado && p.tipo !== "digital") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
     var acciones = btnCarrito
       ? (linkPago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')

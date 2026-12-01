@@ -944,3 +944,8 @@ drop trigger if exists proteger_vinculo_google on auth.identities;
 create trigger proteger_vinculo_google
   after insert on auth.identities
   for each row execute function public.invalidar_password_tras_vinculo_google();
+
+-- Boton principal de los servicios (2026-12-01): texto opcional por item;
+-- si esta vacio manda config.texto_boton_servicio del sitio y por ultimo
+-- el default «Consultar por WhatsApp» (TW.textoBotonServicio).
+alter table productos add column if not exists boton_texto text;

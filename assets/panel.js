@@ -1130,6 +1130,7 @@
   var CFG = {
     productos: {
       titulo: "Productos y servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
+      dosColumnas: true, colLado: ["Estado", "Precio y stock", "Venta y entrega", "Avanzado"],
       bajada: "Físicos, digitales o servicios. Si el producto es digital, cargá su entrega con el botón «Subir archivo» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
       archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true },
       campos: [
@@ -1147,6 +1148,7 @@
         { k: "variantes", et: "Talles y stock por talle", tipo: "talles2", soloTipo: ["fisico"] },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", soloTipo: ["fisico", "servicio"], desc: "Si tu sitio vende los físicos y servicios solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", soloTipo: ["servicio"], ph: "Vacío = el de tu sitio", desc: "El botón principal del servicio abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "entrega_url", et: "Link de descarga (solo digitales gratis)", tipo: "text", soloTipo: ["digital"], desc: "El link que descarga el cliente de un digital gratuito. Con «Subir archivo» se completa solo; el archivo de un digital pago se entrega solo al aprobarse el pago, sin que toques nada." },
         { k: "entrega_cloudinary_id", tipo: "oculto" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
@@ -1155,7 +1157,7 @@
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
-        { k: "publicado", et: "Publicado", tipo: "check", def: true }
+        { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
       ],
       resumen: function (x) {
         var st = Array.isArray(x.variantes) && x.variantes.length
@@ -1703,22 +1705,30 @@
       var caja = $("#cr-form");
       if (!formVisible) { caja.hidden = true; caja.innerHTML = ""; return; }
       caja.hidden = false;
-      var partesForm = [], seccionActual = null;
+      var bloques = [], bloqueActual = null;
       cfg.campos.forEach(function (c) {
         var htmlCampo = campoHtml(c, c.k === "flash" ? !!(editando && editando.oferta_hasta) : (editando ? editando[c.k] : undefined));
-        if (c.seccion) {
-          if (c.seccion !== seccionActual) {
-            if (seccionActual !== null) partesForm.push("</div>");
-            partesForm.push('<div class="p-seccion"><h4 class="p-seccion-t">' + c.seccion + "</h4>");
-            seccionActual = c.seccion;
-          }
-          partesForm.push(htmlCampo);
-        } else {
-          if (seccionActual !== null) { partesForm.push("</div>"); seccionActual = null; }
-          partesForm.push(htmlCampo);
+        if (c.seccion && (!bloqueActual || bloqueActual.titulo !== c.seccion)) {
+          bloqueActual = { titulo: c.seccion, campos: [] };
+          bloques.push(bloqueActual);
         }
+        if (!bloqueActual) { bloqueActual = { titulo: null, campos: [] }; bloques.push(bloqueActual); }
+        bloqueActual.campos.push(htmlCampo);
       });
-      if (seccionActual !== null) partesForm.push("</div>");
+      var bloqueHtml = function (b) {
+        return b.titulo
+          ? '<div class="p-seccion"><h4 class="p-seccion-t">' + b.titulo + "</h4>" + b.campos.join("") + "</div>"
+          : b.campos.join("");
+      };
+      var partesForm;
+      if (cfg.dosColumnas) {
+        var enLado = function (b) { return b.titulo && (cfg.colLado || []).indexOf(b.titulo) >= 0; };
+        var ladoOrd = (cfg.colLado || []).map(function (t) { return bloques.filter(function (b) { return b.titulo === t; })[0]; }).filter(Boolean);
+        var mainHtml = bloques.filter(function (b) { return !enLado(b); }).map(bloqueHtml).join("");
+        partesForm = ['<div class="p-form-grid"><div class="p-form-main">' + mainHtml + '</div><aside class="p-form-lado">' + ladoOrd.map(bloqueHtml).join("") + "</aside></div>"];
+      } else {
+        partesForm = bloques.map(bloqueHtml);
+      }
       caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3><form id='cr-f'>" +
         partesForm.join("") +
         (cfg.archivo ? '<label>Subir archivo a Cloudinary <input type="file" id="cr-archivo"></label>' +
@@ -2167,6 +2177,7 @@
       "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
       "<label><input type='checkbox' name='pago_anticipado_servicios'" + (configSitio.pago_anticipado_servicios ? " checked" : "") + "> Permitir el pago anticipado en servicios (si no, se coordinan solo por WhatsApp: muchos servicios necesitan presupuesto)</label>" +
       "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +
+      "<label>Texto del botón de los servicios <input type='text' name='texto_boton_servicio' maxlength='40' placeholder='Consultar por WhatsApp' value='" + esc(configSitio.texto_boton_servicio || "") + "'></label>" +
       "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +
       "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
@@ -2554,6 +2565,7 @@
           pago_anticipado_fisicos: !!f.get("pago_anticipado_fisicos"),
           pago_anticipado_servicios: !!f.get("pago_anticipado_servicios"),
           texto_boton_digital: (f.get("texto_boton_digital") || "").trim() || null,
+          texto_boton_servicio: (f.get("texto_boton_servicio") || "").trim() || null,
           gestion_whatsapp: !!f.get("gestion_whatsapp"),
           pais: f.get("pais") || "AR",
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
