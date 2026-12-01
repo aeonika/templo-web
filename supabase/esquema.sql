@@ -1068,3 +1068,15 @@ grant execute on function public.reservar_turno(uuid, text, text, text) to anon,
 alter table public.productos add column if not exists turnos_modo text not null default 'pago' check (turnos_modo in ('pago','whatsapp','directo'));
 alter table public.comprobantes add column if not exists turno_id uuid references public.turnos(id) on delete set null;
 alter table public.comprobantes add column if not exists whatsapp text;
+
+-- 2026-12-01: turnos del comprador (Mis compras > Mis turnos).
+create or replace view public.mis_turnos as
+select t.id as turno_id, t.fecha, t.hora, t.estado as turno_estado,
+       c.estado as pago_estado, c.producto_id, p.nombre as servicio,
+       c.sitio_id, s.nombre as tienda, s.slug as tienda_slug
+from public.comprobantes c
+join public.turnos t on t.id = c.turno_id
+join public.productos p on p.id = c.producto_id
+join public.sitios s on s.id = c.sitio_id
+where c.alumno_id = auth.uid();
+grant select on public.mis_turnos to authenticated;

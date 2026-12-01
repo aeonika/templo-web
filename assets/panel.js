@@ -3378,13 +3378,38 @@
   // coleccion ya habilitada (cursos, documentos y productos).
   async function vistaCompras(cont) {
     cont.innerHTML = "<h2>Mis compras</h2><p class='bajada'>Tus solicitudes a las tiendas de la plataforma y todo lo que ya es tuyo.</p>" +
+      "<h3 class='d-sub' id='mc-turnos-t'>Mis turnos</h3><div id='mc-turnos'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub'>Solicitudes</h3><div id='mc-sol'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub'>Mi biblioteca</h3><div id='mc-libros'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub'>Mis cursos y productos</h3><div id='mc-col'><p class='p-vacio'>Cargando…</p></div>";
     var chips = { pendiente: ["En espera", "p-chip-esp"], aprobado: ["Aprobado", "p-chip-ok"], rechazado: ["Rechazado", "p-chip-mal"] };
+    var rt = await TW.sb.from("mis_turnos").select("*");
+    var zonaTurnos = document.getElementById("mc-turnos");
+    var listaT = (rt.data || []).slice().sort(function (a, b) {
+      var hoyT = new Date(); hoyT.setHours(0, 0, 0, 0);
+      var fa = new Date(a.fecha + "T12:00:00") >= hoyT ? 0 : 1, fb = new Date(b.fecha + "T12:00:00") >= hoyT ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      return fa === 0 ? (a.fecha + a.hora).localeCompare(b.fecha + b.hora) : (b.fecha + b.hora).localeCompare(a.fecha + a.hora);
+    });
+    if (zonaTurnos) {
+      if (!listaT.length) {
+        zonaTurnos.remove();
+        var titT = document.getElementById("mc-turnos-t"); if (titT) titT.remove();
+      } else zonaTurnos.innerHTML = listaT.map(function (t) {
+        var chipT = t.pago_estado === "rechazado" ? ["Rechazado", "p-chip-mal"]
+          : t.pago_estado === "pendiente" ? ["Esperando aprobación", "p-chip-esp"]
+          : t.turno_estado === "disponible" ? ["Cancelado", "p-chip-mal"] : ["Confirmado", "p-chip-ok"];
+        var fechaT = new Date(t.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(t.servicio || "Servicio") + "</span>" +
+          "<div class='detalle'>" + esc(t.tienda || "") + " · " + fechaT + " a las " + String(t.hora || "").slice(0, 5) + "</div></div>" +
+          "<span class='p-chip " + chipT[1] + "'>" + chipT[0] + "</span>" +
+          "<a class='btn btn-fantasma btn-chico' href='producto/" + encodeURIComponent(t.tienda_slug || "") + "/" + t.producto_id + "'>Ver el servicio</a></div>";
+      }).join("");
+    }
     var r = await TW.sb.from("comprobantes")
       .select("*, cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre ), sitios ( slug, nombre )")
       .eq("alumno_id", user.id).order("creado", { ascending: false });
+    if (r.data) r.data = r.data.filter(function (c) { return !c.turno_id; });
     var sol = document.getElementById("mc-sol");
     if (sol) sol.innerHTML = (r.data && r.data.length) ? r.data.map(function (c) {
       var tipo = c.curso_id ? "Curso" : c.documento_id ? "Documento" : "Producto";
