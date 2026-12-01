@@ -1285,6 +1285,7 @@
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "boton_texto", et: "Texto del botón principal (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", seccion: "Botón principal", desc: "Lo que dice el botón grande del servicio: «Reservar turno», «Pedir presupuesto»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
+        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", desc: "Con las reservas activas, el cliente reserva desde el calendario de turnos. Los días, los horarios y la duración de cada turno se cargan en «Gestionar turnos» (la tarjeta al final del formulario); el selector de abajo decide si esa reserva se paga o se coordina por WhatsApp." },
         { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Es la única decisión de cobro del servicio: si el modo dice pago, se cobra; si dice WhatsApp, no. Las opciones se adaptan a si el servicio usa turnos o no (abajo del selector te lo indica)." },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
@@ -1975,7 +1976,7 @@
           '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
         (cfg.gestionTurnos ? '<div class="p-archivo" id="cr-turnos-card"><h4 class="p-seccion-t">Turnos de este servicio</h4>' +
           (editando && editando.id
-            ? '<p class="p-nota">Todo lo de turnos se maneja en un solo lugar, desde el botón: si este servicio acepta reservas, la duración de cada turno, los días y horarios y los turnos creados. Cada turno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Gestionar turnos</button></div>'
+            ? '<p class="p-nota">Desde el botón: los días y horarios, la duración de cada turno y los turnos creados. Que el servicio acepte reservas se activa acá en el formulario, en «Botón principal». Cada turno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Gestionar turnos</button></div>'
             : '<p class="p-nota">Primero guardá el servicio. Cuando exista, acá mismo vas a tener el botón para crearle los turnos (día y hora, uno por uno).</p>') +
           '</div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
@@ -2085,20 +2086,29 @@
         }
       }
       var selTurnosModo = caja.querySelector('[name="turnos_modo"]');
-      if (selTurnosModo) {
-        var usaTurnos = !!(editando && editando.turnos);
-        if (!usaTurnos) {
-          var valModo = selTurnosModo.value === "pago" ? "pago" : "directo";
-          selTurnosModo.innerHTML = "<option value='pago'>Pagar por adelantado: pago y comprobante en la página</option><option value='directo'>Coordinar por WhatsApp</option>";
-          selTurnosModo.value = editando ? valModo : "directo";
-        }
+      var swTurnos = caja.querySelector('[name="turnos"]');
+      if (selTurnosModo && swTurnos) {
+        var OPS_T = "<option value='pago'>Reservar turno: calendario, pago y comprobante</option><option value='whatsapp'>Coordinar por WhatsApp: calendario y mensaje</option><option value='directo'>Solo WhatsApp, sin calendario</option>";
+        var OPS_S = "<option value='pago'>Pagar por adelantado: pago y comprobante en la página</option><option value='directo'>Coordinar por WhatsApp</option>";
         var notaModo = document.createElement("p");
         notaModo.className = "c-desc";
-        notaModo.textContent = usaTurnos
-          ? "Este servicio usa turnos: se activan, con su duración y sus horarios, en «Gestionar turnos» (la tarjeta al final del formulario)."
-          : "Este servicio no usa turnos. Si algún día querés que reserve con calendario, los turnos se activan en «Gestionar turnos» (la tarjeta al final del formulario).";
         var wModo = selTurnosModo.closest("label, .c-campo, .c-switch-fila") || selTurnosModo.parentElement;
         if (wModo && wModo.parentElement) wModo.parentElement.insertBefore(notaModo, wModo.nextSibling);
+        var syncModo = function () {
+          var actual = selTurnosModo.value;
+          if (swTurnos.checked) {
+            selTurnosModo.innerHTML = OPS_T;
+            selTurnosModo.value = ["pago", "whatsapp", "directo"].indexOf(actual) >= 0 ? actual : "pago";
+            notaModo.textContent = "Con las reservas activas: el cliente elige el turno en el calendario, y el modo decide si lo paga o lo coordina por WhatsApp. Los días, horarios y la duración están en «Gestionar turnos».";
+          } else {
+            selTurnosModo.innerHTML = OPS_S;
+            selTurnosModo.value = actual === "pago" ? "pago" : "directo";
+            notaModo.textContent = "Sin reservas no hay calendario: el botón cobra por adelantado en la página o coordina por WhatsApp.";
+          }
+        };
+        swTurnos.addEventListener("change", syncModo);
+        syncModo();
+        if (!editando) selTurnosModo.value = "directo";
       }
       var selModoPago = caja.querySelector('[name="pagos_modo"]');
       if (selModoPago) {
@@ -2953,8 +2963,9 @@
       "<p><a href='#' id='ts-volver'>← Volver a Servicios</a></p>" +
       "<h2>Turnos de «" + esc(sv.nombre) + "»</h2>" +
       "<p class='bajada'>Como en Calendly o Booksy: marcás los días que atendés y los tramos de horario, y la duración de cada turno. Con eso se crean los turnos concretos, que se agotan a medida que los clientes reservan.</p>" +
-      "<div class='p-bloque'><label class='t-dia-switch'><input type='checkbox' id='ts-on'" + (sv.turnos ? " checked" : "") + "> Este servicio acepta reservas</label>" +
-      "<p class='p-ok' id='ts-on-ok'></p></div>" +
+      (sv.turnos
+        ? "<div class='p-bloque'><p class='p-ok'>Este servicio acepta reservas: los turnos disponibles se ofrecen en tu sitio.</p></div>"
+        : "<div class='p-bloque'><p class='p-nota'><strong>Este servicio no acepta reservas.</strong> Podés crear los turnos acá, pero no se van a ofrecer en tu sitio hasta que actives «Acepta reservas de turnos» en Editar servicio, sección «Botón principal».</p></div>") +
       "<div class='p-bloque'><h3>1 · Tu horario semanal</h3>" +
       "<p class='bajada'>El <strong>tramo</strong> es tu horario de atención (desde qué hora hasta qué hora). Los <strong>turnos</strong> salen de cortar ese tramo según la duración: abajo de cada día ves los turnos que se crean. Si tenés un descanso, partí el día en dos tramos.</p>" +
       "<div class='ts-dur-fila'><span>Duración de cada turno:</span>" +
@@ -2973,11 +2984,6 @@
       "<p class='p-ok' id='ts-suelto-ok'></p><p class='p-error' id='ts-suelto-error'></p></div>" +
       "<div class='p-bloque'><h3>3 · Turnos creados</h3><div id='ts-lista'><p class='bajada'>Cargando…</p></div></div>";
     document.getElementById("ts-volver").addEventListener("click", function (ev) { ev.preventDefault(); irA("servicios"); });
-    document.getElementById("ts-on").addEventListener("change", async function (ev) {
-      var r2 = await TW.sb.from("productos").update({ turnos: ev.target.checked }).eq("id", sv.id);
-      var okE = document.getElementById("ts-on-ok");
-      if (!r2.error && okE) okE.textContent = ev.target.checked ? "Reservas activadas para este servicio." : "Reservas desactivadas: la página del servicio no muestra turnos.";
-    });
     var cajaSem = document.getElementById("ts-semana");
     function pintarSemana() {
       cajaSem.innerHTML = DIAS.map(function (dd) {
@@ -3095,10 +3101,9 @@
       var filas = nuevos.map(function (x) { return { sitio_id: sitio.id, producto_id: sv.id, fecha: x.fecha, hora: x.hora, duracion_min: dur }; });
       var rIns = await TW.sb.from("turnos").insert(filas);
       if (rIns.error) { errE.textContent = "No se pudieron crear los turnos."; return; }
-      await TW.sb.from("productos").update({ turnos_cfg: plantilla, duracion_min: dur, turnos: true }).eq("id", sv.id);
-      var chk = document.getElementById("ts-on"); if (chk) chk.checked = true;
+      await TW.sb.from("productos").update({ turnos_cfg: plantilla, duracion_min: dur }).eq("id", sv.id);
       filas.forEach(function (f) { existentes[f.fecha + "|" + f.hora] = true; });
-      okE.textContent = "Se crearon " + filas.length + " turnos y las reservas quedaron activadas. Tu horario semanal quedó guardado para la próxima vez.";
+      okE.textContent = "Se crearon " + filas.length + " turnos. Tu horario semanal quedó guardado para la próxima vez." + (sv.turnos ? "" : " Ojo: las reservas están desactivadas para este servicio; activalas en Editar servicio para que se ofrezcan en tu sitio.");
       contar();
       pintarTurnosCreados();
     });
@@ -3113,9 +3118,7 @@
       var rIns = await TW.sb.from("turnos").insert([{ sitio_id: sitio.id, producto_id: sv.id, fecha: f, hora: h, duracion_min: durVal() }]);
       if (rIns.error) { errE.textContent = "No se pudo agregar el turno."; return; }
       existentes[f + "|" + h] = true;
-      await TW.sb.from("productos").update({ turnos: true }).eq("id", sv.id);
-      var chk2 = document.getElementById("ts-on"); if (chk2) chk2.checked = true;
-      okE.textContent = "Turno agregado: " + f.split("-").reverse().join("/") + " a las " + h + ".";
+      okE.textContent = "Turno agregado: " + f.split("-").reverse().join("/") + " a las " + h + "." + (sv.turnos ? "" : " (Las reservas están desactivadas: activalas en Editar servicio para que se ofrezca.)");
       pintarTurnosCreados();
     });
     async function pintarTurnosCreados() {
