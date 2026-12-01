@@ -2893,6 +2893,7 @@
       "<div class='p-bloque'><label class='t-dia-switch'><input type='checkbox' id='ts-on'" + (sv.turnos ? " checked" : "") + "> Este servicio acepta reservas</label>" +
       "<p class='p-ok' id='ts-on-ok'></p></div>" +
       "<div class='p-bloque'><h3>1 · Tu horario semanal</h3>" +
+      "<p class='bajada'>El <strong>tramo</strong> es tu horario de atención (desde qué hora hasta qué hora). Los <strong>turnos</strong> salen de cortar ese tramo según la duración: abajo de cada día ves los turnos que se crean. Si tenés un descanso, partí el día en dos tramos.</p>" +
       "<div class='ts-dur-fila'><span>Duración de cada turno:</span>" +
       [15, 30, 45, 60, 90, 120].map(function (m) { return "<button type='button' class='btn btn-fantasma btn-chico ts-dur-chip' data-dur='" + m + "'>" + m + " min</button>"; }).join("") +
       "<input type='number' id='ts-dur' value='" + (Number(cfgT.duracion) > 0 ? Number(cfgT.duracion) : (Number(sv.duracion_min) > 0 ? Number(sv.duracion_min) : 60)) + "' min='5' max='720'> min</div>" +
@@ -2923,7 +2924,7 @@
           return "<span class='ts-tramo'><input type='time' value='" + t[0] + "' data-dia='" + d + "' data-tramo='" + i + "' data-ext='0'> – <input type='time' value='" + t[1] + "' data-dia='" + d + "' data-tramo='" + i + "' data-ext='1'><button type='button' class='ts-x' data-del-tramo='" + d + ":" + i + "' title='Quitar tramo'>×</button></span>";
         }).join("");
         return "<div class='ts-dia" + (activo ? "" : " ts-off") + "'><label class='t-dia-switch ts-dia-tog'><input type='checkbox' data-dia-on='" + d + "'" + (activo ? " checked" : "") + "> <span class='ts-dia-nombre'>" + nombre + "</span></label>" +
-          "<span class='ts-tramos'>" + (activo ? tramos : "<span class='bajada'>No atiende</span>") + "</span>" +
+          "<span class='ts-tramos'>" + (activo ? tramos + "<span class='ts-preview' data-prev='" + d + "'></span>" : "<span class='bajada'>No atiende</span>") + "</span>" +
           (activo ? "<span class='ts-dia-acciones'><button type='button' class='btn btn-fantasma btn-chico' data-add-tramo='" + d + "'>+ Tramo</button><button type='button' class='btn btn-fantasma btn-chico' data-copiar='" + d + "'>Copiar a todos</button></span>" : "") +
           "</div>";
       }).join("");
@@ -2932,6 +2933,21 @@
       cajaSem.querySelectorAll("input[type='time'][data-dia]").forEach(function (inp) {
         var d = inp.dataset.dia, i = Number(inp.dataset.tramo), e = Number(inp.dataset.ext);
         if (semana[d] && semana[d][i] && inp.value) semana[d][i][e] = inp.value;
+      });
+    }
+    function pintarPreviews() {
+      var dur = durVal();
+      cajaSem.querySelectorAll("[data-prev]").forEach(function (el) {
+        var d = el.dataset.prev;
+        var slots = [], mal = false;
+        (semana[d] || []).forEach(function (t) {
+          var ini = aMin(t[0]), fin = aMin(t[1]);
+          if (fin <= ini) { mal = true; return; }
+          for (var m = ini; m + dur <= fin; m += dur) slots.push(aHora(m));
+        });
+        if (mal) el.innerHTML = "<span class='ts-mal'>Revisá el tramo: la hora de fin tiene que ser después de la de inicio.</span>";
+        else if (!slots.length) el.innerHTML = "Con esa duración no sale ningún turno de este tramo.";
+        else el.innerHTML = "<strong>Turnos que salen:</strong> " + slots.join(" · ");
       });
     }
     function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }
@@ -2974,28 +2990,28 @@
         syncSemana();
         var d = t.dataset.diaOn;
         semana[d] = t.checked ? (semana[d].length ? semana[d] : [["09:00", "13:00"]]) : [];
-        pintarSemana(); contar();
+        pintarSemana(); pintarPreviews(); contar();
         return;
       }
-      syncSemana(); contar();
+      syncSemana(); pintarPreviews(); contar();
     });
     cajaSem.addEventListener("click", function (ev) {
       var add = ev.target.closest("[data-add-tramo]");
       var del = ev.target.closest("[data-del-tramo]");
       var cop = ev.target.closest("[data-copiar]");
-      if (add) { syncSemana(); semana[add.dataset.addTramo].push(["15:00", "18:00"]); pintarSemana(); contar(); }
-      if (del) { syncSemana(); var partes = del.dataset.delTramo.split(":"); semana[partes[0]].splice(Number(partes[1]), 1); pintarSemana(); contar(); }
+      if (add) { syncSemana(); semana[add.dataset.addTramo].push(["15:00", "18:00"]); pintarSemana(); pintarPreviews(); contar(); }
+      if (del) { syncSemana(); var partes = del.dataset.delTramo.split(":"); semana[partes[0]].splice(Number(partes[1]), 1); pintarSemana(); pintarPreviews(); contar(); }
       if (cop) {
         syncSemana();
         var orig = semana[cop.dataset.copiar].map(function (t) { return [t[0], t[1]]; });
         DIAS.forEach(function (dd) { semana[dd[0]] = orig.map(function (t) { return [t[0], t[1]]; }); });
-        pintarSemana(); contar();
+        pintarSemana(); pintarPreviews(); contar();
       }
     });
     document.querySelectorAll(".ts-dur-chip").forEach(function (b) {
-      b.addEventListener("click", function () { document.getElementById("ts-dur").value = b.dataset.dur; contar(); });
+      b.addEventListener("click", function () { document.getElementById("ts-dur").value = b.dataset.dur; pintarPreviews(); contar(); });
     });
-    document.getElementById("ts-dur").addEventListener("change", contar);
+    document.getElementById("ts-dur").addEventListener("change", function () { pintarPreviews(); contar(); });
     document.getElementById("ts-sem-n").addEventListener("change", contar);
     document.getElementById("ts-crear").addEventListener("click", async function () {
       var okE = document.getElementById("ts-ok"), errE = document.getElementById("ts-error");
@@ -3065,6 +3081,7 @@
       caja.querySelectorAll("[data-ts-del]").forEach(function (b) { b.addEventListener("click", async function () { await TW.sb.from("turnos").delete().eq("id", b.dataset.tsDel); pintarTurnosCreados(); cargarExistentes().then(contar); }); });
     }
     pintarSemana();
+    pintarPreviews();
     await cargarExistentes();
     contar();
     pintarTurnosCreados();

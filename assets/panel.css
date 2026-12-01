@@ -608,7 +608,8 @@ body.con-drawer { overflow: hidden; }
 .g-cat-edit { flex: 1; min-width: 160px; }
 /* ---------- turnos en el panel ---------- */
 .t-dia-fila { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--color-rule, #e5e0d8); flex-wrap: wrap; }
-.t-dia-switch { min-width: 140px; font-weight: 600; }
+.t-dia-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; min-width: 140px; font-weight: 600; cursor: pointer; }
+.t-dia-switch input[type='checkbox'] { width: 18px; height: 18px; flex: none; margin: 0; }
 .t-hor-acciones { margin-top: 14px; }
 .t-res-fila { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-rule, #e5e0d8); flex-wrap: wrap; }
 .t-res-info { display: grid; gap: 2px; }
@@ -648,3 +649,7 @@ body.con-drawer { overflow: hidden; }
 .ts-dur-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .ts-dur-fila input[type="number"] { width: 76px; }
 .ts-aplicar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+
+.ts-preview { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--color-surface-2, #f2f2f2); }
+.ts-preview strong { font-weight: 700; }
+.ts-preview .ts-mal { color: var(--color-error, #b3261e); }
