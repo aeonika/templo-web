@@ -913,3 +913,34 @@ begin
   return jsonb_build_object('ok', true, 'plan', v_cod.plan, 'vence', v_vence,
                             'descuento_pct', v_cod.descuento_pct);
 end $$;
+
+-- ============================================================
+-- Guardian de vinculo con Google (auditoria 2026-12-01, fase 2):
+-- si una identidad de Google se vincula a una cuenta que ya tenia
+-- ingreso con contrasena, la contrasena guardada se invalida en el
+-- acto. Cierra el escenario de pre-registro: alguien crea con
+-- contrasena el correo de otra persona (la confirmacion por correo
+-- esta desactivada) y conserva acceso cuando la victima entra con
+-- Google. OJO: crypt/gen_salt viven en el esquema extensions —
+-- hay que calificarlos (extensions.crypt) o el search_path del
+-- disparador los deja fuera y el error queda tragado.
+create or replace function public.invalidar_password_tras_vinculo_google()
+returns trigger language plpgsql security definer set search_path = public, auth, extensions as $$
+begin
+  if new.provider = 'google' and exists (
+    select 1 from auth.identities i
+    where i.user_id = new.user_id and i.provider = 'email' and i.id <> new.id
+  ) then
+    update auth.users
+    set encrypted_password = extensions.crypt(gen_random_uuid()::text || gen_random_uuid()::text, extensions.gen_salt('bf'))
+    where id = new.user_id;
+  end if;
+  return new;
+exception when others then
+  return new;  -- el guardian nunca debe romper un inicio de sesion
+end;
+$$;
+drop trigger if exists proteger_vinculo_google on auth.identities;
+create trigger proteger_vinculo_google
+  after insert on auth.identities
+  for each row execute function public.invalidar_password_tras_vinculo_google();
