@@ -875,7 +875,8 @@
       "<button type='button' class='a-pg-chip sel' id='a-cod-tipo-regalo'>Regalo: plan gratis</button>" +
       "<button type='button' class='a-pg-chip' id='a-cod-tipo-descuento'>Descuento al pagar</button></div>" +
       "<p class='bajada' id='a-cod-tipo-ayuda'>Quien lo canjea activa el plan gratis, sin pagar nada.</p></div>" +
-      "<div id='a-cod-g-regalo'><label class='a-campo'>¿Cuánto dura el plan? (días; vacío = sin vencimiento) <input type='number' id='a-cod-dias' min='1' placeholder='14'></label></div>" +
+      "<div id='a-cod-g-regalo'><label class='a-campo'>¿Cuánto dura el plan gratis? <select id='a-cod-duracion'><option value='30' selected>1 mes</option><option value='90'>3 meses</option><option value='180'>6 meses</option><option value='360'>12 meses</option><option value=''>Sin vencimiento (para siempre)</option><option value='custom'>Otra cantidad de días…</option></select></label>" +
+      "<label class='a-campo' id='a-cod-dias-fila' hidden>Días de duración <input type='number' id='a-cod-dias' min='1' placeholder='14'></label></div>" +
       "<div id='a-cod-g-descuento' hidden>" +
       "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='1' max='99' value='50'></label>" +
       "<label class='a-campo'>¿En qué pagos aplica? <select id='a-cod-alcance'><option value='primero'>Solo el primer pago</option><option value='meses'>Durante unos meses</option><option value='siempre'>En todos los pagos</option></select></label>" +
@@ -955,6 +956,18 @@
     var alcanceTextoCod = function (meses) {
       return meses == null ? "En todos los pagos" : meses === 1 ? "Solo el primer pago" : "Durante " + meses + " meses";
     };
+    var duracionDiasCod = function () {
+      var sel = $("#a-cod-duracion");
+      if (!sel) return $("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null;
+      if (sel.value === "") return null;
+      if (sel.value === "custom") return $("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null;
+      return Number(sel.value);
+    };
+    var duracionTextoCod = function (dias) {
+      if (!dias) return "Sin vencimiento";
+      var meses = { 30: "1 mes", 90: "3 meses", 180: "6 meses", 360: "12 meses" };
+      return meses[dias] ? "Dura " + meses[dias] : "Dura " + dias + " días";
+    };
     var alcanceMesesCod = function () {
       var al = $("#a-cod-alcance").value;
       if (al === "primero") return 1;
@@ -978,6 +991,10 @@
       $("#a-cod-meses-fila").hidden = this.value !== "meses";
       syncPreviewCod();
     });
+    $("#a-cod-duracion").addEventListener("change", function () {
+      $("#a-cod-dias-fila").hidden = this.value !== "custom";
+      syncPreviewCod();
+    });
     $("#a-cod-crear").addEventListener("click", async function () {
       var codigo = ($("#a-cod-nombre").value || "").trim().toUpperCase();
       if (!codigo) { aviso(false, "Escribí el código."); return; }
@@ -985,7 +1002,7 @@
         codigo: codigo,
         tipo: tipoCod,
         descuento_pct: tipoCod === "regalo" ? 100 : Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0)),
-        duracion_dias: tipoCod === "regalo" ? ($("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null) : null,
+        duracion_dias: tipoCod === "regalo" ? duracionDiasCod() : null,
         descuento_meses: tipoCod === "descuento" ? alcanceMesesCod() : null,
         plan: $("#a-cod-plan").value,
         usos_max: $("#a-cod-usos").value ? Number($("#a-cod-usos").value) : null
@@ -1003,8 +1020,7 @@
       $("#pv-plan").textContent = "Plan " + (nombresPv[$("#a-cod-plan").value] || "Premium");
       if (tipoCod === "regalo") {
         $("#pv-linea").innerHTML = "<strong>GRATIS</strong> · acceso directo al plan";
-        var dias = $("#a-cod-dias").value;
-        $("#pv-duracion").textContent = dias ? "Dura " + dias + " días" : "Sin vencimiento";
+        $("#pv-duracion").textContent = duracionTextoCod(duracionDiasCod());
       } else {
         var d = Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0));
         $("#pv-linea").innerHTML = "<strong>−" + d + "%</strong> de descuento al contratar";
@@ -1061,14 +1077,13 @@
     }
     function datosCupon() {
       var nombres = { basico: "Básico", premium: "Premium", pro: "Pro" };
-      var dias = $("#a-cod-dias") ? $("#a-cod-dias").value : "";
       var usos = $("#a-cod-usos") ? $("#a-cod-usos").value : "";
       return {
         tipo: tipoCod,
         codigo: (($("#a-cod-nombre").value || "").trim().toUpperCase()) || "TUCODIGO",
         desc: tipoCod === "regalo" ? 100 : Math.max(1, Math.min(99, Number($("#a-cod-desc").value) || 0)),
         plan: "Plan " + (nombres[$("#a-cod-plan").value] || "Premium"),
-        duracion: dias ? "Dura " + dias + " días" : "Sin vencimiento",
+        duracion: duracionTextoCod(duracionDiasCod()),
         alcance: alcanceTextoCod(alcanceMesesCod()),
         usos: usos ? "Hasta " + usos + " usos" : "Usos ilimitados",
         mensaje: (($("#a-cup-mensaje") || {}).value || "").trim() || "¡Te han regalado una web!"
@@ -1428,7 +1443,7 @@
         return "<div class='a-cod-card" + (c.activo ? "" : " inactivo") + "'><div class='a-cod-main'>" +
           "<span class='a-cod-nombre'>" + esc(c.codigo) + "</span>" +
           "<div class='a-cod-chips'><span class='a-chip'>" + (c.tipo === "descuento" ? "Descuento" : "Regalo") + "</span><span class='a-chip'>Plan " + (nombresPlan[c.plan] || c.plan) + "</span>" +
-          "<span class='a-chip'>" + (c.tipo === "descuento" ? alcanceTextoCod(c.descuento_meses) : (c.duracion_dias ? "Dura " + c.duracion_dias + " días" : "Sin vencimiento")) + "</span>" +
+          "<span class='a-chip'>" + (c.tipo === "descuento" ? alcanceTextoCod(c.descuento_meses) : duracionTextoCod(c.duracion_dias)) + "</span>" +
           "<span class='a-chip'>" + u + (c.usos_max ? "/" + c.usos_max : "") + " usos</span></div>" +
           (c.usos_max ? "<div class='a-cod-barra'><span style='width:" + pctUso + "%'></span></div>" : "") +
           "</div><div class='a-cod-der'>" + (c.tipo === "descuento" ? "<span class='a-cod-pct'>" + c.descuento_pct + "%</span><small>de descuento</small>" : "<span class='a-cod-pct'>GRATIS</span><small>acceso directo</small>") + "<button class='btn btn-fantasma btn-chico a-cod-cupon-btn' data-cod-cupon='" + c.id + "' type='button'>Imagen del cupón</button></div>" +
@@ -1441,7 +1456,10 @@
       var c = codigosCache.filter(function (x) { return x.id === btn.dataset.codCupon; })[0];
       if (!c) return;
       $("#a-cod-nombre").value = c.codigo;
-      $("#a-cod-dias").value = c.duracion_dias || "";
+      var selDur = $("#a-cod-duracion");
+      if (!c.duracion_dias) { selDur.value = ""; $("#a-cod-dias-fila").hidden = true; }
+      else if ([30, 90, 180, 360].indexOf(c.duracion_dias) >= 0) { selDur.value = String(c.duracion_dias); $("#a-cod-dias-fila").hidden = true; }
+      else { selDur.value = "custom"; $("#a-cod-dias").value = c.duracion_dias; $("#a-cod-dias-fila").hidden = false; }
       $("#a-cod-plan").value = c.plan;
       $("#a-cod-usos").value = c.usos_max || "";
       if (c.tipo === "descuento") {
