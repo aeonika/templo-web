@@ -2939,16 +2939,19 @@
       var dur = durVal();
       cajaSem.querySelectorAll("[data-prev]").forEach(function (el) {
         var d = el.dataset.prev;
-        var slots = [], mal = false;
+        var slots = [], mal = false, sobras = [];
         (semana[d] || []).forEach(function (t) {
           var ini = aMin(t[0]), fin = aMin(t[1]);
           if (fin <= ini) { mal = true; return; }
-          for (var m = ini; m + dur <= fin; m += dur) slots.push(aHora(m));
+          var ultimoFin = ini;
+          for (var m = ini; m + dur <= fin; m += dur) { slots.push([m, m + dur]); ultimoFin = m + dur; }
+          if (fin - ultimoFin > 0) sobras.push("De " + aHora(ultimoFin) + " a " + aHora(fin) + " no sale otro turno: no alcanzan " + dur + " minutos.");
         });
         var NOMBRES = { 0: "del domingo", 1: "del lunes", 2: "del martes", 3: "del miércoles", 4: "del jueves", 5: "del viernes", 6: "del sábado" };
         if (mal) el.innerHTML = "<span class='ts-mal'>Revisá el tramo: la hora de fin tiene que ser después de la de inicio.</span>";
         else if (!slots.length) el.innerHTML = "Con esa duración no sale ningún turno de este tramo.";
-        else el.innerHTML = "<span class='ts-prev-et'>Turnos " + (NOMBRES[d] || "del día") + " (" + slots.length + "):</span><span class='ts-slots'>" + slots.map(function (h) { return "<span class='ts-slot'>" + h + "</span>"; }).join("") + "</span>";
+        else el.innerHTML = "<span class='ts-prev-et'>Turnos " + (NOMBRES[d] || "del día") + " (" + slots.length + "):</span><span class='ts-slots'>" + slots.map(function (r) { return "<span class='ts-slot'>" + aHora(r[0]) + " a " + aHora(r[1]) + "</span>"; }).join("") + "</span>" +
+          (sobras.length ? "<span class='ts-sobra'>" + sobras.join(" ") + "</span>" : "");
       });
     }
     function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }

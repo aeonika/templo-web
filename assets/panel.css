@@ -658,3 +658,5 @@ body.con-drawer { overflow: hidden; }
 .ts-prev-et { display: block; font-weight: 700; margin-bottom: 6px; }
 .ts-slots { display: flex; flex-wrap: wrap; gap: 6px; }
 .ts-slot { display: inline-flex; align-items: center; padding: 6px 16px; border: 2px solid var(--color-accent, #2f6bd8); border-radius: 999px; font-weight: 700; font-size: 15px; background: var(--color-surface, #fff); }
+
+.ts-sobra { display: block; margin-top: 6px; font-size: 13px; opacity: .75; }
