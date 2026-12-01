@@ -180,14 +180,24 @@
   var zonaTurnos = document.getElementById("p-turnos");
   if (zonaTurnos) iniciarTurnos();
   async function iniciarTurnos() {
+    var propia = (p.turnos_cfg && typeof p.turnos_cfg === "object") ? p.turnos_cfg : null;
     var cfgS = sitio.config || {};
-    var horarios = cfgS.horarios || {};
+    var horarios = (propia && propia.horarios) || cfgS.horarios || {};
+    var excArr = (propia && Array.isArray(propia.excepciones)) ? propia.excepciones : (Array.isArray(cfgS.turnos_excepciones) ? cfgS.turnos_excepciones : []);
     var excepciones = {};
-    (Array.isArray(cfgS.turnos_excepciones) ? cfgS.turnos_excepciones : []).forEach(function (e) { if (e && e.fecha) excepciones[e.fecha] = e; });
-    var ventana = Number(cfgS.turnos_ventana_dias) > 0 ? Math.min(60, Math.round(Number(cfgS.turnos_ventana_dias))) : 14;
-    var antelMin = Number(cfgS.turnos_antelacion_hs) > 0 ? Number(cfgS.turnos_antelacion_hs) * 60 : 0;
-    var buffer = Number(cfgS.turnos_buffer_min) > 0 ? Number(cfgS.turnos_buffer_min) : 0;
-    var dur = Number(p.duracion_min) > 0 ? Number(p.duracion_min) : 60;
+    excArr.forEach(function (e) { if (e && e.fecha) excepciones[e.fecha] = e; });
+    function numCfg(vPropio, vSitio, def) {
+      var n = Number(vPropio);
+      if (isFinite(n) && n > 0) return n;
+      n = Number(vSitio);
+      if (isFinite(n) && n > 0) return n;
+      return def;
+    }
+    var ventana = Math.min(60, Math.round(numCfg(propia && propia.ventana, cfgS.turnos_ventana_dias, 14)));
+    var antelMin = numCfg(propia && propia.antelacion, cfgS.turnos_antelacion_hs, 0) * 60;
+    var buffer = numCfg(propia && propia.buffer, cfgS.turnos_buffer_min, 0);
+    var cupos = Math.round(numCfg(propia && propia.cupos, null, 1));
+    var dur = numCfg(propia && propia.duracion, null, 0) || (Number(p.duracion_min) > 0 ? Number(p.duracion_min) : 60);
     function iso(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
     function aMin(h) { var x = String(h).split(":"); return Number(x[0]) * 60 + Number(x[1] || 0); }
     function aHora(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
@@ -244,16 +254,18 @@
         var ini = aMin(r[0]), fin = aMin(r[1]);
         for (var m = ini; m + dur <= fin; m += dur) {
           if (d.idx * 1440 + m < ahoraAbs) continue;
-          var pisa = ocup.some(function (o) { return m < o + dur + buffer && o < m + dur; });
-          if (pisa) continue;
           var hh = aHora(m);
           if (vistos[hh]) continue;
           vistos[hh] = true;
-          slots.push(hh);
+          var usados = ocup.filter(function (o) { return m < o + dur + buffer && o < m + dur; }).length;
+          slots.push({ hora: hh, restantes: Math.max(0, cupos - usados) });
         }
       });
-      slots.sort();
-      cHoras.innerHTML = slots.length ? slots.map(function (h) { return "<button type='button' class='s-talle' data-hora='" + h + "'>" + h + "</button>"; }).join("") : "<p class='t-nota'>No quedan horarios libres este día.</p>";
+      slots.sort(function (a, b) { return a.hora < b.hora ? -1 : 1; });
+      cHoras.innerHTML = slots.length ? slots.map(function (sl) {
+        if (sl.restantes <= 0) return "<button type='button' class='s-talle t-completo' disabled>" + sl.hora + " · Completo</button>";
+        return "<button type='button' class='s-talle' data-hora='" + sl.hora + "'>" + sl.hora + (cupos > 1 ? " · quedan " + sl.restantes : "") + "</button>";
+      }).join("") : "<p class='t-nota'>No quedan horarios este día.</p>";
       cHoras.querySelectorAll("[data-hora]").forEach(function (b) {
         b.addEventListener("click", function () {
           cHoras.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });

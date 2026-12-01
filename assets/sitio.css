@@ -1636,3 +1636,5 @@ html[data-maqueta="boutique"] .car-item img { border-radius: 16px; }
 .t-form { display: grid; gap: 10px; max-width: 420px; margin-top: 14px; }
 .t-form input { padding: 11px 13px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--fondo); color: inherit; font: inherit; width: 100%; box-sizing: border-box; }
 .t-estado { color: var(--acento); margin: 0; min-height: 1.2em; }
+
+.t-completo { opacity: .45; text-decoration: line-through; cursor: not-allowed; }

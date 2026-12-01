@@ -989,3 +989,11 @@ $$;
 -- {fecha, tipo: "especial", rangos: [["09:00","13:00"]]}] manda sobre
 -- la semana. Reglas: turnos_ventana_dias (def 14), turnos_antelacion_hs
 -- (def 0) y turnos_buffer_min (def 0), tambien en sitios.config.
+
+-- 2026-12-01 (rediseno): la configuracion de turnos vive EN CADA
+-- SERVICIO, en productos.turnos_cfg jsonb:
+-- { duracion, cupos, horarios: {dia: [[desde,hasta],...]},
+--   excepciones: [{fecha, tipo, rangos?}], ventana, antelacion, buffer }.
+-- La config del sitio (config.horarios y claves turnos_*) queda solo
+-- como respaldo para servicios que nunca configuraron la suya.
+alter table public.productos add column if not exists turnos_cfg jsonb;
