@@ -719,6 +719,14 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
   .s-links a.s-nav-cta { padding: 8px 12px; }
 }
 
+/* Barra de las paginas de detalle (producto, curso, documento): solo
+ * lleva marca y sesion. La sesion va a la derecha en fila simple, sin
+ * la grilla centrada de la portada (que la dejaba en el centro) y sin
+ * pasar por .s-links (que en movil esta oculta tras la hamburguesa,
+ * que estas paginas no tienen: la sesion desaparecia). */
+.s-nav-in.es-detalle { display: flex; }
+.s-nav-in.es-detalle .s-sesion { margin-left: auto; }
+
 /* Pantalla de carga del sitio: visible desde el primer pintado; toma el
  * fondo y el texto del tema activo (al principio el de fabrica y, apenas
  * sitio.js marca el tema real, el del sitio) y muestra su logo y nombre

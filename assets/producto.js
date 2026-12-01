@@ -32,8 +32,8 @@
   }
   if (window.TW && TW.splashSitio) TW.splashSitio(sitio);
   document.getElementById("s-nav").innerHTML =
-    '<div class="s-nav-in"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
-    TW.esc(sitio.nombre) + '</a><nav class="s-links"><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></nav></div>';
+    '<div class="s-nav-in es-detalle"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
+    TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';
   var pSesionSitio = TW.pintarSesionSitio(sitio);
   document.getElementById("s-footer").innerHTML =
     '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
