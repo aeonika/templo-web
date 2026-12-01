@@ -905,6 +905,7 @@
       });
     });
     function conv(it) { return it.visitas > 0 && it.tipo !== "articulo" ? (it.ventas / it.visitas) * 100 : null; }
+    function precioAn(n) { return n > 0 ? (TW.precio(n) || "$ 0") : "$ 0"; }
     function itemsFiltrados() {
       var lista = (datos.items || []).filter(function (it) { return filtro === "todos" || it.tipo === filtro; });
       lista.sort(function (a, b) {
@@ -934,15 +935,15 @@
         "<div class='d-stat'>" + icoStatSpan('home') + "<span class='d-stat-num'>" + datos.visitas_landing + "</span><span class='d-stat-et'>Visitas a la landing</span></div>" +
         "<div class='d-stat'>" + icoStatSpan('eye') + "<span class='d-stat-num'>" + datos.visitas_fichas + "</span><span class='d-stat-et'>Visitas a fichas</span></div>" +
         "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + datos.ventas + "</span><span class='d-stat-et'>Ventas</span></div>" +
-        "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(datos.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos</span></div>" +
-        "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(ticket) || "$ 0") + "</span><span class='d-stat-et'>Ticket promedio</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(precioAn(datos.ingresos)) + "</span><span class='d-stat-et'>Ingresos</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(precioAn(ticket)) + "</span><span class='d-stat-et'>Ticket promedio</span></div>" +
         "</div>" +
         "<div class='d-cols'>" +
         "<div class='p-bloque'><h3>Top 5 más visitados</h3>" +
         (topV.length ? topV.map(function (it) { return filaTop(it, it.visitas, maxV, it.visitas + ""); }).join("") : "<p class='p-vacio'>Todavía no hay visitas a fichas en este período.</p>") +
         "</div>" +
         "<div class='p-bloque'><h3>Top 5 por ingresos</h3>" +
-        (topI.length ? topI.map(function (it) { return filaTop(it, it.ingresos, maxI, TW.precio(it.ingresos) || "$ 0"); }).join("") : "<p class='p-vacio'>Todavía no hay ingresos en este período.</p>") +
+        (topI.length ? topI.map(function (it) { return filaTop(it, it.ingresos, maxI, precioAn(it.ingresos)); }).join("") : "<p class='p-vacio'>Todavía no hay ingresos en este período.</p>") +
         "</div></div>" +
         "<div class='p-bloque'><h3>Detalle por ítem</h3>" +
         (lista.length ?
@@ -951,7 +952,7 @@
           "</tr></thead><tbody>" +
           lista.map(function (it) {
             var cv = conv(it);
-            return "<tr><td class='an-nom'>" + esc(it.nombre) + "</td><td>" + (tipoNom[it.tipo] || it.tipo) + "</td><td>" + it.visitas + "</td><td>" + it.ventas + "</td><td>" + (it.turnos === null || it.turnos === undefined ? "—" : it.turnos) + "</td><td>" + (TW.precio(it.ingresos) || "$ 0") + "</td><td>" + (cv === null ? "—" : cv.toFixed(1).replace(".", ",") + " %") + "</td></tr>";
+            return "<tr><td class='an-nom'>" + esc(it.nombre) + "</td><td>" + (tipoNom[it.tipo] || it.tipo) + "</td><td>" + it.visitas + "</td><td>" + it.ventas + "</td><td>" + (it.turnos === null || it.turnos === undefined ? "—" : it.turnos) + "</td><td>" + precioAn(it.ingresos) + "</td><td>" + (cv === null ? "—" : cv.toFixed(1).replace(".", ",") + " %") + "</td></tr>";
           }).join("") +
           "</tbody></table></div><p class='bajada'>Tocá el título de una columna para ordenar. «Turnos conf.» cuenta las reservas confirmadas de cada servicio en el período.</p>"
           : "<p class='p-vacio'>No hay ítems de este tipo en tu tienda.</p>") +
