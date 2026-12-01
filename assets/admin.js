@@ -892,13 +892,17 @@
       function pintar() {
         zona.innerHTML = metodos.map(function (m, i) {
           var datosTxt = m.tipo === "datos" && Array.isArray(m.datos) ? m.datos.map(function (d) { return (d.etiqueta || "") + ": " + (d.valor || ""); }).join("\n") : "";
+          var campoSegun = m.tipo === "datos"
+            ? "<label class='a-pg-campo'>Datos para transferir (uno por línea: Etiqueta: valor) <textarea data-pg='" + i + "' data-k='datos' rows='3' placeholder='Alias: emprendika.pagos'>" + esc(datosTxt) + "</textarea></label>"
+            : "<label class='a-pg-campo'>" + (m.tipo === "qr" ? "URL de la imagen del QR" : "Link de pago") + " <input type='text' data-pg='" + i + "' data-k='url' value='" + esc(m.url || "") + "' placeholder='https://…'></label>";
           return "<div class='a-pago-fila'>" +
-            "<label class='a-campo'>Servicio <input type='text' data-pg='" + i + "' data-k='servicio' value='" + esc(m.servicio || "") + "' placeholder='Mercado Pago'></label>" +
-            "<label class='a-campo'>Tipo <select data-pg='" + i + "' data-k='tipo'><option value='link'" + (m.tipo === "link" ? " selected" : "") + ">Link de pago</option><option value='qr'" + (m.tipo === "qr" ? " selected" : "") + ">QR</option><option value='datos'" + (m.tipo === "datos" ? " selected" : "") + ">Datos para transferir</option></select></label>" +
-            "<label class='a-campo'>Link o URL del QR <input type='text' data-pg='" + i + "' data-k='url' value='" + esc(m.url || "") + "' placeholder='https://…'></label>" +
-            "<label class='a-campo'>Datos (uno por línea: Etiqueta: valor) <textarea data-pg='" + i + "' data-k='datos' rows='2' placeholder='Alias: emprendika.pagos'>" + esc(datosTxt) + "</textarea></label>" +
-            "<label class='a-campo'>Instrucciones de pago (opcional) <input type='text' data-pg='" + i + "' data-k='nota' value='" + esc(m.nota || "") + "' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
-            "<button class='btn btn-chico' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>";
+            "<div class='a-pg-top'>" +
+            "<label class='a-pg-campo'>Servicio <input type='text' data-pg='" + i + "' data-k='servicio' value='" + esc(m.servicio || "") + "' placeholder='Mercado Pago'></label>" +
+            "<label class='a-pg-campo'>Tipo <select data-pg='" + i + "' data-k='tipo'><option value='link'" + (m.tipo === "link" ? " selected" : "") + ">Link de pago</option><option value='qr'" + (m.tipo === "qr" ? " selected" : "") + ">QR</option><option value='datos'" + (m.tipo === "datos" ? " selected" : "") + ">Datos para transferir</option></select></label>" +
+            "<button class='btn btn-chico a-pg-quitar' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>" +
+            campoSegun +
+            "<label class='a-pg-campo'>Instrucciones de pago (opcional) <input type='text' data-pg='" + i + "' data-k='nota' value='" + esc(m.nota || "") + "' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
+            "</div>";
         }).join("") +
           "<div class='a-portada-form'><button class='btn' id='a-pg-agregar' type='button'>+ Agregar método</button>" +
           "<button class='btn btn-primario' id='a-pg-guardar' type='button'>Guardar métodos</button></div>";
