@@ -1148,3 +1148,61 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- tiene, sus propios talles con stock). Forma: [{nombre, hex, stock,
 -- talles: [{t, s}] | null}]. El stock se resuelve en TW.stockVariante.
 alter table public.productos add column if not exists colores jsonb not null default '[]'::jsonb;
+
+-- Analíticas avanzadas por ítem (2026-12-01)
+create or replace function public.analiticas_sitio(p_dias integer default 30)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare
+  v_sitio uuid;
+  v_n int := greatest(1, least(coalesce(p_dias, 30), 365));
+  v_desde timestamptz := now() - make_interval(days => greatest(1, least(coalesce(p_dias, 30), 365)));
+  r jsonb;
+begin
+  select id into v_sitio from sitios where dueno_id = auth.uid();
+  if v_sitio is null then return null; end if;
+  select jsonb_build_object(
+    'dias', v_n,
+    'visitas_landing', (select count(*) from eventos where sitio_id = v_sitio and tipo = 'visita' and creado >= v_desde),
+    'visitas_fichas', (select count(*) from eventos where sitio_id = v_sitio and tipo <> 'visita' and creado >= v_desde),
+    'ventas', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'aprobado' and creado >= v_desde),
+    'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, cu.precio, dc.precio, 0)) from comprobantes c
+      left join productos pr on pr.id = c.producto_id
+      left join cursos cu on cu.id = c.curso_id
+      left join documentos dc on dc.id = c.documento_id
+      where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.creado >= v_desde), 0),
+    'items', coalesce((select jsonb_agg(x order by (x->>'visitas')::int desc, (x->>'ventas')::int desc, x->>'nombre') from (
+      select jsonb_build_object(
+        'tipo', case when pr.tipo = 'servicio' then 'servicio' else 'producto' end,
+        'id', pr.id, 'nombre', pr.nombre,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'producto' and ev.item_id = pr.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.producto_id = pr.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, 0)) from comprobantes c left join productos pr2 on pr2.id = c.producto_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.producto_id = pr.id and c.creado >= v_desde), 0),
+        'turnos', case when pr.tipo = 'servicio' then (select count(*) from turnos t where t.sitio_id = v_sitio and t.producto_id = pr.id and t.estado = 'confirmado' and t.fecha >= (now() at time zone 'America/Argentina/Buenos_Aires')::date - v_n) else null end
+      ) as x from productos pr where pr.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'curso', 'id', cu.id, 'nombre', cu.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'curso' and ev.item_id = cu.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.curso_id = cu.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, cu.precio, 0)) from comprobantes c left join cursos cu2 on cu2.id = c.curso_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.curso_id = cu.id and c.creado >= v_desde), 0),
+        'turnos', null
+      ) from cursos cu where cu.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'documento', 'id', dc.id, 'nombre', dc.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'documento' and ev.item_id = dc.id and ev.creado >= v_desde),
+        'ventas', (select count(*) from comprobantes c where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.documento_id = dc.id and c.creado >= v_desde),
+        'ingresos', coalesce((select sum(coalesce(c.monto, dc.precio, 0)) from comprobantes c left join documentos dc2 on dc2.id = c.documento_id where c.sitio_id = v_sitio and c.estado = 'aprobado' and c.documento_id = dc.id and c.creado >= v_desde), 0),
+        'turnos', null
+      ) from documentos dc where dc.sitio_id = v_sitio
+      union all
+      select jsonb_build_object(
+        'tipo', 'articulo', 'id', ar.id, 'nombre', ar.titulo,
+        'visitas', (select count(*) from eventos ev where ev.sitio_id = v_sitio and ev.tipo = 'articulo' and ev.item_id = ar.id and ev.creado >= v_desde),
+        'ventas', 0, 'ingresos', 0, 'turnos', null
+      ) from articulos ar where ar.sitio_id = v_sitio
+    ) t), '[]'::jsonb)
+  ) into r;
+  return r;
+end $function$;
+
