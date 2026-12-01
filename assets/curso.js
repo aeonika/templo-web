@@ -62,6 +62,14 @@
     }
   }
 
+  var campoCodigoHtml = "";
+  if (!refDet && TW.campoCodigoHtml) {
+    try {
+      var rProgDet = await TW.sb.from("programas_afiliados").select("id").eq("sitio_id", sitio.id).eq("scope", "sitio").eq("activo", true).maybeSingle();
+      if (rProgDet.data) campoCodigoHtml = TW.campoCodigoHtml(sitio.id);
+    } catch (e) {}
+  }
+
   document.title = curso.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
@@ -113,7 +121,7 @@
     "<h1>" + TW.esc(curso.titulo) + "</h1>" +
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +
     (curso.precio != null ? '<p class="s-precio">' + TW.precio(curso.precio, curso.moneda) + "</p>" : "") +
-    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, curso.moneda) + '</strong></p>' : "") +
+    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, curso.moneda) + '</strong></p>' : "") + campoCodigoHtml +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
     '<div id="aula-player"></div>' +
     '<div class="aula-lecciones">' +

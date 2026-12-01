@@ -823,6 +823,9 @@ body.con-drawer { overflow: hidden; }
 .nt-chip.nt-esp { background: #d97706; }
 .af-enlace { display: flex; gap: 8px; flex-wrap: wrap; }
 .af-enlace input { flex: 1; min-width: 220px; }
+.af-enlace select { flex: 1; min-width: 220px; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: inherit; font: inherit; }
+.g-cod-af { margin: 10px 0 4px; }
+.g-cod-af label { display: block; font-weight: 600; margin-bottom: 6px; }
 .af-form { display: grid; gap: 10px; margin-top: 12px; max-width: 520px; }
 .af-form label { display: grid; gap: 5px; font-weight: 550; }
 .af-sub { margin: 18px 0 4px; }

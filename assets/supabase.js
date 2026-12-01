@@ -591,6 +591,38 @@
         return d;
       }, function () { return null; });
     },
+    // Aplica un codigo de afiliado escrito a mano por el comprador:
+    // equivale a haber llegado por el enlace (queda guardado 30 dias).
+    aplicarCodigoManual: function (codigo) {
+      codigo = String(codigo || "").trim().toLowerCase();
+      if (!codigo) return Promise.resolve(null);
+      return TW.sb.rpc("resolver_ref", { p_codigo: codigo }).then(function (r) {
+        var d = r.data;
+        if (!d || !d.ok) return null;
+        d.codigo = codigo;
+        try {
+          localStorage.setItem("tw_ref", JSON.stringify({ codigo: codigo, ts: Date.now() }));
+          localStorage.setItem("tw_ref_data", JSON.stringify(d));
+        } catch (e) {}
+        return d;
+      }).catch(function () { return null; });
+    },
+    campoCodigoHtml: function (sitioId) {
+      return '<div class="s-codigo-af"><label for="cod-af">¿Tenés un código de afiliado?</label>' +
+        '<div class="s-codigo-fila"><input type="text" id="cod-af" placeholder="Escribí el código" autocomplete="off">' +
+        '<button type="button" class="btn btn-fantasma" onclick="TW.aplicarCodigoDesdePagina(this, \'' + sitioId + '\')">Aplicar</button></div>' +
+        '<p class="s-codigo-msg"></p></div>';
+    },
+    aplicarCodigoDesdePagina: function (btn, sitioId) {
+      var wrap = btn.closest(".s-codigo-af");
+      var msg = wrap.querySelector(".s-codigo-msg");
+      return TW.aplicarCodigoManual(wrap.querySelector("input").value).then(function (d) {
+        if (!d) { msg.textContent = "Ese código no es válido."; return; }
+        if (d.scope !== "sitio" || d.sitio_id !== sitioId) { msg.textContent = "Ese código no aplica en este sitio."; return; }
+        msg.textContent = Number(d.descuento_pct) > 0 ? "¡Código aplicado! Tenés " + d.descuento_pct + "% de descuento." : "¡Código aplicado!";
+        setTimeout(function () { location.reload(); }, 900);
+      });
+    },
     refParaSitio: function (sitioId) {
       var d = TW.refCacheSync();
       return d && d.scope === "sitio" && d.sitio_id === sitioId ? d : null;

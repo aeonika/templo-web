@@ -61,6 +61,14 @@
     }
   }
 
+  var campoCodigoHtml = "";
+  if (!refDet && TW.campoCodigoHtml) {
+    try {
+      var rProgDet = await TW.sb.from("programas_afiliados").select("id").eq("sitio_id", sitio.id).eq("scope", "sitio").eq("activo", true).maybeSingle();
+      if (rProgDet.data) campoCodigoHtml = TW.campoCodigoHtml(sitio.id);
+    } catch (e) {}
+  }
+
   document.title = doc.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
@@ -105,7 +113,7 @@
     '<p class="s-tipo">Documento</p><h1>' + TW.esc(doc.titulo) + "</h1>" +
     (doc.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(doc.descripcion) + "</div>" : "") +
     '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, doc.moneda)) + "</p>" +
-    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, doc.moneda) + '</strong></p>' : "") +
+    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, doc.moneda) + '</strong></p>' : "") + campoCodigoHtml +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
     pagosHtml + comprobanteHtml;

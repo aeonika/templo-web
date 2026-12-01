@@ -80,7 +80,15 @@
       }
     }
   }
+  var campoCodigoHtml = "";
+  if (!refDet && TW.campoCodigoHtml) {
+    try {
+      var rProgDet = await TW.sb.from("programas_afiliados").select("id").eq("sitio_id", sitio.id).eq("scope", "sitio").eq("activo", true).maybeSingle();
+      if (rProgDet.data) campoCodigoHtml = TW.campoCodigoHtml(sitio.id);
+    } catch (e) {}
+  }
   if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, p.moneda) + '</strong></p>';
+  precioHtml += campoCodigoHtml;
   var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;
   var agotado = st !== null && st <= 0;

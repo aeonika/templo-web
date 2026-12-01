@@ -8,6 +8,12 @@
   var sitio = null;
   var miPerfil = null;
   var tabActual = "inicio";
+  // Si el ingreso con Google corto el viaje (vuelve a panel.html a
+  // secas), se restaura el destino guardado: ?s=...#afiliaciones.
+  try {
+    var volverA = localStorage.getItem("tw_volver_a");
+    if (volverA) { localStorage.removeItem("tw_volver_a"); history.replaceState(null, "", "/panel.html" + volverA); }
+  } catch (e) {}
   // Enlace directo a una pestaña: panel.html#compras, #turnos, etc.
   (function () {
     var h = (location.hash || "").replace("#", "");
@@ -399,6 +405,7 @@
   document.querySelectorAll("[data-google]").forEach(function (b) {
     b.addEventListener("click", async function () {
       b.disabled = true;
+      try { localStorage.setItem("tw_volver_a", location.search + location.hash); } catch (e) {}
       var r = await TW.sb.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -1035,6 +1042,8 @@
       } else if (a.estado === "aprobado") {
         html += "<p class='bajada'>Tu enlace de afiliado (comisión " + pr.comision_pct + "%" + (pr.scope === "plataforma" && pr.comision_recurrente_pct ? ", " + pr.comision_recurrente_pct + "% en renovaciones" : "") + (Number(pr.descuento_pct) > 0 ? " · tu comprador tiene " + pr.descuento_pct + "% de descuento" : "") + "):</p>" +
           "<div class='af-enlace'><input type='text' readonly value='" + esc(enlaceDe(a)) + "'><button type='button' class='btn btn-fantasma' data-copiar='" + esc(enlaceDe(a)) + "'>Copiar</button></div>" +
+          "<p class='bajada'>Tu código: <strong>" + esc(a.codigo) + "</strong> — un comprador puede escribirlo en la página del producto y obtiene el descuento igual que con tu enlace.</p>" +
+          (pr.scope === "sitio" ? "<div class='af-links-prod' data-sitio='" + pr.sitio_id + "' data-slug='" + esc((pr.sitios && pr.sitios.slug) || "") + "' data-codigo='" + esc(a.codigo) + "'></div>" : "") +
           "<div class='d-stats'>" +
           "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + delMes.length + "</span><span class='d-stat-et'>Ventas este mes</span></div>" +
           "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(afPrecio(delMes.reduce(function (s, c) { return s + Number(c.monto_comision || 0); }, 0)) || "$ 0") + "</span><span class='d-stat-et'>Comisiones del mes</span></div>" +
@@ -1085,6 +1094,27 @@
         });
       });
     })();
+    // Enlaces por producto para cada afiliacion de sitio aprobada.
+    cuerpo.querySelectorAll(".af-links-prod").forEach(function (cont) {
+      (async function () {
+        var sid = cont.dataset.sitio, slugS = cont.dataset.slug, cod = cont.dataset.codigo;
+        var items = [];
+        var rp = await TW.sb.from("productos").select("nombre, slug").eq("sitio_id", sid).order("nombre");
+        (rp.data || []).forEach(function (x) { if (x.slug) items.push({ t: "producto", n: x.nombre, s: x.slug }); });
+        var rc2 = await TW.sb.from("cursos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
+        (rc2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "curso", n: x.titulo, s: x.slug }); });
+        var rd2 = await TW.sb.from("documentos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
+        (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: x.titulo, s: x.slug }); });
+        if (!items.length) return;
+        function urlDe(it) { return location.origin + "/" + it.t + "/" + slugS + "/" + it.s + "?ref=" + cod; }
+        cont.innerHTML = "<p class='bajada'><strong>Enlaces por producto</strong>, listos para pegar en tus redes:</p>" +
+          "<div class='af-enlace'><select class='af-sel-prod'>" + items.map(function (it, i) { return "<option value='" + i + "'>" + esc(it.n) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-fantasma' data-copiar-prod>Copiar</button></div>";
+        var sel = cont.querySelector(".af-sel-prod"), inp = cont.querySelector(".af-link-prod");
+        sel.addEventListener("change", function () { inp.value = urlDe(items[Number(sel.value)]); });
+        cont.querySelector("[data-copiar-prod]").addEventListener("click", function () { copiarTexto(inp.value); });
+      })();
+    });
     function formPost(contenedor, programaId, nombreProg2) {
       contenedor.innerHTML = contenedor.innerHTML + "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
         "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((miPerfil && miPerfil.nombre) || "") + "'></label>" +
@@ -2927,7 +2957,7 @@
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
           "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(precioPlanFinal)) + "/mes</h3>" +
-          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
+          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "<div class='g-cod-af'><label>¿Tenés un código de afiliado?</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>") +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
@@ -2948,6 +2978,17 @@
         function cerrar() { ov.remove(); }
         ov.addEventListener("click", function (e) { if (e.target === ov) cerrar(); });
         ov.querySelector(".g-modal-x").addEventListener("click", cerrar);
+        var btnCodPlan = ov.querySelector("#g-cod-btn");
+        if (btnCodPlan) btnCodPlan.addEventListener("click", async function () {
+          var msgC = ov.querySelector("#g-cod-msg");
+          btnCodPlan.disabled = true;
+          var dC = await TW.aplicarCodigoManual(ov.querySelector("#g-cod").value);
+          if (!dC) { msgC.textContent = "Ese código no es válido."; btnCodPlan.disabled = false; return; }
+          if (dC.scope !== "plataforma") { msgC.textContent = "Ese código es de un sitio, no de Emprendika."; btnCodPlan.disabled = false; return; }
+          await TW.sb.from("perfiles").update({ referido_afiliado_id: dC.afiliado_id }).eq("id", user.id);
+          if (miPerfil) miPerfil.referido_afiliado_id = dC.afiliado_id;
+          cerrar(); gAbrirPago(pk);
+        });
         var btnEnv = document.getElementById("g-enviar");
         if (btnEnv) btnEnv.addEventListener("click", async function () {
           var msg = document.getElementById("g-pago-msg");
