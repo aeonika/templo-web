@@ -2085,7 +2085,7 @@
         }
       }
       var selTurnosModo = caja.querySelector('[name="turnos_modo"]');
-      if (selTurnosModo && cfg === CFG.servicios) {
+      if (selTurnosModo) {
         var usaTurnos = !!(editando && editando.turnos);
         if (!usaTurnos) {
           var valModo = selTurnosModo.value === "pago" ? "pago" : "directo";
