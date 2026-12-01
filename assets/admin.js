@@ -896,7 +896,7 @@
       "<div class='a-portada-form'><button class='btn btn-primario' id='a-cup-descargar' type='button'>Descargar imagen (PNG)</button><span class='bajada'>Tamaño 1200 × 630, ideal para WhatsApp y redes.</span></div></div>" +
       "</div>" +
       "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
+      "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). El período se suma al vencimiento actual si el plan sigue activo; si ya venció, cuenta desde hoy. Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
     await TW.cargarPlanes();
     pintarEditorPlanes();
     function pintarEditorPlanes() {
@@ -1480,8 +1480,10 @@
       var r = await TW.sb.from("codigos_plataforma").update({ activo: chk.checked }).eq("id", chk.dataset.codActivo);
       if (r.error) aviso(false, "No se pudo guardar: " + r.error.message); else aviso(true, "Guardado.");
     });
+    var planesSitiosCache = [];
     async function pintarPlanesSitios() {
       var rs = await TW.sb.from("sitios").select("id, nombre, slug, plan, plan_vence, dueno_id").order("nombre");
+      planesSitiosCache = rs.data || [];
       var rp = await TW.sb.from("perfiles").select("id, nombre");
       var duenos = {};
       (rp.data || []).forEach(function (p) { duenos[p.id] = p.nombre; });
@@ -1509,7 +1511,13 @@
       var plan = $("#a-plan-lista").querySelector("[data-plan-sitio='" + id + "']").value;
       var meses = Number($("#a-plan-lista").querySelector("[data-periodo-sitio='" + id + "']").value);
       var vence = null;
-      if (meses > 0) { var f = new Date(); f.setMonth(f.getMonth() + meses); vence = f.toISOString(); }
+      if (meses > 0) {
+        var sActual = planesSitiosCache.filter(function (x) { return x.id === id; })[0];
+        var base = new Date();
+        if (sActual && sActual.plan_vence && new Date(sActual.plan_vence) > base) base = new Date(sActual.plan_vence);
+        base.setMonth(base.getMonth() + meses);
+        vence = base.toISOString();
+      }
       var r = await TW.sb.from("sitios").update({ plan: plan, plan_vence: vence }).eq("id", id);
       if (r.error) { aviso(false, "No se pudo guardar: " + r.error.message); return; }
       aviso(true, "Plan actualizado.");
