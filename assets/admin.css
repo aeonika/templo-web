@@ -130,9 +130,10 @@ a.titulo:hover { color: var(--color-accent-hi); }
 .s-pago-ico{position:relative;display:inline-flex;width:24px;height:24px;border-radius:7px;overflow:hidden;background:#fff;flex:none;vertical-align:middle;border:1px solid var(--color-rule)}
 .s-pago-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .s-pago-letra{margin:auto;font-weight:700;font-size:.8rem;color:var(--color-accent)}
-.a-pg-card{display:flex;align-items:center;gap:12px;border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:12px 16px;margin-bottom:10px;background:var(--color-paper-2)}
-.a-pg-info{display:flex;flex-direction:column;gap:1px;flex:1;min-width:160px}
-.a-pg-info span{color:var(--color-muted);font-size:13px}
+.a-pg-card{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:12px 16px;margin-bottom:10px;background:var(--color-paper-2)}
+.a-pg-info{display:flex;flex-direction:column;gap:1px;flex:1 1 180px;min-width:0}
+.a-pg-info span{color:var(--color-muted);font-size:13px;overflow-wrap:anywhere}
+.a-pg-card .btn{flex:none}
 .a-pg-info .a-pg-nota{font-style:italic}
 .a-pg-editor{border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:18px;margin-bottom:12px;background:var(--color-paper-2);display:flex;flex-direction:column;gap:12px}
 .a-pg-editor h4{margin:0}
