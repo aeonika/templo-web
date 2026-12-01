@@ -110,7 +110,8 @@
       if (TW.resolverRefActual) {
         var rdSitio = await TW.resolverRefActual();
         if (rdSitio && rdSitio.scope === "sitio" && rdSitio.sitio_id === sitio.id && Number(rdSitio.descuento_pct) > 0) {
-          main.insertAdjacentHTML("afterbegin", '<div class="contenedor"><p class="s-ref-banner">Llegaste por el enlace de ' + TW.esc(rdSitio.nombre || "un afiliado") + ": tenés <strong>" + rdSitio.descuento_pct + "% de descuento</strong> en tus compras con comprobante en este sitio.</p></div>");
+          var navSitio = document.getElementById("s-nav");
+          if (navSitio) navSitio.insertAdjacentHTML("afterend", '<div class="contenedor"><p class="s-ref-banner">Llegaste por el enlace de ' + TW.esc(rdSitio.nombre || "un afiliado") + ": tenés <strong>" + rdSitio.descuento_pct + "% de descuento</strong> en tus compras con comprobante en este sitio.</p></div>");
         }
       }
     } catch (e) {}

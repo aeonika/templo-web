@@ -978,7 +978,7 @@
 
 
   // ============================================================ afiliados
-  function afPrecio(n) { return Number(n) > 0 ? afPrecio(n) : "$ 0"; }
+  function afPrecio(n) { return Number(n) > 0 ? TW.precio(n) : "$ 0"; }
   function afFecha(f) {
     try { return new Date(f).toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return ""; }
   }
