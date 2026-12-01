@@ -1099,12 +1099,13 @@
       (async function () {
         var sid = cont.dataset.sitio, slugS = cont.dataset.slug, cod = cont.dataset.codigo;
         var items = [];
-        var rp = await TW.sb.from("productos").select("nombre, slug, tipo").eq("sitio_id", sid).order("nombre");
-        (rp.data || []).forEach(function (x) { if (x.slug) items.push({ t: "producto", n: (x.tipo === "servicio" ? "Servicio · " : "Producto · ") + x.nombre, s: x.slug }); });
-        var rc2 = await TW.sb.from("cursos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
-        (rc2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "curso", n: "Curso · " + x.titulo, s: x.slug }); });
-        var rd2 = await TW.sb.from("documentos").select("titulo, slug").eq("sitio_id", sid).order("titulo");
-        (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: "Documento · " + x.titulo, s: x.slug }); });
+        function txtPlano(h) { var d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+        var rp = await TW.sb.from("productos").select("nombre, slug, tipo, precio, precio_oferta, descripcion, imagen_url, moneda").eq("sitio_id", sid).order("nombre");
+        (rp.data || []).forEach(function (x) { if (x.slug) items.push({ t: "producto", n: (x.tipo === "servicio" ? "Servicio · " : "Producto · ") + x.nombre, s: x.slug, titulo: x.nombre, desc: txtPlano(x.descripcion), precio: x.precio, oferta: x.precio_oferta, img: x.imagen_url, moneda: x.moneda }); });
+        var rc2 = await TW.sb.from("cursos").select("titulo, slug, precio, descripcion, imagen_url, moneda").eq("sitio_id", sid).order("titulo");
+        (rc2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "curso", n: "Curso · " + x.titulo, s: x.slug, titulo: x.titulo, desc: txtPlano(x.descripcion), precio: x.precio, oferta: null, img: x.imagen_url, moneda: x.moneda }); });
+        var rd2 = await TW.sb.from("documentos").select("titulo, slug, precio, descripcion, imagen_url, moneda").eq("sitio_id", sid).order("titulo");
+        (rd2.data || []).forEach(function (x) { if (x.slug) items.push({ t: "documento", n: "Documento · " + x.titulo, s: x.slug, titulo: x.titulo, desc: txtPlano(x.descripcion), precio: x.precio, oferta: null, img: x.imagen_url, moneda: x.moneda }); });
         if (!items.length) { cont.innerHTML = "<p class='bajada'>Esta tienda todavía no tiene productos, cursos ni documentos para compartir.</p>"; return; }
         function urlDe(it) { return location.origin + "/" + it.t + "/" + slugS + "/" + it.s + "?ref=" + cod; }
         cont.innerHTML = "<div class='af-panel'><p class='af-panel-t'>Enlaces para compartir y ganar</p>" +
@@ -1112,9 +1113,21 @@
           "<label class='af-et' for=''>1 · Elegí qué compartir</label>" +
           "<div class='af-enlace'><select class='af-sel-prod' aria-label='Elegí qué compartir'>" + items.map(function (it, i) { return "<option value='" + i + "'>" + esc(it.n) + "</option>"; }).join("") + "</select></div>" +
           "<label class='af-et'>2 · Copiá tu enlace</label>" +
-          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-primario' data-copiar-prod>Copiar enlace</button></div></div>";
+          "<div class='af-enlace'><input type='text' readonly class='af-link-prod' value='" + esc(urlDe(items[0])) + "'><button type='button' class='btn btn-primario' data-copiar-prod>Copiar enlace</button></div>" +
+          "<div class='af-prev'></div></div>";
         var sel = cont.querySelector(".af-sel-prod"), inp = cont.querySelector(".af-link-prod");
-        sel.addEventListener("change", function () { inp.value = urlDe(items[Number(sel.value)]); });
+        var prev = cont.querySelector(".af-prev");
+        function pintarPrev(it) {
+          var precioHtml = "";
+          if (it.oferta != null && it.precio != null && Number(it.oferta) < Number(it.precio)) precioHtml = "<s>" + esc(TW.precio(it.precio, it.moneda)) + "</s> <strong>" + esc(TW.precio(it.oferta, it.moneda)) + "</strong>";
+          else precioHtml = "<strong>" + esc(TW.precio(it.precio, it.moneda)) + "</strong>";
+          prev.innerHTML = (it.img ? "<img class='af-prev-img' src='" + esc(TW.imgUrl(it.img, 200)) + "' alt=''>" : "<span class='af-prev-img af-prev-vacia'></span>") +
+            "<div class='af-prev-info'><p class='af-prev-t'>" + esc(it.titulo) + "</p>" +
+            (it.desc ? "<p class='af-prev-d'>" + esc(it.desc) + "</p>" : "") +
+            "<p class='af-prev-p'>" + precioHtml + "</p></div>";
+        }
+        pintarPrev(items[0]);
+        sel.addEventListener("change", function () { var it = items[Number(sel.value)]; inp.value = urlDe(it); pintarPrev(it); });
         cont.querySelector("[data-copiar-prod]").addEventListener("click", function () { copiarTexto(inp.value); });
       })();
     });
