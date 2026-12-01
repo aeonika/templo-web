@@ -1122,3 +1122,11 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- impide auto-autorizarse, y el admin autoriza desde Usuarios
 -- (RPC admin_autorizar_sitio). Sin autorizacion, el panel muestra
 -- los planes y el contacto en vez del formulario de creacion.
+
+-- 2026-12-01 (cupones como llave, pedido de Cristian): un invitado se
+-- registra y en la pantalla de contratacion paga (WhatsApp) o aplica
+-- UN cupon en un unico input. canjear_codigo sin sitio: autoriza la
+-- creacion y deja plan_pendiente (+dias; null = permanente) en el
+-- perfil; aplicar_plan_pendiente lo vuelca al sitio recien creado
+-- (la vigencia corre desde la creacion). proteger_perfil acepta el
+-- bypass app.desde_canje y protege tambien los campos nuevos.

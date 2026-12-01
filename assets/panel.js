@@ -2286,7 +2286,25 @@
         "<div class='d-stats' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
         "<div class='p-bloque'><h3>Cómo sigue</h3>" +
         "<p>Escribinos por WhatsApp contándonos qué querés vender. Cuando tu plan esté confirmado, este mismo lugar se convierte en el creador de tu sitio.</p>" +
-        "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div></div>";
+        "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20crear%20mi%20sitio%20en%20Emprendika.' target='_blank' rel='noopener'>Quiero mi sitio</a></div>" +
+        "<h3 class='d-sub'>¿Tenés un código?</h3>" +
+        "<p>Si te invitaron con un cupón (de descuento, de prueba o permanente), escribilo acá: habilita tu sitio al instante, con el plan del código.</p>" +
+        "<div class='p-acciones'><input type='text' id='g-codigo' placeholder='Tu código' autocomplete='off' style='flex:1;min-width:180px'>" +
+        "<button class='btn btn-primario' id='g-aplicar' type='button'>Aplicar código</button></div>" +
+        "<p class='p-error' id='g-msg'></p></div>";
+      var btnCod = document.getElementById("g-aplicar");
+      if (btnCod) btnCod.addEventListener("click", async function () {
+        var cod = (document.getElementById("g-codigo").value || "").trim();
+        var msg = document.getElementById("g-msg");
+        if (!cod) { msg.textContent = "Escribí tu código."; return; }
+        btnCod.disabled = true; msg.textContent = "Comprobando…";
+        var r = await TW.sb.rpc("canjear_codigo", { p_codigo: cod });
+        if (r.error) { msg.textContent = "No se pudo comprobar: " + r.error.message; btnCod.disabled = false; return; }
+        var d = r.data || {};
+        if (!d.ok) { msg.textContent = d.error || "El código no se pudo aplicar."; btnCod.disabled = false; return; }
+        msg.textContent = "";
+        location.reload();
+      });
       TW.cargarPlanes().then(function () {
         var caja = document.getElementById("g-planes");
         if (!caja) return;
@@ -2317,6 +2335,9 @@
         }).select().maybeSingle();
         if (r.error) { $("#e-crear").textContent = "No se pudo crear: " + r.error.message; return; }
         sitio = r.data;
+        await TW.sb.rpc("aplicar_plan_pendiente");
+        var rSit = await TW.sb.from("sitios").select("*").eq("id", sitio.id).maybeSingle();
+        if (rSit.data) sitio = rSit.data;
         vistaSitio(cont);
       });
       return;
