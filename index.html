@@ -189,28 +189,39 @@ setTimeout(window.__finSplash, 8000);
       <h2>Planes</h2>
       <div class="planes">
         <div class="plan">
-          <h3>Gratis</h3>
-          <p class="plan-precio">$ 0</p>
+          <h3>Básico</h3>
+          <p class="plan-precio">$ 8.000 / mes</p>
           <ul>
-            <li>Tu sitio con todos los módulos</li>
-            <li>Productos, servicios y blog</li>
-            <li>Cursos con lecciones públicas</li>
-            <li>Documentos gratuitos</li>
-            <li>Feed público de novedades</li>
+            <li>Landing completa con todas las plantillas</li>
+            <li>Tienda de WhatsApp con carrito de pedidos</li>
+            <li>Productos y servicios</li>
+            <li>Testimonios, equipo y contacto</li>
+            <li>SEO y vista previa social configurables</li>
           </ul>
-          <a class="btn btn-fantasma" href="panel.html#registro">Empezar gratis</a>
+          <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
         </div>
         <div class="plan plan-premium">
           <h3>Premium</h3>
           <p class="plan-precio">$ 16.000 / mes</p>
           <ul>
-            <li>Todo lo del plan gratis</li>
-            <li>Video y audio protegidos: acceso solo con suscripción activa</li>
-            <li>Enlaces de acceso que vencen en minutos, no para siempre</li>
-            <li>Documentos pagos con entrega segura</li>
-            <li>Feed privado para cada curso</li>
+            <li>Todo lo del plan Básico</li>
+            <li>Cursos con lecciones protegidas por suscripción</li>
+            <li>Documentos y productos digitales con entrega segura</li>
+            <li>Blog, miembros y notificaciones</li>
+            <li>Enlaces de acceso temporales</li>
           </ul>
           <a class="btn btn-premium" href="panel.html#registro">Crear mi sitio</a>
+        </div>
+        <div class="plan">
+          <h3>Pro</h3>
+          <p class="plan-precio">$ 40.000 / mes</p>
+          <ul>
+            <li>Todo lo del plan Premium</li>
+            <li>Soporte prioritario</li>
+            <li>Acceso anticipado a las funciones nuevas</li>
+            <li>Pensado para negocios que ya venden</li>
+          </ul>
+          <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
         </div>
       </div>
     </div>
@@ -354,7 +365,7 @@ setTimeout(window.__finSplash, 8000);
   poner("#testimonios .banda-bajada", C.testimonios_bajada);
   if (C.planes) {
     poner("#planes h2", C.planes.titulo);
-    [["gratis", 0], ["premium", 1]].forEach(function (par) {
+    [["basico", 0], ["premium", 1], ["pro", 2]].forEach(function (par) {
       var d = C.planes[par[0]], el = document.querySelectorAll("#planes .plan")[par[1]];
       if (!d || !el) return;
       var h = el.querySelector("h3"), pr = el.querySelector(".plan-precio"), ul = el.querySelector("ul"), b = el.querySelector(".btn");

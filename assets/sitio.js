@@ -25,7 +25,13 @@
     error("Este sitio no existe o no esta publicado."); return;
   }
   var sitio = rs.data;
+  if (TW.sitioPausado && TW.sitioPausado(sitio)) {
+    document.title = sitio.nombre;
+    error("Este sitio está en pausa por el momento.");
+    return;
+  }
   var mod = sitio.modulos || {};
+  if (TW.planDe) (TW.planDe(sitio).excluye || []).forEach(function (k) { mod[k] = false; });
   // Pintados tardios que deben terminar ANTES de levantar la pantalla
   // de carga (la sesion de la barra y el boton de membresia del hero):
   // si llegaran despues, la barra y el hero se moverian a la vista.

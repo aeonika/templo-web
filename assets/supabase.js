@@ -480,6 +480,20 @@
     // producto mismo lo permite (pago_anticipado). Los demas se venden
     // por WhatsApp: el vendedor confirma el stock o pasa el presupuesto
     // antes de cobrar, y nadie paga por algo que no esta o no se cotizo.
+    // Planes de la plataforma. El Basico limita modulos (cursos,
+    // documentos y articulos); las plantillas son todas en todos los
+    // planes. plan_vence en el pasado = sitio en pausa.
+    PLANES: {
+      basico: { nombre: "Básico", excluye: ["cursos", "documentos", "articulos"] },
+      premium: { nombre: "Premium", excluye: [] },
+      pro: { nombre: "Pro", excluye: [] }
+    },
+    planDe: function (sitio) {
+      return TW.PLANES[(sitio && sitio.plan) || "premium"] || TW.PLANES.premium;
+    },
+    sitioPausado: function (sitio) {
+      return !!(sitio && sitio.plan_vence && new Date(sitio.plan_vence).getTime() < Date.now());
+    },
     cobrable: function (p, cfg) {
       if (!p) return true;
       if (p.pago_anticipado) return true;

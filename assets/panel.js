@@ -357,9 +357,10 @@
       var vs = $("#p-ver-sitio");
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
+      aplicarCandadosPlan();
       var dn = $("#p-drawer-nombre"), dp = $("#p-drawer-plan"), dl = $("#p-drawer-logo"), da = $("#p-drawer-avatar");
       if (dn) dn.textContent = sitio ? sitio.nombre : "Todavía no creaste tu sitio";
-      if (dp) dp.textContent = sitio ? ("Plan " + (sitio.plan === "premium" ? "Premium" : "Gratis") + " · /sitio/" + sitio.slug) : "";
+      if (dp) dp.textContent = sitio ? ("Plan " + TW.planDe(sitio).nombre + " · /sitio/" + sitio.slug) : "";
       if (dl && da) {
         var imgD = sitio ? (sitio.avatar_url || sitio.logo_url)
           : ((miPerfil && miPerfil.foto_url) || (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) || null);
@@ -514,7 +515,7 @@
           (recientes || "<p class='p-vacio'>Todavía no tenés actividad: cuando una tienda apruebe una compra tuya o te dé un acceso, el aviso aparece acá.</p>") +
           "<div class='p-acciones'><button class='btn btn-fantasma btn-chico' id='d-notif'>Ver todas las notificaciones</button></div></div>" +
           "<div class='p-bloque d-anim' style='--i:3'><h3>¿También vendés?</h3>" +
-          "<p class='bajada'>Si además de comprar querés tu propia tienda, podés crear tu sitio gratis en Emprendika.</p>" +
+          "<p class='bajada'>Si además de comprar querés tu propia tienda, podés crear tu sitio en Emprendika.</p>" +
           "<div class='p-acciones'><button class='btn btn-fantasma' id='d-crear'>Crear mi sitio</button></div></div>";
         cont.querySelectorAll("[data-ir]").forEach(function (b) {
           b.addEventListener("click", function () { b.blur(); irA(b.getAttribute("data-ir")); });
@@ -544,7 +545,7 @@
     cont.innerHTML =
       "<div class='d-cab d-anim' style='--i:0'><div>" +
       "<h2>" + esc(sitio.nombre) + "</h2>" +
-      "<p class='bajada'>Plan " + (sitio.plan === "premium" ? "Premium" : "Gratis") + " · Así va tu sitio hoy.</p></div>" +
+      "<p class='bajada'>Plan " + TW.planDe(sitio).nombre + " · Así va tu sitio hoy.</p></div>" +
       (sitio.avatar_url || sitio.logo_url ? "<img class='d-cab-img' src='" + esc(sitio.avatar_url || sitio.logo_url) + "' alt=''>" : "") +
       "</div>" +
       "<div class='d-stats'>" + stats.map(function (s, i) {
@@ -564,6 +565,7 @@
       "<button class='btn btn-fantasma' data-ir='feed'>Publicar una novedad</button>" +
       "</div></div>" +
       "<div id='d-pagos-aviso'></div>" +
+      "<div id='d-plan'></div>" +
       "<div class='p-bloque d-anim' style='--i:8'><h3>Actividad reciente</h3><div id='d-actividad'><p class='p-vacio'>Cargando…</p></div></div>" +
       "</div>";
     cont.querySelectorAll("[data-ir]").forEach(function (b) {
@@ -574,6 +576,7 @@
       try { await navigator.clipboard.writeText(urlAbs); $("#d-copiar").textContent = "Copiado"; }
       catch (e) { $("#d-copiar").textContent = "No se pudo copiar"; }
     });
+    pintarTarjetaPlan();
     var promesas = {
       productos: contar("productos"), cursos: contar("cursos"), articulos: contar("articulos"),
       documentos: contar("documentos"), miembros: contar("miembros")
@@ -637,6 +640,64 @@
     setTimeout(function () { btnGuardarNav.textContent = "Guardar cambios"; }, 3000);
   }
 
+  function planDelSitio() {
+    return sitio && TW.PLANES && TW.PLANES[sitio.plan] ? sitio.plan : "premium";
+  }
+  var TABS_PREMIUM = ["articulos", "cursos", "documentos"];
+  function aplicarCandadosPlan() {
+    var basico = !!sitio && planDelSitio() === "basico";
+    TABS_PREMIUM.forEach(function (t) {
+      var b = document.querySelector("#p-tabs [data-tab='" + t + "']");
+      if (!b) return;
+      var pill = b.querySelector(".p-pill-plan");
+      if (basico && !pill) {
+        pill = document.createElement("span");
+        pill.className = "p-pill-plan";
+        pill.textContent = "Premium";
+        b.appendChild(pill);
+      }
+      if (!basico && pill) pill.remove();
+    });
+  }
+  function vistaPlanBloqueado(cont, tab) {
+    var nombres = { articulos: "Artículos", cursos: "Cursos", documentos: "Documentos" };
+    cont.innerHTML = "<h2>" + (nombres[tab] || "Este módulo") + "</h2>" +
+      "<div class='p-bloque'><h3>Disponible en el plan Premium</h3>" +
+      "<p class='bajada'>Tu sitio está en el plan Básico: incluye la landing completa, todas las plantillas y la tienda de WhatsApp. Los cursos, los documentos y los artículos son del plan Premium.</p>" +
+      "<p class='bajada'>Si tenés un código de la plataforma, canjealo en tu Inicio y el plan se actualiza solo.</p>" +
+      "<div class='p-acciones'><button class='btn btn-primario' id='pb-inicio'>Ir a mi Inicio</button></div></div>";
+    $("#pb-inicio").addEventListener("click", function () { irA("inicio"); });
+  }
+  function pintarTarjetaPlan() {
+    var cajaP = document.getElementById("d-plan");
+    if (!cajaP || !sitio) return;
+    var plan = TW.planDe(sitio);
+    var pausado = TW.sitioPausado(sitio);
+    var venceTxt = sitio.plan_vence
+      ? (pausado ? "Venció el " : "Vence el ") + new Date(sitio.plan_vence).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" })
+      : "Sin vencimiento (permanente)";
+    cajaP.innerHTML = "<div class='p-bloque d-anim' style='--i:8'><h3>Mi plan</h3>" +
+      "<p class='bajada'>Plan <strong>" + esc(plan.nombre) + "</strong> · " + venceTxt + ".</p>" +
+      (pausado ? "<p class='bajada'><strong>Tu sitio está en pausa</strong> porque el plan venció. Canjeá un código o escribinos para renovarlo.</p>" : "") +
+      (planDelSitio() === "basico" ? "<p class='bajada'>El Básico incluye la landing, todas las plantillas y la tienda de WhatsApp. Cursos, documentos y artículos son del plan Premium.</p>" : "") +
+      "<label>¿Tenés un código? <input type='text' id='d-codigo' placeholder='Ej.: PRUEBA14' autocomplete='off'></label>" +
+      "<div class='p-acciones'><button class='btn btn-primario' id='d-canjear'>Canjear código</button></div>" +
+      "<p class='bajada' id='d-canje-msg'></p></div>";
+    $("#d-canjear").addEventListener("click", async function () {
+      var cod = ($("#d-codigo").value || "").trim();
+      var msg = $("#d-canje-msg");
+      if (!cod) { msg.textContent = "Escribí el código primero."; return; }
+      msg.textContent = "Canjeando…";
+      var r = await TW.sb.rpc("canjear_codigo", { p_codigo: cod });
+      if (r.error) { msg.textContent = "No se pudo canjear: " + r.error.message; return; }
+      var d = r.data || {};
+      if (!d.ok) { msg.textContent = d.error || "El código no se pudo canjear."; return; }
+      await refrescar();
+      var msg2 = $("#d-canje-msg");
+      if (msg2) msg2.textContent = "¡Listo! Tu plan ahora es " + ((TW.PLANES[d.plan] || {}).nombre || d.plan) + ".";
+    });
+  }
+
   function pintarTab(tab) {
     if (btnGuardarNav) btnGuardarNav.hidden = tab !== "sitio";
     var barraVolver = document.getElementById("p-volver");
@@ -662,6 +723,7 @@
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
       return;
     }
+    if (planDelSitio() === "basico" && TABS_PREMIUM.indexOf(tab) !== -1) return vistaPlanBloqueado(cont, tab);
     if (tab === "productos") return crud(cont, CFG.productos);
     if (tab === "articulos") return crud(cont, CFG.articulos);
     if (tab === "promociones") return crud(cont, CFG.promociones);

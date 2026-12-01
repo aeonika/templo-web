@@ -771,3 +771,44 @@ alter table public.documentos add column if not exists seo_descripcion text;
 alter table public.productos drop column if exists og_imagen_url;
 alter table public.cursos drop column if exists og_imagen_url;
 alter table public.documentos drop column if exists og_imagen_url;
+
+-- 2026-11-30: planes de la plataforma y codigos de descuento.
+-- Sin plan gratuito: Basico (landing + tienda WhatsApp, sin cursos,
+-- documentos ni articulos; todas las plantillas), Premium y Pro.
+-- plan_vence en el pasado = sitio en pausa. Los codigos los crea el
+-- admin (descuento %, duracion en dias o permanente, plan, usos) y
+-- el cliente los canjea desde su panel via la RPC canjear_codigo
+-- (security definer: valida usos, un canje por cuenta, y nunca acorta
+-- un vencimiento vigente mas lejano).
+alter table public.sitios add column if not exists plan text not null default 'premium';
+alter table public.sitios add column if not exists plan_vence timestamptz;
+create table if not exists public.codigos_plataforma (
+  id uuid primary key default gen_random_uuid(),
+  codigo text not null unique,
+  descuento_pct int not null default 100 check (descuento_pct between 0 and 100),
+  duracion_dias int,
+  plan text not null default 'premium',
+  usos_max int,
+  activo boolean not null default true,
+  creado timestamptz not null default now()
+);
+create table if not exists public.codigos_canjes (
+  id uuid primary key default gen_random_uuid(),
+  codigo_id uuid not null references public.codigos_plataforma (id) on delete cascade,
+  usuario_id uuid not null references public.perfiles (id) on delete cascade,
+  sitio_id uuid references public.sitios (id) on delete set null,
+  canjeado timestamptz not null default now(),
+  vence timestamptz
+);
+alter table public.codigos_plataforma enable row level security;
+alter table public.codigos_canjes enable row level security;
+create policy codigos_admin on public.codigos_plataforma for all to authenticated
+  using (public.es_admin_actual()) with check (public.es_admin_actual());
+create policy canjes_admin on public.codigos_canjes for all to authenticated
+  using (public.es_admin_actual()) with check (public.es_admin_actual());
+create policy canjes_lectura_propia on public.codigos_canjes for select to authenticated
+  using (usuario_id = auth.uid());
+-- La funcion canjear_codigo(text) vive en la base (security definer,
+-- execute para authenticated): busca el codigo activo, exige sitio
+-- propio y un solo canje por cuenta, respeta el tope de usos y deja
+-- en sitios el plan y el vencimiento que correspondan.

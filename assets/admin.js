@@ -72,6 +72,7 @@
     if (tab === "sitios") return vistaSitios(cont);
     if (tab === "usuarios") return vistaUsuarios(cont);
     if (tab === "suscripciones") return vistaSuscripciones(cont);
+    if (tab === "planes") return vistaPlanes(cont);
   }
 
   // ============================================================ resumen
@@ -242,10 +243,12 @@
         campo("testimonios_bajada", "Testimonios · bajada", true)) +
       grupo("Planes", false,
         campo("planes.titulo", "Título de la sección") +
-        campo("planes.gratis.nombre", "Plan gratis · nombre") + campo("planes.gratis.precio", "Plan gratis · precio") +
-        campo("planes.gratis.items", "Plan gratis · beneficios (uno por línea)", true) + campo("planes.gratis.boton", "Plan gratis · botón") +
+        campo("planes.basico.nombre", "Plan Básico · nombre") + campo("planes.basico.precio", "Plan Básico · precio") +
+        campo("planes.basico.items", "Plan Básico · beneficios (uno por línea)", true) + campo("planes.basico.boton", "Plan Básico · botón") +
         campo("planes.premium.nombre", "Plan Premium · nombre") + campo("planes.premium.precio", "Plan Premium · precio") +
-        campo("planes.premium.items", "Plan Premium · beneficios (uno por línea)", true) + campo("planes.premium.boton", "Plan Premium · botón")) +
+        campo("planes.premium.items", "Plan Premium · beneficios (uno por línea)", true) + campo("planes.premium.boton", "Plan Premium · botón") +
+        campo("planes.pro.nombre", "Plan Pro · nombre") + campo("planes.pro.precio", "Plan Pro · precio") +
+        campo("planes.pro.items", "Plan Pro · beneficios (uno por línea)", true) + campo("planes.pro.boton", "Plan Pro · botón")) +
       grupo("Cierre y pie de página", false,
         campo("cierre.titulo", "Cierre · título") + campo("cierre.boton", "Cierre · botón") +
         campo("pie.linea", "Pie · línea principal") + campo("pie.creditos", "Pie · línea secundaria")) +
@@ -631,6 +634,90 @@
       if (r.error) aviso(false, "No se pudo guardar: " + r.error.message);
       else aviso(true, "Guardado.");
     });
+  }
+
+
+  // ============================================================ planes y codigos
+  async function vistaPlanes(cont) {
+    cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Los códigos los creás vos: descuento, duración del beneficio y plan. El cliente lo canjea desde su panel y el plan de su sitio se actualiza solo. Al 100% con duración en días, el código es una prueba gratuita; al 100% sin duración, un beneficio permanente (betatesters, amigos).</p>" +
+      "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-campos'>" +
+      "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
+      "<label class='a-campo'>Descuento % <input type='number' id='a-cod-desc' min='0' max='100' value='100'></label>" +
+      "<label class='a-campo'>Duración en días (vacío = permanente) <input type='number' id='a-cod-dias' min='1' placeholder='14'></label>" +
+      "<label class='a-campo'>Plan <select id='a-cod-plan'><option value='basico'>Básico</option><option value='premium' selected>Premium</option><option value='pro'>Pro</option></select></label>" +
+      "<label class='a-campo'>Usos máximos (vacío = ilimitado) <input type='number' id='a-cod-usos' min='1'></label>" +
+      "</div><div class='a-portada-form'><button class='btn btn-primario' id='a-cod-crear' type='button'>Crear código</button></div></div>" +
+      "<div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
+      "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
+    $("#a-cod-crear").addEventListener("click", async function () {
+      var codigo = ($("#a-cod-nombre").value || "").trim().toUpperCase();
+      if (!codigo) { aviso(false, "Escribí el código."); return; }
+      var fila = {
+        codigo: codigo,
+        descuento_pct: Math.max(0, Math.min(100, Number($("#a-cod-desc").value) || 0)),
+        duracion_dias: $("#a-cod-dias").value ? Number($("#a-cod-dias").value) : null,
+        plan: $("#a-cod-plan").value,
+        usos_max: $("#a-cod-usos").value ? Number($("#a-cod-usos").value) : null
+      };
+      var r = await TW.sb.from("codigos_plataforma").insert(fila);
+      if (r.error) { aviso(false, "No se pudo crear: " + r.error.message); return; }
+      aviso(true, "Código creado.");
+      pintarCodigos();
+    });
+    async function pintarCodigos() {
+      var rc = await TW.sb.from("codigos_plataforma").select("*").order("creado", { ascending: false });
+      var rj = await TW.sb.from("codigos_canjes").select("codigo_id");
+      var usos = {};
+      (rj.data || []).forEach(function (j) { usos[j.codigo_id] = (usos[j.codigo_id] || 0) + 1; });
+      var lista = $("#a-cod-lista");
+      if (!rc.data || !rc.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay códigos.</p>"; return; }
+      var nombresPlan = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      lista.innerHTML = rc.data.map(function (c) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(c.codigo) + "</span>" +
+          "<div class='detalle'>" + c.descuento_pct + "% · " + (c.duracion_dias ? c.duracion_dias + " días" : "permanente") +
+          " · plan " + (nombresPlan[c.plan] || c.plan) + " · " + (usos[c.id] || 0) + (c.usos_max ? "/" + c.usos_max : "") + " usos</div></div>" +
+          "<label class='a-campo'>Activo <input type='checkbox' data-cod-activo='" + c.id + "'" + (c.activo ? " checked" : "") + "></label></div>";
+      }).join("");
+    }
+    $("#a-cod-lista").addEventListener("change", async function (ev) {
+      var chk = ev.target.closest("[data-cod-activo]");
+      if (!chk) return;
+      var r = await TW.sb.from("codigos_plataforma").update({ activo: chk.checked }).eq("id", chk.dataset.codActivo);
+      if (r.error) aviso(false, "No se pudo guardar: " + r.error.message); else aviso(true, "Guardado.");
+    });
+    async function pintarPlanesSitios() {
+      var rs = await TW.sb.from("sitios").select("id, nombre, slug, plan, plan_vence, dueno_id").order("nombre");
+      var rp = await TW.sb.from("perfiles").select("id, nombre");
+      var duenos = {};
+      (rp.data || []).forEach(function (p) { duenos[p.id] = p.nombre; });
+      var lista = $("#a-plan-lista");
+      if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
+      var planes = [["basico", "Básico"], ["premium", "Premium"], ["pro", "Pro"]];
+      lista.innerHTML = rs.data.map(function (s) {
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(s.nombre) + "</span>" +
+          "<div class='detalle'>" + esc(duenos[s.dueno_id] || "—") + " · /sitio/" + esc(s.slug) + " · " +
+          (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
+          "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
+          planes.map(function (p) { return "<option value='" + p[0] + "'" + (s.plan === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + "</select></label>" +
+          "<label class='a-campo'>Período <select data-periodo-sitio='" + s.id + "'><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
+          "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button></div>";
+      }).join("");
+    }
+    $("#a-plan-lista").addEventListener("click", async function (ev) {
+      var btn = ev.target.closest("[data-aplicar-sitio]");
+      if (!btn) return;
+      var id = btn.dataset.aplicarSitio;
+      var plan = $("#a-plan-lista").querySelector("[data-plan-sitio='" + id + "']").value;
+      var meses = Number($("#a-plan-lista").querySelector("[data-periodo-sitio='" + id + "']").value);
+      var vence = null;
+      if (meses > 0) { var f = new Date(); f.setMonth(f.getMonth() + meses); vence = f.toISOString(); }
+      var r = await TW.sb.from("sitios").update({ plan: plan, plan_vence: vence }).eq("id", id);
+      if (r.error) { aviso(false, "No se pudo guardar: " + r.error.message); return; }
+      aviso(true, "Plan actualizado.");
+      pintarPlanesSitios();
+    });
+    await pintarCodigos();
+    await pintarPlanesSitios();
   }
 
   iniciar();
