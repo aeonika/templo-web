@@ -594,6 +594,7 @@
       "<button class='btn btn-fantasma' data-ir='articulos'>Nuevo artículo</button>" +
       "<button class='btn btn-fantasma' data-ir='cursos'>Nuevo curso</button>" +
       "<button class='btn btn-fantasma' data-ir='feed'>Publicar una novedad</button>" +
+      "<button class='btn btn-fantasma' data-ir='estadisticas'>Ver estadísticas</button>" +
       "</div></div>" +
       "<div id='d-pagos-aviso'></div>" +
       "<div id='d-plan'></div>" +
