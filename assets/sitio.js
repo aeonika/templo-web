@@ -203,7 +203,7 @@
       : (linkPago
         ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
         : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
-    var btnCarrito = (wa && !agotado && p.tipo !== "digital") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
+    var btnCarrito = (wa && !agotado && p.tipo === "fisico") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
     var acciones = btnCarrito
       ? (linkPago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
@@ -541,7 +541,7 @@
   if (wa && productos.length && TW.iniciarCarrito) {
     var catalogoCarrito = {};
     productos.forEach(function (p) {
-      if (p.tipo === "digital") return;
+      if (p.tipo !== "fisico") return;
       var finC = p.oferta_hasta ? new Date(p.oferta_hasta).getTime() : null;
       var enOf = p.precio != null && p.precio_oferta != null && Number(p.precio_oferta) < Number(p.precio) && (!finC || finC > Date.now());
       catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: stockTotal(p) };

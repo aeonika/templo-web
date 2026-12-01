@@ -539,7 +539,7 @@
     var urlSitio = "sitio/" + sitio.slug;
     var urlAbs = new URL(urlSitio, location.href).href;
     var stats = [
-      ["productos", "Productos"], ["cursos", "Cursos"], ["articulos", "Artículos"],
+      ["productos", "Productos"], ["servicios", "Servicios"], ["cursos", "Cursos"], ["articulos", "Artículos"],
       ["documentos", "Documentos"], ["miembros", "Miembros"], ["suscripciones", "Suscripciones activas"]
     ];
     cont.innerHTML =
@@ -578,7 +578,9 @@
     });
     pintarTarjetaPlan();
     var promesas = {
-      productos: contar("productos"), cursos: contar("cursos"), articulos: contar("articulos"),
+      productos: contar("productos", function (q) { return q.in("tipo", ["fisico", "digital"]); }),
+      servicios: contar("productos", function (q) { return q.eq("tipo", "servicio"); }),
+      cursos: contar("cursos"), articulos: contar("articulos"),
       documentos: contar("documentos"), miembros: contar("miembros")
     };
     promesas.suscripciones = (async function () {
@@ -735,6 +737,7 @@
     }
     if (TABS_PREMIUM.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
     if (tab === "productos") return crud(cont, CFG.productos);
+    if (tab === "servicios") return crud(cont, CFG.servicios, { tipo: "servicio" });
     if (tab === "articulos") return crud(cont, CFG.articulos);
     if (tab === "promociones") return crud(cont, CFG.promociones);
     if (tab === "documentos") return crud(cont, CFG.documentos);
@@ -1129,13 +1132,14 @@
   // ============================================================ CRUD generico
   var CFG = {
     productos: {
-      titulo: "Productos y servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
+      titulo: "Productos", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
+      tipos: ["fisico", "digital"],
       dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"],
-      bajada: "Físicos, digitales o servicios. Si el producto es digital, cargá su entrega con el botón «Subir archivo» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
+      bajada: "Físicos y digitales. Si el producto es digital, cargá su entrega en la tarjeta «Archivo del producto digital» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pagan por adelantado; los físicos se venden por WhatsApp con carrito (confirmás el stock antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
       archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del producto digital" },
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
-        { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"], ["servicio", "Servicio"]] },
+        { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"]] },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
         { k: "imagen_url", et: "Imagen principal", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
@@ -1167,6 +1171,37 @@
           (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? " · OFERTA" : "") +
           (x.categoria ? " · " + x.categoria : "") +
           (st !== null ? (st <= 0 ? " · SIN STOCK" : " · stock " + st) : "") +
+          (x.destacado ? " · destacado" : "") + (x.publicado ? "" : " · borrador");
+      }
+    },
+    servicios: {
+      titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
+      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true,
+      bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio.",
+      campos: [
+        { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
+        { k: "categoria", et: "Categoría", tipo: "categoria" },
+        { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
+        { k: "imagen_url", et: "Imagen principal", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
+        { k: "precio", et: "Precio (vacío = a consultar)", tipo: "number", seccion: "Precio y stock" },
+        { k: "precio_oferta", et: "Precio de oferta (opcional)", tipo: "number" },
+        { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
+        { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
+        { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", desc: "El botón principal abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
+        { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
+        { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
+        { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
+        { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
+        { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
+        { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
+      ],
+      resumen: function (x) {
+        return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, x.moneda) +
+          (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? " · OFERTA" : "") +
+          (x.categoria ? " · " + x.categoria : "") +
           (x.destacado ? " · destacado" : "") + (x.publicado ? "" : " · borrador");
       }
     },
@@ -1643,6 +1678,7 @@
     async function pintarLista() {
       var q = TW.sb.from(cfg.tabla).select("*").eq("sitio_id", sitio.id);
       if (fijo) Object.keys(fijo).forEach(function (k) { q = q.eq(k, fijo[k]); });
+      if (cfg.tipos) q = q.in("tipo", cfg.tipos);
       var r = await q.order(cfg.orden || "creado");
       var lista = $("#cr-lista");
       var filas = r.data || [];
@@ -1662,7 +1698,7 @@
       }).join("") : '<p class="p-vacio">Todavía no cargaste nada acá.</p>';
       if (cfg.orden === "orden") activarOrden(lista);
       var btnN = $("#cr-nuevo");
-      if (btnN && TW.planLimite) {
+      if (btnN && TW.planLimite && !cfg.sinLimite) {
         var limN = TW.planLimite(sitio, cfg.tabla);
         var lleno = limN !== null && filas.length >= limN;
         btnN.disabled = lleno;
@@ -1709,9 +1745,29 @@
       var aviso = $("#cr-aviso");
       var cards = Array.from(lista.querySelectorAll(".p-card"));
       try {
-        for (var i = 0; i < cards.length; i++) {
-          var r = await TW.sb.from(cfg.tabla).update({ orden: i + 1 }).eq("id", cards[i].dataset.id);
-          if (r.error) throw new Error(r.error.message);
+        if (cfg.tabla === "productos" && (cfg.tipos || fijo)) {
+          // Vista parcial (Productos o Servicios): en el sitio el orden
+          // es uno solo, asi que se funde el nuevo orden de esta vista
+          // con las posiciones de la otra y se renumera todo junto.
+          var enVista = function (t) { return cfg.tipos ? cfg.tipos.indexOf(t) >= 0 : (fijo && t === fijo.tipo); };
+          var rAll = await TW.sb.from("productos").select("id, tipo, orden").eq("sitio_id", sitio.id).order("orden");
+          var todos = rAll.data || [];
+          var idsVista = cards.map(function (c) { return c.dataset.id; });
+          var pos = 0;
+          var fusion = todos.map(function (x) { return enVista(x.tipo) ? idsVista[pos++] : x.id; });
+          while (pos < idsVista.length) { fusion.push(idsVista[pos++]); }
+          for (var j = 0; j < fusion.length; j++) {
+            var act = null;
+            todos.forEach(function (x) { if (x.id === fusion[j]) act = x; });
+            if (act && act.orden === j + 1) continue;
+            var rF = await TW.sb.from("productos").update({ orden: j + 1 }).eq("id", fusion[j]);
+            if (rF.error) throw new Error(rF.error.message);
+          }
+        } else {
+          for (var i = 0; i < cards.length; i++) {
+            var r = await TW.sb.from(cfg.tabla).update({ orden: i + 1 }).eq("id", cards[i].dataset.id);
+            if (r.error) throw new Error(r.error.message);
+          }
         }
         if (aviso) { aviso.textContent = "Orden guardado"; setTimeout(function () { aviso.textContent = ""; }, 2500); }
       } catch (e) {
@@ -1869,10 +1925,12 @@
         var cImgReq = cfg.campos.filter(function (c3) { return c3.k === "imagen_url"; })[0];
         if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
-        if (!editando && TW.planLimite) {
+        if (!editando && TW.planLimite && !cfg.sinLimite) {
           var limT = TW.planLimite(sitio, cfg.tabla);
           if (limT !== null) {
-            var rcLim = await TW.sb.from(cfg.tabla).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
+            var qLim = TW.sb.from(cfg.tabla).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
+            if (cfg.tipos) qLim = qLim.in("tipo", cfg.tipos);
+            var rcLim = await qLim;
             if (!rcLim.error && (rcLim.count || 0) >= limT) { $("#cr-error").textContent = "Alcanzaste el límite de " + limT + " de tu plan en esta sección. Subí de plan para crear más."; return; }
           }
         }
