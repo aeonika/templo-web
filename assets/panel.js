@@ -1513,6 +1513,11 @@
         '<button type="button" class="btn btn-fantasma btn-chico" data-g-add>+ Agregar imagen</button>' +
         '<span class="c-ayuda">' + (c.ayuda || "Imágenes extra que se ven en la pantalla de detalle, además de la principal.") + '</span></div></div>';
     }
+    if (c.k === "slug") {
+      return "<label>" + c.et + '<span class="p-slug-fila"><input type="text" name="slug" value="' + esc(v) + '" readonly data-slug-input placeholder="' + esc(c.ph || "Se genera desde el nombre") + '">' +
+        '<button type="button" class="p-slug-lapiz" data-slug-lapiz data-slug-info="item" title="Editar la dirección" aria-label="Editar la dirección">' + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button></span>" +
+        (c.desc ? '<span class="c-ayuda">' + c.desc + "</span>" : "") + "</label>";
+    }
     return "<label>" + c.et + '<input type="' + (c.tipo === "number" ? "number" : "text") + '" name="' + c.k + '" value="' + esc(v) + '"' + (c.tipo === "number" ? ' step="any" min="0"' : "") + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : "") + ">" + (c.desc ? '<span class="c-ayuda">' + c.desc + "</span>" : "") + "</label>";
   }
   function leerCampos(form, campos) {
@@ -2283,6 +2288,34 @@
   }
 
   // ============================================================ mi sitio
+  var TEXTOS_SLUG = {
+    item: { titulo: "La dirección de esta página", texto: "El slug es la parte final del enlace público (por ejemplo …/producto/tu-tienda/lectura-de-cartas) y se genera solo desde el nombre: casi nunca hace falta tocarlo. Si lo cambiás, el enlace nuevo pasa a ser el válido y los enlaces viejos con el texto anterior que ya compartiste dejan de funcionar (los que llevan el código interno siguen andando). Google también puede tardar en mostrar la dirección nueva. Cambialo solo si estás seguro: corto, claro y sin acentos.", ok: "Entiendo, editar" },
+    nuevo: { titulo: "La dirección de tu sitio", texto: "Es la dirección pública de tu sitio (…/sitio/tu-dirección) y se arma sola desde el nombre de tu negocio. Es la que vas a compartir en WhatsApp, redes y tarjetas, y la que Google va a mostrar: elegila corta y clara. Más adelante se puede cambiar y la anterior redirige a la nueva, pero conviene no cambiarla seguido.", ok: "Entiendo, editar" },
+    sitio: { titulo: "La dirección de tu sitio", texto: "Es tu dirección pública (…/sitio/tu-dirección): la que compartís en WhatsApp y redes y la que Google indexa. Si la cambiás, la dirección anterior redirige automáticamente a la nueva, así que los enlaces viejos siguen llegando a tu sitio; aun así, cada cambio tarda en reflejarse en Google y puede confundir a clientes que la tenían guardada. Cambiala solo si estás seguro.", ok: "Entiendo, editar" }
+  };
+  document.addEventListener("click", async function (ev) {
+    var b = ev.target.closest ? ev.target.closest("[data-slug-lapiz]") : null;
+    if (!b) return;
+    var fila = b.closest(".p-slug-fila, .c-dir-fila");
+    var inp = fila ? fila.querySelector("[data-slug-input], #c-slug-nuevo") : null;
+    if (!inp || !inp.readOnly) return;
+    var t = TEXTOS_SLUG[b.getAttribute("data-slug-info")] || TEXTOS_SLUG.item;
+    var ok = await TW.confirmar({ titulo: t.titulo, texto: t.texto, botonOk: t.ok, botonCancelar: "Dejar como está" });
+    if (!ok) return;
+    inp.readOnly = false;
+    b.classList.add("desbloqueado");
+    inp.focus();
+    inp.select();
+  });
+  document.addEventListener("input", function (ev) {
+    var n = ev.target;
+    if (!n || (n.name !== "nombre" && n.name !== "titulo")) return;
+    var form = n.closest("form");
+    if (!form || form.dataset.id) return;
+    var inp = form.querySelector("[name=slug][readonly]");
+    if (inp) inp.value = slugDesde(n.value);
+  });
+
   function slugDesde(nombre) {
     return nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -2417,14 +2450,14 @@
       cont.innerHTML = "<h2>Creá tu sitio</h2><p class='bajada'>Elegí el nombre y la dirección. Podés cambiar todo lo demás cuando quieras.</p>" +
         "<div class='p-bloque'><form id='f-crear'>" +
         "<label>Nombre del sitio <input type='text' name='nombre' required></label>" +
-        "<label>Dirección (slug) <input type='text' name='slug' required pattern='[a-z0-9-]{3,40}'></label>" +
+        "<label>Dirección (slug) <span class='p-slug-fila'><input type='text' name='slug' required pattern='[a-z0-9-]{3,40}' readonly data-slug-input><button type='button' class='p-slug-lapiz' data-slug-lapiz data-slug-info='nuevo' title='Editar la dirección' aria-label='Editar la dirección'>" + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button></span></label>" +
         "<p class='p-ayuda'>Elegila bien: es la dirección permanente de tu sitio. Cambiarla después es posible, pero tus enlaces viejos van a depender de una redirección.</p>" +
         "<label>Descripción corta <textarea name='descripcion'></textarea></label>" +
         "<button class='btn btn-primario' type='submit'>Crear mi sitio</button>" +
         "<p class='p-error' id='e-crear'></p></form></div>";
       var inpN = cont.querySelector("[name=nombre]");
       var inpS = cont.querySelector("[name=slug]");
-      inpN.addEventListener("input", function () { inpS.value = slugDesde(inpN.value); });
+      inpN.addEventListener("input", function () { if (inpS.readOnly) inpS.value = slugDesde(inpN.value); });
       $("#f-crear").addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var f = new FormData(ev.target);
@@ -2598,7 +2631,8 @@
       "</div>" +
       "<div class='p-bloque'><h3>Dirección de tu sitio</h3>" +
       "<p class='p-ayuda'>Tu dirección es <b>" + esc(urlAbsoluta) + "</b>. Cambiar la última parte es posible, pero tiene consecuencias: el botón de cambiar primero te muestra las advertencias.</p>" +
-      "<div class='c-dir-fila'><input type='text' id='c-slug-nuevo' value='" + esc(sitio.slug) + "' pattern='[a-z0-9-]{3,40}' autocomplete='off'>" +
+      "<div class='c-dir-fila'><input type='text' id='c-slug-nuevo' value='" + esc(sitio.slug) + "' pattern='[a-z0-9-]{3,40}' autocomplete='off' readonly>" +
+      "<button class='p-slug-lapiz' type='button' data-slug-lapiz data-slug-info='sitio' title='Editar la dirección' aria-label='Editar la dirección'>" + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button>" +
       "<button class='btn btn-fantasma' type='button' id='c-slug-revisar'>Cambiar dirección…</button></div>" +
       "<p class='p-error' id='e-slug'></p>" +
       "<div class='c-aviso' id='c-slug-aviso' hidden>" +

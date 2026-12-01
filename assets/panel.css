@@ -730,3 +730,10 @@ body.con-drawer { overflow: hidden; }
 .s-pago-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .s-pago-letra{margin:auto;font-weight:700;font-size:.8rem;color:var(--color-accent)}
 .g-metodo-t{display:flex;align-items:center;gap:8px}
+.p-slug-fila{display:flex;gap:8px;align-items:stretch}
+.p-slug-fila input{flex:1}
+.p-slug-fila input[readonly],.c-dir-fila input[readonly]{background:var(--color-surface-2);color:var(--color-ink-2)}
+.p-slug-lapiz{display:inline-grid;place-items:center;width:42px;min-height:42px;border:1px solid var(--color-line);border-radius:10px;background:var(--color-surface);color:var(--color-ink-2);cursor:pointer;flex:none}
+.p-slug-lapiz:hover{color:var(--color-accent);border-color:var(--color-accent)}
+.p-slug-lapiz.desbloqueado{opacity:.45;pointer-events:none}
+.c-dir-fila .p-slug-lapiz{min-height:0}
