@@ -3339,18 +3339,14 @@
   // aprueba o rechaza un comprobante, o cuando le dan un acceso.
   async function vistaNotificaciones(cont) {
     cont.innerHTML = "<h2>Notificaciones</h2><p class='bajada'>Avisos de tus compras y accesos: aprobaciones, rechazos y accesos nuevos.</p>" +
-      "<div class='p-acciones'><button class='btn btn-fantasma btn-chico' id='nt-todas' hidden>Marcar todas como leídas</button></div>" +
       "<div id='nt-lista'><p class='p-vacio'>Cargando…</p></div>";
     var r = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(50);
     var datos = r.data || [];
-    var bt = document.getElementById("nt-todas");
-    if (bt && datos.some(function (n) { return !n.leida; })) {
-      bt.hidden = false;
-      bt.addEventListener("click", async function () {
-        await TW.sb.from("notificaciones").update({ leida: true }).eq("usuario_id", user.id).eq("leida", false);
-        refrescarBadgeNotif();
-        vistaNotificaciones(cont);
-      });
+    // Abrir la vista ya las marca leidas y apaga el numerito; las que
+    // eran nuevas conservan su resaltado durante esta visita.
+    if (datos.some(function (n) { return !n.leida; })) {
+      TW.sb.from("notificaciones").update({ leida: true }).eq("usuario_id", user.id).eq("leida", false)
+        .then(function () { refrescarBadgeNotif(); });
     }
     var lista = document.getElementById("nt-lista");
     if (!lista) return;
