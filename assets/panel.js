@@ -1072,8 +1072,8 @@
     (async function () {
       var zonaDir = cuerpo.querySelector("#af-directorio");
       if (!zonaDir) return;
-      var rDir = await TW.sb.from("programas_afiliados").select("id, comision_pct, descuento_pct, sitios:sitio_id(nombre, slug)").eq("scope", "sitio").eq("activo", true).eq("publicitado", true);
-      var progs = (rDir.data || []).filter(function (pr) { return pr.sitios && !mis.some(function (a) { return a.programa_id === pr.id; }); });
+      var rDir = await TW.sb.from("programas_afiliados").select("id, comision_pct, descuento_pct, sitios:sitio_id(nombre, slug, dueno_id)").eq("scope", "sitio").eq("activo", true).eq("publicitado", true);
+      var progs = (rDir.data || []).filter(function (pr) { return pr.sitios && pr.sitios.dueno_id !== user.id && !mis.some(function (a) { return a.programa_id === pr.id; }); });
       if (!progs.length) return;
       zonaDir.innerHTML = "<h4 class='af-sub'>Programas abiertos para sumarte</h4>" + progs.map(function (pr) {
         return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(pr.sitios.nombre) + "</span><div class='detalle'>Comisión " + pr.comision_pct + "% por venta" + (Number(pr.descuento_pct) > 0 ? " · tu comprador tiene " + pr.descuento_pct + "% de descuento" : "") + "</div></div><button type='button' class='btn btn-primario' data-dir-post='" + pr.id + "' data-dir-nombre='" + esc(pr.sitios.nombre) + "'>Postularme</button></div><div id='dir-form-" + pr.id + "'></div>";
@@ -1111,6 +1111,7 @@
       zona.innerHTML = "<p class='bajada'>Buscando…</p>";
       var rS = await TW.sb.from("sitios").select("id, nombre, slug").eq("slug", slug).maybeSingle();
       if (!rS.data) { zona.innerHTML = "<p class='bajada'>No encontré un sitio con esa dirección.</p>"; return; }
+      if (sitio && rS.data.id === sitio.id) { zona.innerHTML = "<p class='bajada'>Es tu propio sitio: no necesitás postularte. Tu programa se maneja desde tu pestaña «Afiliados».</p>"; return; }
       var rP = await TW.sb.from("programas_afiliados").select("*").eq("sitio_id", rS.data.id).eq("scope", "sitio").maybeSingle();
       if (!rP.data || !rP.data.activo) { zona.innerHTML = "<p class='bajada'>«" + esc(rS.data.nombre) + "» todavía no tiene un programa de afiliados activo.</p>"; return; }
       if (mis.some(function (a) { return a.programa_id === rP.data.id; })) { zona.innerHTML = "<p class='bajada'>Ya estás postulado en el programa de «" + esc(rS.data.nombre) + "».</p>"; return; }
