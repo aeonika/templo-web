@@ -781,6 +781,76 @@
       if (Array.isArray(prod.variantes) && prod.variantes.length) return prod.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0);
       return prod.stock === null || prod.stock === undefined ? null : Number(prod.stock);
     },
+    // Visor de imagen en tamano completo (lightbox) con zoom, compartido
+    // por los detalles de producto y de documento. urls: lista de URLs en
+    // alta; indice: con cual abrir. Click en la foto alterna el zoom,
+    // arrastrar desplaza cuando esta ampliada, rueda del mouse ajusta.
+    lightbox: function (urls, indice) {
+      if (!urls || !urls.length) return;
+      var lb = document.getElementById("tw-lb");
+      if (!lb) {
+        lb = document.createElement("div");
+        lb.className = "tw-lb"; lb.id = "tw-lb"; lb.hidden = true;
+        lb.innerHTML = '<button type="button" class="tw-lb-x" aria-label="Cerrar">&times;</button>' +
+          '<button type="button" class="tw-lb-nav tw-lb-prev" aria-label="Anterior">&#8249;</button>' +
+          '<img class="tw-lb-img" alt="">' +
+          '<button type="button" class="tw-lb-nav tw-lb-next" aria-label="Siguiente">&#8250;</button>' +
+          '<div class="tw-lb-bar"><button type="button" class="tw-lb-z" data-z="-" aria-label="Alejar">&minus;</button><span class="tw-lb-count"></span><button type="button" class="tw-lb-z" data-z="+" aria-label="Acercar">+</button></div>';
+        document.body.appendChild(lb);
+        var img = lb.querySelector(".tw-lb-img");
+        var st = { urls: [], i: 0, esc: 1, tx: 0, ty: 0 };
+        lb._st = st;
+        function aplicar() { img.style.transform = "translate(" + st.tx + "px," + st.ty + "px) scale(" + st.esc + ")"; img.classList.toggle("zoom", st.esc > 1); }
+        function mostrar() {
+          img.src = st.urls[st.i]; st.esc = 1; st.tx = 0; st.ty = 0; aplicar();
+          lb.querySelector(".tw-lb-count").textContent = st.urls.length > 1 ? (st.i + 1) + " / " + st.urls.length : "";
+          lb.querySelector(".tw-lb-prev").style.display = st.urls.length > 1 ? "" : "none";
+          lb.querySelector(".tw-lb-next").style.display = st.urls.length > 1 ? "" : "none";
+        }
+        lb._mostrar = mostrar;
+        function cerrar() { lb.hidden = true; document.body.style.overflow = ""; document.removeEventListener("keydown", teclas); }
+        lb._cerrar = cerrar;
+        function teclas(e) {
+          if (e.key === "Escape") cerrar();
+          else if (e.key === "ArrowRight" && st.urls.length > 1) { st.i = (st.i + 1) % st.urls.length; mostrar(); }
+          else if (e.key === "ArrowLeft" && st.urls.length > 1) { st.i = (st.i - 1 + st.urls.length) % st.urls.length; mostrar(); }
+        }
+        lb._teclas = teclas;
+        lb.querySelector(".tw-lb-x").addEventListener("click", cerrar);
+        lb.querySelector(".tw-lb-prev").addEventListener("click", function () { st.i = (st.i - 1 + st.urls.length) % st.urls.length; mostrar(); });
+        lb.querySelector(".tw-lb-next").addEventListener("click", function () { st.i = (st.i + 1) % st.urls.length; mostrar(); });
+        lb.querySelectorAll(".tw-lb-z").forEach(function (b) {
+          b.addEventListener("click", function () {
+            st.esc = Math.min(4, Math.max(1, st.esc + (b.dataset.z === "+" ? 0.5 : -0.5)));
+            if (st.esc === 1) { st.tx = 0; st.ty = 0; }
+            aplicar();
+          });
+        });
+        lb.addEventListener("click", function (e) { if (e.target === lb) cerrar(); });
+        img.addEventListener("click", function () {
+          st.esc = st.esc > 1 ? 1 : 2.3;
+          if (st.esc === 1) { st.tx = 0; st.ty = 0; }
+          aplicar();
+        });
+        var arr = null;
+        img.addEventListener("pointerdown", function (e) { if (st.esc > 1) { arr = { x: e.clientX - st.tx, y: e.clientY - st.ty }; img.setPointerCapture(e.pointerId); } });
+        img.addEventListener("pointermove", function (e) { if (arr) { st.tx = e.clientX - arr.x; st.ty = e.clientY - arr.y; aplicar(); } });
+        img.addEventListener("pointerup", function () { arr = null; });
+        img.addEventListener("pointercancel", function () { arr = null; });
+        lb.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          st.esc = Math.min(4, Math.max(1, st.esc + (e.deltaY < 0 ? 0.25 : -0.25)));
+          if (st.esc === 1) { st.tx = 0; st.ty = 0; }
+          aplicar();
+        }, { passive: false });
+      }
+      lb._st.urls = urls;
+      lb._st.i = Math.min(Math.max(indice || 0, 0), urls.length - 1);
+      lb.hidden = false;
+      document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", lb._teclas);
+      lb._mostrar();
+    },
     iniciarCarrito: function (sitio, catalogo) {
       if (!sitio || !sitio.whatsapp || !catalogo) return;
       if (document.querySelector(".car-fab")) return;

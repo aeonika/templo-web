@@ -115,10 +115,10 @@
   imagenes = imagenes.slice(0, 3);
   var galeriaHtml = "";
   if (imagenes.length) {
-    galeriaHtml = '<div class="s-detalle-media"><img class="s-detalle-img" id="dprod-img" src="' + TW.esc(TW.imgUrl(imagenes[0], 1100)) + '" alt="">' +
+    galeriaHtml = '<div class="s-detalle-media"><img class="s-detalle-img" id="dprod-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(imagenes[0], 1100)) + '" alt="">' +
       (imagenes.length > 1 ? '<div class="s-galeria">' + imagenes.map(function (u, i) {
         return '<button type="button" class="s-galeria-btn' + (i === 0 ? " activa" : "") + '" data-dprod-src="' + TW.esc(TW.imgUrl(u, 1100)) + '"><img src="' + TW.esc(TW.imgUrl(u, 200)) + '" alt=""></button>';
-      }).join("") + "</div>" : "") + "</div>";
+      }).join("") + "</div>" : "") + '<button type="button" class="s-lupa" id="dprod-lupa" aria-label="Ver imagen en tamano completo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>';
   }
 
   var cobrable = TW.cobrable ? TW.cobrable(p, sitio.config) : true;
@@ -436,12 +436,20 @@
   TW.finSplashFuentes();
 
   var imgGrande = document.getElementById("dprod-img");
-  main.querySelectorAll("[data-dprod-src]").forEach(function (b) {
+  var idxGrande = 0;
+  main.querySelectorAll("[data-dprod-src]").forEach(function (b, bi) {
     b.addEventListener("click", function () {
       if (imgGrande) imgGrande.src = b.dataset.dprodSrc;
+      idxGrande = bi;
       main.querySelectorAll("[data-dprod-src]").forEach(function (x) { x.classList.toggle("activa", x === b); });
     });
   });
+  function abrirVisor() {
+    if (TW.lightbox) TW.lightbox(imagenes.map(function (u) { return TW.imgUrl(u, 1600); }), idxGrande);
+  }
+  if (imgGrande) imgGrande.addEventListener("click", abrirVisor);
+  var btnLupa = document.getElementById("dprod-lupa");
+  if (btnLupa) btnLupa.addEventListener("click", abrirVisor);
 
   var btnComp = document.getElementById("comp-enviar");
   if (btnComp) {
