@@ -725,3 +725,4 @@ body.con-drawer { overflow: hidden; }
 .g-campo{display:block;margin:14px 0 0;font-size:13.5px;font-weight:600}
 .g-campo input{display:block;width:100%;margin-top:6px;min-height:44px}
 @media (max-width:760px){.g-planes{grid-template-columns:1fr}}
+.g-metodo-nota{font-size:13px;color:var(--color-muted);margin-top:6px}

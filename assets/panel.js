@@ -61,6 +61,7 @@
     return el._metodos.map(function (m) {
       var o = { servicio: m.servicio, pais: m.pais, tipo: m.tipo, url: m.url || "" };
       if (m.tipo === "datos") o.datos = m.datos;
+      if (m.nota) o.nota = m.nota;
       return o;
     });
   }
@@ -89,6 +90,7 @@
       "<div id='mtm-qr-wrap' hidden><div class='c-fondo-fila'><img class='c-mini' id='mtm-qr-prev' alt='' hidden>" +
       "<label class='btn btn-fantasma c-subir'>Subir imagen del QR<input type='file' id='mtm-qr-file' accept='image/*' hidden></label></div>" +
       "<label>o pegá la URL del QR <input type='text' id='mtm-url-qr' placeholder='https://…'></label><p class='c-ayuda' id='mtm-qr-estado'></p></div>" +
+      "<label>Instrucciones de pago (opcional) <input type='text' id='mtm-nota' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
       "<p class='p-error' id='mtm-error'></p>" +
       "<div class='p-acciones'><button type='button' class='btn btn-primario' id='mtm-guardar'>Guardar método</button>" +
       "<button type='button' class='btn btn-fantasma' id='mtm-cancelar'>Cancelar</button></div>" +
@@ -153,6 +155,8 @@
         if (!url) { err.textContent = st.tipo === "qr" ? "Subí la imagen del QR o pegá su URL." : "Pegá el link de pago."; return; }
         nuevo = { servicio: servicio, pais: st.pais, tipo: st.tipo, url: url };
       }
+      var notaTx = document.querySelector("#mtm-nota").value.trim();
+      if (notaTx) nuevo.nota = notaTx;
       if (st.indice < 0) {
         if (st.editor._metodos.length >= 10) { err.textContent = "Máximo 10 métodos por editor."; return; }
         st.editor._metodos.push(nuevo);
@@ -224,6 +228,7 @@
     document.querySelector("#mtm-otro").value = esConocido ? "" : serv;
     document.querySelector("#mtm-url").value = base && base.tipo === "link" ? base.url : "";
     document.querySelector("#mtm-url-qr").value = base && base.tipo === "qr" ? base.url : "";
+    document.querySelector("#mtm-nota").value = base && base.nota ? base.nota : "";
     document.querySelector("#mtm-qr-estado").textContent = "";
     pintarModalMetodo();
     document.getElementById("mt-modal").hidden = false;
@@ -2363,9 +2368,10 @@
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
-              if (m.tipo === "datos") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong>" + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + "</div>";
-              if (m.tipo === "qr") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'></div>";
-              return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a></div>";
+              var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
+              if (m.tipo === "datos") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong>" + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + notaG + "</div>";
+              if (m.tipo === "qr") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'>" + notaG + "</div>";
+              return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a>" + notaG + "</div>";
             }).join("") +
             "<label class='g-campo'>Comprobante (foto o PDF) <input type='file' id='g-archivo' accept='image/*,.pdf'></label>" +
             "<label class='g-campo'>Tu WhatsApp (opcional) <input type='text' id='g-wpp' placeholder='11 5555 5555' autocomplete='off'></label>" +

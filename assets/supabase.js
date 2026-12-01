@@ -482,10 +482,10 @@
       if (tipo === "datos") {
         var datos = Array.isArray(m.datos) ? m.datos.filter(function (d) { return d && d.valor; }).map(function (d) { return { etiqueta: d.etiqueta || "Dato", valor: String(d.valor) }; }) : [];
         if (!datos.length) return null;
-        return { servicio: m.servicio || "Otro", pais: pais, tipo: "datos", url: "", datos: datos };
+        return { servicio: m.servicio || "Otro", pais: pais, tipo: "datos", url: "", datos: datos, nota: m.nota || "" };
       }
       if (!m.url) return null;
-      return { servicio: m.servicio || "Otro", pais: pais, tipo: tipo, url: m.url };
+      return { servicio: m.servicio || "Otro", pais: pais, tipo: tipo, url: m.url, nota: m.nota || "" };
     },
     metodosDeSitio: function (cfg) {
       cfg = cfg || {};
@@ -635,22 +635,27 @@
     // HTML de un grupo de metodos: botones para los links y figuras con
     // el nombre del servicio para los QR. Cada metodo lleva su icono.
     htmlMetodosGrupo: function (metodos) {
+      var notasDe = function (lista) {
+        return lista.filter(function (m) { return m.nota; }).map(function (m) {
+          return '<p class="s-metodo-nota"><strong>' + TW.esc(m.servicio || "Nota") + ":</strong> " + TW.esc(m.nota) + "</p>";
+        }).join("");
+      };
       var links = metodos.filter(function (m) { return m.tipo !== "qr" && m.tipo !== "datos"; });
       var qrs = metodos.filter(function (m) { return m.tipo === "qr"; });
       var conDatos = metodos.filter(function (m) { return m.tipo === "datos"; });
       return (links.length ? '<div class="s-pagos-btns">' + links.map(function (m) {
         return '<a class="btn s-pago-btn" href="' + TW.esc(m.url) + '" target="_blank" rel="noopener">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Pagar") + "</span></a>";
-      }).join("") + "</div>" : "") +
+      }).join("") + "</div>" + notasDe(links) : "") +
       (qrs.length ? '<div class="s-qrs">' + qrs.map(function (m) {
         return '<figure class="s-qr-item"><figcaption>' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "QR") + '</span></figcaption>' +
           '<img class="s-qr" src="' + TW.esc(m.url) + '" alt="Código QR de ' + TW.esc(m.servicio || "pago") + '"></figure>';
-      }).join("") + "</div>" : "") +
+      }).join("") + "</div>" + notasDe(qrs) : "") +
       (conDatos.length ? '<div class="s-datos-lista">' + conDatos.map(function (m) {
         return '<div class="s-datos"><p class="s-datos-t">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span></p>" +
           (m.datos || []).map(function (d) {
             return '<p class="s-datos-fila"><span>' + TW.esc(d.etiqueta) + ":</span> <strong>" + TW.esc(d.valor) + "</strong></p>";
           }).join("") + "</div>";
-      }).join("") + "</div>" : "");
+      }).join("") + "</div>" + notasDe(conDatos) : "");
     },
     // HTML completo: agrupa por pais si hay mas de uno (primero el del
     // sitio, Internacional al final), con el nombre del pais como

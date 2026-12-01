@@ -897,6 +897,7 @@
             "<label class='a-campo'>Tipo <select data-pg='" + i + "' data-k='tipo'><option value='link'" + (m.tipo === "link" ? " selected" : "") + ">Link de pago</option><option value='qr'" + (m.tipo === "qr" ? " selected" : "") + ">QR</option><option value='datos'" + (m.tipo === "datos" ? " selected" : "") + ">Datos para transferir</option></select></label>" +
             "<label class='a-campo'>Link o URL del QR <input type='text' data-pg='" + i + "' data-k='url' value='" + esc(m.url || "") + "' placeholder='https://…'></label>" +
             "<label class='a-campo'>Datos (uno por línea: Etiqueta: valor) <textarea data-pg='" + i + "' data-k='datos' rows='2' placeholder='Alias: emprendika.pagos'>" + esc(datosTxt) + "</textarea></label>" +
+            "<label class='a-campo'>Instrucciones de pago (opcional) <input type='text' data-pg='" + i + "' data-k='nota' value='" + esc(m.nota || "") + "' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
             "<button class='btn btn-chico' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>";
         }).join("") +
           "<div class='a-portada-form'><button class='btn' id='a-pg-agregar' type='button'>+ Agregar método</button>" +
