@@ -8,6 +8,11 @@
   var sitio = null;
   var miPerfil = null;
   var tabActual = "inicio";
+  // Enlace directo a una pestaña: panel.html#compras, #turnos, etc.
+  (function () {
+    var h = (location.hash || "").replace("#", "");
+    if (h && document.querySelector('#p-tabs button[data-tab="' + h + '"]')) tabActual = h;
+  })();
   var SERVICIOS_QR = ["Mercado Pago", "Cuenta DNI", "BNA+", "Ualá", "Brubank", "Naranja X", "Personal Pay", "Banco Galicia", "Banco Macro", "Santander", "BBVA", "Binance", "PayPal", "Wise", "Otro"];
   function ambitoDeServicio(s) { return ["Binance", "PayPal", "Wise"].indexOf(s) >= 0 ? "internacional" : "local"; }
   // Editor de metodos de pago como TARJETAS con logo del servicio.
@@ -3368,7 +3373,9 @@
       f.addEventListener("click", async function () {
         await TW.sb.from("notificaciones").update({ leida: true }).eq("id", f.dataset.nt);
         refrescarBadgeNotif();
-        if (f.dataset.url) window.location.href = f.dataset.url;
+        var mInt = /^panel\.html#([\w-]+)$/.exec(f.dataset.url || "");
+        if (mInt) { history.replaceState(null, "", "#" + mInt[1]); irA(mInt[1]); }
+        else if (f.dataset.url) window.location.href = f.dataset.url;
         else vistaNotificaciones(cont);
       });
     });

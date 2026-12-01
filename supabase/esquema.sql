@@ -674,7 +674,7 @@ begin
       case when new.estado = 'aprobado'
         then 'Tu turno de «' || coalesce(v_titulo, 'el servicio') || '» quedó reservado: ' || to_char(v_fecha, 'DD/MM/YYYY') || ' a las ' || to_char(v_hora, 'HH24:MI') || '.'
         else 'La tienda rechazó tu comprobante de «' || coalesce(v_titulo, 'el servicio') || '»: el turno no quedó reservado. Escribile para resolverlo.' end,
-      v_url);
+      'panel.html#compras');
     return new;
   end if;
   insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
@@ -759,7 +759,7 @@ begin
     insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
       v_dueno, 'solicitud', 'Nueva solicitud de turno',
       coalesce(nullif(v_nombre, ''), 'Un usuario') || ' pidió el turno de «' || coalesce(v_titulo, 'un servicio') || '» para el ' || to_char(v_fecha, 'DD/MM/YYYY') || ' a las ' || to_char(v_hora, 'HH24:MI') || '. Revisá su comprobante.',
-      'panel.html');
+      'panel.html#turnos');
     return new;
   end if;
   insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
