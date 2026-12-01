@@ -48,21 +48,9 @@
   var esEditorial = sitio.maqueta === "editorial";
   document.documentElement.dataset.maqueta = esPremium ? "premium" : esAurora ? "aurora" : esCorporativa ? "corporativa" : esUrbana ? "urbana" : esAbismo ? "abismo" : esBoutique ? "boutique" : esEditorial ? "editorial" : "corporativa";
   try { localStorage.setItem("tw_tema_" + sitio.slug, JSON.stringify({ tema: document.documentElement.dataset.tema, maqueta: document.documentElement.dataset.maqueta, logo: sitio.logo_url || "", nombre: sitio.nombre || "" })); } catch (e) {}
-  if (sitio.fondo_url) {
-    var fondoHex = getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim();
-    if (!fondoHex || fondoHex.indexOf("var(") === 0) fondoHex = "#0a0c11";
-    var veloA = (esPremium || esAurora) ? "58%" : "84%";
-    var veloB = (esPremium || esAurora) ? "74%" : "90%";
-    // El fondo va en una capa fija propia con alto de viewport grande
-    // (100lvh): background-attachment:fixed sobre el body se reescala
-    // en Chrome de Android cada vez que la barra de direcciones se
-    // muestra u oculta al desplazar (la imagen "respiraba").
-    var capaFondo = document.createElement("div");
-    capaFondo.className = "s-fondo-fijo";
-    capaFondo.setAttribute("aria-hidden", "true");
-    capaFondo.style.backgroundImage = "linear-gradient(color-mix(in srgb, " + fondoHex + " " + veloA + ", transparent), color-mix(in srgb, " + fondoHex + " " + veloB + ", transparent)), url(\"" + String(TW.imgUrl(sitio.fondo_url, 1600)).replace(/"/g, "") + "\")";
-    document.body.insertBefore(capaFondo, document.body.firstChild);
-  }
+  // Fondo fijo, favicon y (mas abajo) flotante de WhatsApp salen de
+  // TW.identidadSitio, compartido con las paginas de detalle.
+  if (TW.identidadSitio) TW.identidadSitio(sitio);
   if (sitio.acento) {
     document.documentElement.style.setProperty("--acento", sitio.acento);
     var hexA = sitio.acento.replace("#", "");
@@ -70,12 +58,6 @@
     var lumA = (0.2126 * parseInt(hexA.substr(0, 2), 16) + 0.7152 * parseInt(hexA.substr(2, 2), 16) + 0.0722 * parseInt(hexA.substr(4, 2), 16)) / 255;
     document.documentElement.style.setProperty("--acento-texto", lumA > 0.6 ? "#191407" : "#ffffff");
   }
-  if (sitio.logo_url) {
-    var favS = document.querySelector('link[rel="icon"]');
-    if (!favS) { favS = document.createElement("link"); favS.rel = "icon"; document.head.appendChild(favS); }
-    favS.href = sitio.logo_url;
-  }
-
   TW.splashSitio(sitio);
   var base = "/sitio/" + encodeURIComponent(slug);
   var wa = sitio.whatsapp ? "https://wa.me/" + String(sitio.whatsapp).replace(/[^0-9]/g, "") : null;
@@ -116,17 +98,6 @@
     (sitio.footer_texto ? "<p>" + TW.esc(sitio.footer_texto) + "</p>" : "") +
     TW.pieContacto(sitio) +
     '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
-  if (wa) {
-    var flot = document.createElement("a");
-    flot.className = "s-wa-flotante";
-    flot.href = wa;
-    flot.target = "_blank";
-    flot.rel = "noopener";
-    flot.setAttribute("aria-label", "Escribir por WhatsApp");
-    flot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path fill="currentColor" stroke="none" transform="translate(6.4 6.4) scale(0.48)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
-    document.body.appendChild(flot);
-  }
-
   // ---------- vista de un articulo
   if (artSlug) {
     var ra = await TW.sb.from("articulos").select("*")

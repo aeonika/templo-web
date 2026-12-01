@@ -32,6 +32,7 @@
     document.documentElement.style.setProperty("--acento-texto", lumA > 0.6 ? "#191407" : "#ffffff");
   }
   if (window.TW && TW.splashSitio) TW.splashSitio(sitio);
+  if (TW.identidadSitio) TW.identidadSitio(sitio);
   document.getElementById("s-nav").innerHTML =
     '<div class="s-nav-in es-detalle"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';

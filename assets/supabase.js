@@ -78,6 +78,43 @@
     // sin sesion, el enlace Ingresar; con sesion, nombre + rol en ESE
     // sitio (Master, Admin si es el dueno, Miembro, Usuario), el acceso
     // que corresponda (Administrar sitio para el dueno) y Salir.
+    // Identidad visual del sitio que debe verse en TODAS sus paginas
+    // (portada y detalles de producto, curso y documento): el icono
+    // de la pestana (su logo), la imagen de fondo fija y el boton
+    // flotante de WhatsApp. Antes cada detalle se armaba solo en la
+    // portada y al entrar a un producto las tres cosas desaparecian.
+    // Es idempotente: si algo ya esta puesto, no lo duplica.
+    identidadSitio: function (sitio) {
+      if (!sitio) return;
+      if (sitio.logo_url) {
+        var fav = document.querySelector('link[rel="icon"]');
+        if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
+        fav.href = sitio.logo_url;
+      }
+      if (sitio.fondo_url && !document.querySelector(".s-fondo-fijo")) {
+        var fondoHex = "";
+        try { fondoHex = getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim(); } catch (e) {}
+        if (!fondoHex || fondoHex.indexOf("var(") === 0) fondoHex = "#0a0c11";
+        var mq = document.documentElement.dataset.maqueta || "";
+        var veloA = (mq === "premium" || mq === "aurora") ? "58%" : "84%";
+        var veloB = (mq === "premium" || mq === "aurora") ? "74%" : "90%";
+        var capa = document.createElement("div");
+        capa.className = "s-fondo-fijo";
+        capa.setAttribute("aria-hidden", "true");
+        capa.style.backgroundImage = "linear-gradient(color-mix(in srgb, " + fondoHex + " " + veloA + ", transparent), color-mix(in srgb, " + fondoHex + " " + veloB + ", transparent)), url(\"" + String(TW.imgUrl(sitio.fondo_url, 1600)).replace(/"/g, "") + "\")";
+        document.body.insertBefore(capa, document.body.firstChild);
+      }
+      if (sitio.whatsapp && !document.querySelector(".s-wa-flotante")) {
+        var flot = document.createElement("a");
+        flot.className = "s-wa-flotante";
+        flot.href = "https://wa.me/" + String(sitio.whatsapp).replace(/[^0-9]/g, "");
+        flot.target = "_blank";
+        flot.rel = "noopener";
+        flot.setAttribute("aria-label", "Escribir por WhatsApp");
+        flot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path fill="currentColor" stroke="none" transform="translate(6.4 6.4) scale(0.48)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+        document.body.appendChild(flot);
+      }
+    },
     pintarSesionSitio: async function (sitio) {
       var zona = document.getElementById("s-sesion");
       if (!zona || !sb) return;
