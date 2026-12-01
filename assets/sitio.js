@@ -467,17 +467,16 @@
     var total = track ? track.children.length : 0;
     if (!track || total < 2) return;
     if (track.scrollWidth <= caja.clientWidth + 2) { caja.classList.add("estatico"); return; }
-    track.style.justifyContent = "flex-start";
     var dots = Array.prototype.slice.call(caja.querySelectorAll(".s-testis-dots button"));
-    var idx = 0, timer = null, reanudar = null;
+    var idx = 0, timer = null, reanudar = null, sincronizando = null;
     var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function paso() { return track.children[0].offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 14); }
-    function maximo() { return Math.max(0, track.scrollWidth - caja.clientWidth); }
-    function aplicar(x) { track.style.transform = "translateX(" + x + "px)"; }
+    function maximo() { return Math.max(0, track.scrollWidth - track.clientWidth); }
+    function pintarDots() { dots.forEach(function (d, j) { d.classList.toggle("activo", j === idx); }); }
     function ir(i) {
       idx = ((i % total) + total) % total;
-      aplicar(-Math.min(paso() * idx, maximo()));
-      dots.forEach(function (d, j) { d.classList.toggle("activo", j === idx); });
+      track.scrollTo({ left: Math.min(paso() * idx, maximo()), behavior: reducido ? "auto" : "smooth" });
+      pintarDots();
     }
     function auto() { if (!reducido && !timer) timer = setInterval(function () { ir(idx + 1); }, 4000); }
     function pausa() { if (timer) { clearInterval(timer); timer = null; } }
@@ -491,32 +490,39 @@
     var ant = caja.querySelector(".s-testis-ant"), sig = caja.querySelector(".s-testis-sig");
     if (ant) ant.addEventListener("click", function () { ir(idx - 1); });
     if (sig) sig.addEventListener("click", function () { ir(idx + 1); });
-    var arrastrando = false, inicioX = 0, baseX = 0, actualX = 0;
+    // El desplazamiento tactil es el nativo del navegador (overflow-x +
+    // scroll-snap): ningun intermediario puede romper el gesto. El JS
+    // solo sigue el indice para los puntos y el autoplay, y con el
+    // mouse arrastra moviendo el scroll (sin snap mientras dura).
+    track.addEventListener("scroll", function () {
+      if (sincronizando) return;
+      sincronizando = setTimeout(function () {
+        sincronizando = null;
+        var nuevo = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / paso())));
+        if (nuevo !== idx) { idx = nuevo; pintarDots(); }
+      }, 80);
+    }, { passive: true });
     track.addEventListener("pointerdown", function (ev) {
-      if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      if (ev.pointerType === "mouse") ev.preventDefault();
-      arrastrando = true;
-      inicioX = ev.clientX;
-      baseX = -Math.min(paso() * idx, maximo());
-      actualX = baseX;
-      caja.classList.add("arrastrando");
       pausa();
+      if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+      ev.preventDefault();
+      var inicioX = ev.clientX, baseScroll = track.scrollLeft;
+      caja.classList.add("arrastrando");
       try { track.setPointerCapture(ev.pointerId); } catch (e) {}
+      function mover(e2) { track.scrollLeft = baseScroll - (e2.clientX - inicioX); }
+      function soltar() {
+        track.removeEventListener("pointermove", mover);
+        track.removeEventListener("pointerup", soltar);
+        track.removeEventListener("pointercancel", soltar);
+        caja.classList.remove("arrastrando");
+        reanudarLuego();
+      }
+      track.addEventListener("pointermove", mover);
+      track.addEventListener("pointerup", soltar);
+      track.addEventListener("pointercancel", soltar);
     });
-    track.addEventListener("pointermove", function (ev) {
-      if (!arrastrando) return;
-      actualX = Math.max(-maximo(), Math.min(0, baseX + (ev.clientX - inicioX)));
-      aplicar(actualX);
-    });
-    function soltar() {
-      if (!arrastrando) return;
-      arrastrando = false;
-      caja.classList.remove("arrastrando");
-      ir(Math.round(-actualX / paso()));
-      reanudarLuego();
-    }
-    track.addEventListener("pointerup", soltar);
-    track.addEventListener("pointercancel", soltar);
+    track.addEventListener("touchstart", pausa, { passive: true });
+    track.addEventListener("touchend", reanudarLuego, { passive: true });
     ir(0);
     auto();
   }
