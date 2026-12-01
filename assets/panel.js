@@ -1971,6 +1971,12 @@
         (c.ayuda ? '<span class="c-ayuda">' + c.ayuda + "</span>" : "") +
         '<span class="c-ayuda c-img-estado"></span></div>';
     }
+    if (c.tipo === "metodos") {
+      return '<div class="c-campo">' + c.et +
+        '<div class="mt-editor" data-metodos><div class="mt-cards"></div>' +
+        '<button type="button" class="btn btn-fantasma btn-chico" data-mt-add>+ Agregar método</button>' +
+        '<span class="c-ayuda">' + (c.ayuda || "Los métodos propios de este ítem: se usan según lo que elijas arriba en «Métodos de pago de este ítem» (solo estos, o estos más los de tu sitio).") + '</span></div></div>';
+    }
     if (c.tipo === "galeria") {
       return '<div class="c-campo">' + c.et +
         '<div class="g-editor" data-galeria data-g-max="' + (c.max || 8) + '"><div class="g-filas"></div>' +
@@ -2734,7 +2740,7 @@
         var syncPagos = function () {
           var propios = selModoPago.value === "propios" || selModoPago.value === "ambos";
           ["link_pago", "metodos_pago"].forEach(function (k3) {
-            var el3 = caja.querySelector('[name="' + k3 + '"]');
+            var el3 = caja.querySelector('[name="' + k3 + '"]') || (k3 === "metodos_pago" ? caja.querySelector("[data-metodos]") : null);
             var w3 = el3 ? el3.closest("label, .c-campo, .c-switch-fila") : null;
             if (w3) w3.style.display = propios ? "" : "none";
           });
