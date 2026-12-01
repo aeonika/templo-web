@@ -660,3 +660,33 @@ body.con-drawer { overflow: hidden; }
 .ts-slot { display: inline-flex; align-items: center; padding: 6px 16px; border: 2px solid var(--color-accent, #2f6bd8); border-radius: 999px; font-weight: 700; font-size: 15px; background: var(--color-surface, #fff); }
 
 .ts-sobra { display: block; margin-top: 6px; font-size: 13px; opacity: .75; }
+
+/* Mis compras: tarjetas visuales (turnos con fecha tipo calendario,
+   solicitudes y colección con miniatura o ícono por tipo). */
+.mc-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; margin-left: 8px; border-radius: 999px; background: color-mix(in oklab, var(--color-accent) 14%, transparent); color: var(--color-accent-hi); font-size: 12.5px; font-weight: 700; vertical-align: 2px; }
+.mc-lista { display: grid; gap: 10px; }
+.mc-grid-turnos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.mc-turno { position: relative; display: flex; gap: 14px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px; }
+.mc-turno.proximo { border-color: color-mix(in oklab, var(--color-accent) 55%, var(--color-rule)); }
+.mc-prox { position: absolute; top: -9px; right: 14px; background: var(--color-accent); color: var(--color-accent-ink); font-size: 10.5px; font-weight: 800; letter-spacing: .07em; padding: 2px 9px; border-radius: 999px; }
+.mc-fecha { flex: none; width: 76px; align-self: flex-start; text-align: center; background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: 12px; padding: 9px 4px 7px; }
+.mc-fecha .dow { font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-hi); }
+.mc-fecha .dia { font: 600 31px/1.08 var(--font-display); letter-spacing: var(--tracking-display); }
+.mc-fecha .mes { font-size: 12px; color: var(--color-muted); text-transform: capitalize; }
+.mc-turno .crece { flex: 1; min-width: 0; display: grid; gap: 3px; align-content: start; }
+.mc-turno .titulo { font-weight: 650; font-size: 16.5px; line-height: 1.25; }
+.mc-turno .tienda { color: var(--color-muted); font-size: 13px; }
+.mc-turno .pie { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px; }
+.mc-hora { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid var(--color-rule); border-radius: 999px; font-size: 13px; font-weight: 650; background: var(--color-paper-2); }
+.mc-hora svg { width: 14px; height: 14px; }
+.mc-ver { font-size: 13px; font-weight: 650; color: var(--color-accent-hi); text-decoration: none; }
+.mc-ver:hover { text-decoration: underline; }
+.mc-card { display: flex; gap: 13px; align-items: center; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 12px 14px; }
+.mc-card .crece { flex: 1; min-width: 0; }
+.mc-card .titulo { font-weight: 620; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-card .detalle { color: var(--color-muted); font-size: 13px; }
+.mc-tile { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in oklab, var(--color-accent) 13%, transparent); color: var(--color-accent-hi); }
+.mc-tile svg { width: 22px; height: 22px; }
+.mc-thumb { flex: none; width: 54px; height: 54px; border-radius: 12px; object-fit: cover; border: 1px solid var(--color-rule); }
+.mc-vacio { border: 1.5px dashed var(--color-rule); border-radius: var(--radius-card); padding: 20px 16px; color: var(--color-muted); text-align: center; font-size: 14px; background: var(--color-paper-2); }
+@media (max-width: 560px) { .mc-grid-turnos { grid-template-columns: 1fr; } }

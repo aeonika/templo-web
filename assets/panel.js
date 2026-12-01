@@ -3377,11 +3377,19 @@
   // solicitudes con su estado (en espera / aprobado / rechazado) y la
   // coleccion ya habilitada (cursos, documentos y productos).
   async function vistaCompras(cont) {
-    cont.innerHTML = "<h2>Mis compras</h2><p class='bajada'>Tus solicitudes a las tiendas de la plataforma y todo lo que ya es tuyo.</p>" +
+    cont.innerHTML = "<h2>Mis compras</h2><p class='bajada'>Tus turnos, tus solicitudes a las tiendas y todo lo que ya es tuyo.</p>" +
       "<h3 class='d-sub' id='mc-turnos-t'>Mis turnos</h3><div id='mc-turnos'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 class='d-sub'>Solicitudes</h3><div id='mc-sol'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 class='d-sub'>Mi biblioteca</h3><div id='mc-libros'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 class='d-sub'>Mis cursos y productos</h3><div id='mc-col'><p class='p-vacio'>Cargando…</p></div>";
+      "<h3 class='d-sub'>Solicitudes<span class='mc-count' id='mc-n-sol' hidden></span></h3><div id='mc-sol'><p class='p-vacio'>Cargando…</p></div>" +
+      "<h3 class='d-sub'>Mi biblioteca<span class='mc-count' id='mc-n-lib' hidden></span></h3><div id='mc-libros'><p class='p-vacio'>Cargando…</p></div>" +
+      "<h3 class='d-sub'>Mis cursos y productos<span class='mc-count' id='mc-n-col' hidden></span></h3><div id='mc-col'><p class='p-vacio'>Cargando…</p></div>";
+    var ICO = {
+      reloj: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/></svg>",
+      curso: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/><path d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/></svg>",
+      documento: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/><line x1='16' y1='13' x2='8' y2='13'/><line x1='16' y1='17' x2='8' y2='17'/></svg>",
+      producto: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z'/><line x1='3' y1='6' x2='21' y2='6'/><path d='M16 10a4 4 0 0 1-8 0'/></svg>",
+      servicio: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/></svg>"
+    };
+    function contar(id, n) { var e = document.getElementById(id); if (e && n > 0) { e.textContent = n; e.hidden = false; } }
     var chips = { pendiente: ["En espera", "p-chip-esp"], aprobado: ["Aprobado", "p-chip-ok"], rechazado: ["Rechazado", "p-chip-mal"] };
     var rt = await TW.sb.from("mis_turnos").select("*");
     var zonaTurnos = document.getElementById("mc-turnos");
@@ -3395,37 +3403,54 @@
       if (!listaT.length) {
         zonaTurnos.remove();
         var titT = document.getElementById("mc-turnos-t"); if (titT) titT.remove();
-      } else zonaTurnos.innerHTML = listaT.map(function (t) {
-        var chipT = t.pago_estado === "rechazado" ? ["Rechazado", "p-chip-mal"]
-          : t.pago_estado === "pendiente" ? ["Esperando aprobación", "p-chip-esp"]
-          : t.turno_estado === "disponible" ? ["Cancelado", "p-chip-mal"] : ["Confirmado", "p-chip-ok"];
-        var fechaT = new Date(t.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(t.servicio || "Servicio") + "</span>" +
-          "<div class='detalle'>" + esc(t.tienda || "") + " · " + fechaT + " a las " + String(t.hora || "").slice(0, 5) + "</div></div>" +
-          "<span class='p-chip " + chipT[1] + "'>" + chipT[0] + "</span>" +
-          "<a class='btn btn-fantasma btn-chico' href='producto/" + encodeURIComponent(t.tienda_slug || "") + "/" + t.producto_id + "'>Ver el servicio</a></div>";
-      }).join("");
+      } else {
+        var hoyT2 = new Date(); hoyT2.setHours(0, 0, 0, 0);
+        var proxId = null;
+        listaT.forEach(function (t) {
+          if (proxId || t.pago_estado !== "aprobado" || t.turno_estado === "disponible") return;
+          if (new Date(t.fecha + "T12:00:00") >= hoyT2) proxId = t.turno_id;
+        });
+        zonaTurnos.innerHTML = "<div class='mc-grid-turnos'>" + listaT.map(function (t) {
+          var chipT = t.pago_estado === "rechazado" ? ["Rechazado", "p-chip-mal"]
+            : t.pago_estado === "pendiente" ? ["Esperando aprobación", "p-chip-esp"]
+            : t.turno_estado === "disponible" ? ["Cancelado", "p-chip-mal"] : ["Confirmado", "p-chip-ok"];
+          var fT = new Date(t.fecha + "T12:00:00");
+          var dow = fT.toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "");
+          var mes = fT.toLocaleDateString("es-AR", { month: "short" }).replace(".", "");
+          var esProx = t.turno_id === proxId;
+          return "<article class='mc-turno" + (esProx ? " proximo" : "") + "'>" + (esProx ? "<span class='mc-prox'>PRÓXIMO TURNO</span>" : "") +
+            "<div class='mc-fecha'><div class='dow'>" + esc(dow) + "</div><div class='dia'>" + fT.getDate() + "</div><div class='mes'>" + esc(mes) + " " + fT.getFullYear() + "</div></div>" +
+            "<div class='crece'><span class='titulo'>" + esc(t.servicio || "Servicio") + "</span>" +
+            "<span class='tienda'>" + esc(t.tienda || "") + "</span>" +
+            "<div class='pie'><span class='mc-hora'>" + ICO.reloj + String(t.hora || "").slice(0, 5) + "</span>" +
+            "<span class='p-chip " + chipT[1] + "'>" + chipT[0] + "</span>" +
+            "<a class='mc-ver' href='producto/" + encodeURIComponent(t.tienda_slug || "") + "/" + t.producto_id + "'>Ver el servicio</a></div></div></article>";
+        }).join("") + "</div>";
+      }
     }
     var r = await TW.sb.from("comprobantes")
-      .select("*, cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre ), sitios ( slug, nombre )")
+      .select("*, cursos:curso_id ( titulo ), documentos:documento_id ( titulo ), productos:producto_id ( nombre, tipo ), sitios ( slug, nombre )")
       .eq("alumno_id", user.id).order("creado", { ascending: false });
     if (r.data) r.data = r.data.filter(function (c) { return !c.turno_id; });
     var sol = document.getElementById("mc-sol");
-    if (sol) sol.innerHTML = (r.data && r.data.length) ? r.data.map(function (c) {
-      var tipo = c.curso_id ? "Curso" : c.documento_id ? "Documento" : "Producto";
+    contar("mc-n-sol", (r.data || []).length);
+    if (sol) sol.innerHTML = (r.data && r.data.length) ? "<div class='mc-lista'>" + r.data.map(function (c) {
+      var tipo = c.curso_id ? "Curso" : c.documento_id ? "Documento" : (c.productos && c.productos.tipo === "servicio") ? "Servicio" : "Producto";
+      var ico = c.curso_id ? ICO.curso : c.documento_id ? ICO.documento : tipo === "Servicio" ? ICO.servicio : ICO.producto;
       var titulo = (c.cursos && c.cursos.titulo) || (c.documentos && c.documentos.titulo) || (c.productos && c.productos.nombre) || "Compra";
       var slug = (c.sitios && c.sitios.slug) || "";
       var url = c.curso_id ? "curso/" + slug + "/" + c.curso_id : c.documento_id ? "documento/" + slug + "/" + c.documento_id : "producto/" + slug + "/" + c.producto_id;
       var chip = chips[c.estado] || [c.estado, "p-chip-esp"];
       var accion = c.estado === "aprobado" ? "<a class='btn btn-primario btn-chico' href='" + url + "'>Abrir</a>"
         : c.estado === "rechazado" ? "<a class='btn btn-fantasma btn-chico' href='sitio/" + slug + "'>Ver la tienda</a>" : "";
-      return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(titulo) + "</span>" +
+      return "<div class='mc-card'><span class='mc-tile'>" + ico + "</span><div class='crece'><span class='titulo'>" + esc(titulo) + "</span>" +
         "<div class='detalle'>" + tipo + " · " + esc((c.sitios && c.sitios.nombre) || "") + " · " +
         new Date(c.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) + "</div></div>" +
         "<span class='p-chip " + chip[1] + "'>" + chip[0] + "</span>" + accion + "</div>";
-    }).join("") : "<p class='p-vacio'>Todavía no pediste ningún acceso. Cuando compres en una tienda, el estado de tu solicitud aparece acá.</p>";
-    var rs = await TW.sb.from("suscripciones").select("*, cursos(titulo), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    }).join("") + "</div>" : "<div class='mc-vacio'>Todavía no pediste ningún acceso. Cuando compres en una tienda, el estado de tu solicitud aparece acá.</div>";
+    var rs = await TW.sb.from("suscripciones").select("*, cursos(titulo, imagen_url), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
     var rd = await TW.sb.from("accesos_documentos").select("*, documentos(titulo, descripcion, imagen_url), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    contar("mc-n-lib", (rd.data || []).length);
     var zonaLibros = document.getElementById("mc-libros");
     if (zonaLibros) zonaLibros.innerHTML = (rd.data && rd.data.length) ? "<div class='mc-libros'>" + rd.data.map(function (a2) {
       var d = a2.documentos || {};
@@ -3437,21 +3462,25 @@
         "<p class='mc-libro-tienda'>de " + esc((a2.sitios && a2.sitios.nombre) || "una tienda") + "</p>" +
         (d.descripcion ? "<p>" + esc(TW.textoPlano(d.descripcion)) + "</p>" : "") +
         "<div class='p-acciones'><button class='btn btn-primario btn-chico' data-descargar-doc='" + a2.documento_id + "'>Abrir</button></div></div></article>";
-    }).join("") + "</div>" : "<p class='p-vacio'>Tu biblioteca está vacía: los documentos que adquieras aparecen acá, como libros.</p>";
-    var rp = await TW.sb.from("accesos_productos").select("*, productos(nombre), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    }).join("") + "</div>" : "<div class='mc-vacio'>Tu biblioteca está vacía: los documentos que adquieras aparecen acá, como libros.</div>";
+    var rp = await TW.sb.from("accesos_productos").select("*, productos(nombre, imagen_url, tipo), sitios(slug, nombre)").eq("alumno_id", user.id).eq("estado", "activa");
+    contar("mc-n-col", (rs.data || []).length + (rp.data || []).length);
+    function miniatura(url, ico) {
+      return url ? "<img class='mc-thumb' src='" + esc(TW.imgUrl(url, 200)) + "' alt=''>" : "<span class='mc-tile'>" + ico + "</span>";
+    }
     var col = "";
     col += (rs.data || []).map(function (sx) {
-      return '<div class="p-fila-lista"><div class="crece"><span class="titulo">' + esc((sx.cursos && sx.cursos.titulo) || "Curso") +
-        '</span><div class="detalle">Curso · ' + esc((sx.sitios && sx.sitios.nombre) || "") + "</div></div>" +
-        '<a class="btn btn-primario btn-chico" href="curso/' + encodeURIComponent((sx.sitios && sx.sitios.slug) || "") + "/" + sx.curso_id + '">Ir al aula</a></div>';
+      return "<div class='mc-card'>" + miniatura(sx.cursos && sx.cursos.imagen_url, ICO.curso) + "<div class='crece'><span class='titulo'>" + esc((sx.cursos && sx.cursos.titulo) || "Curso") +
+        "</span><div class='detalle'>Curso · " + esc((sx.sitios && sx.sitios.nombre) || "") + "</div></div>" +
+        "<a class='btn btn-primario btn-chico' href='curso/" + encodeURIComponent((sx.sitios && sx.sitios.slug) || "") + "/" + sx.curso_id + "'>Ir al aula</a></div>";
     }).join("");
     col += (rp.data || []).map(function (ap) {
-      return '<div class="p-fila-lista"><div class="crece"><span class="titulo">' + esc((ap.productos && ap.productos.nombre) || "Producto") +
-        '</span><div class="detalle">Producto digital · ' + esc((ap.sitios && ap.sitios.nombre) || "") + "</div></div>" +
-        '<a class="btn btn-primario btn-chico" href="producto/' + encodeURIComponent((ap.sitios && ap.sitios.slug) || "") + "/" + ap.producto_id + '">Ver y descargar</a></div>';
+      return "<div class='mc-card'>" + miniatura(ap.productos && ap.productos.imagen_url, ICO.producto) + "<div class='crece'><span class='titulo'>" + esc((ap.productos && ap.productos.nombre) || "Producto") +
+        "</span><div class='detalle'>Producto digital · " + esc((ap.sitios && ap.sitios.nombre) || "") + "</div></div>" +
+        "<a class='btn btn-primario btn-chico' href='producto/" + encodeURIComponent((ap.sitios && ap.sitios.slug) || "") + "/" + ap.producto_id + "'>Ver y descargar</a></div>";
     }).join("");
     var zonaCol = document.getElementById("mc-col");
-    if (zonaCol) zonaCol.innerHTML = col || "<p class='p-vacio'>Todavía no tenés cursos ni productos habilitados.</p>";
+    if (zonaCol) zonaCol.innerHTML = col ? "<div class='mc-lista'>" + col + "</div>" : "<div class='mc-vacio'>Todavía no tenés cursos ni productos habilitados.</div>";
     if (!cont.dataset.mcListo) {
       cont.dataset.mcListo = "1";
       cont.addEventListener("click", async function (ev) {
