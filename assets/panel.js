@@ -606,6 +606,9 @@
       "</div></div>" +
       "<div id='d-pagos-aviso'></div>" +
       "<div id='d-plan'></div>" +
+      "<div class='p-bloque an-invita d-anim' style='--i:9'><div class='crece'><h3>Analíticas avanzadas</h3>" +
+      "<p class='bajada'>El detalle fino de tu tienda: visitas, ventas, ingresos y conversión de <strong>cada</strong> producto, servicio, curso y documento.</p></div>" +
+      "<button class='btn btn-primario' data-ir='analiticas'>Ver analíticas avanzadas</button></div>" +
       "<div class='p-bloque d-anim' style='--i:8'><h3>Actividad reciente</h3><div id='d-actividad'><p class='p-vacio'>Cargando…</p></div></div>" +
       "</div>";
     cont.querySelectorAll("[data-ir]").forEach(function (b) {
@@ -791,6 +794,7 @@
     if (tab === "mensajes") return vistaMensajes(cont);
     if (tab === "qr") return vistaQR(cont);
     if (tab === "estadisticas") return vistaEstadisticas(cont);
+    if (tab === "analiticas") return vistaAnaliticas(cont);
   }
 
 
@@ -863,9 +867,108 @@
         "</div>" +
         "<div class='p-bloque'><h3>Lo más vendido</h3>" +
         ((d.top_vendidos || []).length ? d.top_vendidos.map(function (t) { return filaTop(t, t.cantidad + " venta(s) · " + (TW.precio(t.ingresos) || "$ 0")); }).join("") : "<p class='p-vacio'>Todavía no hay ventas en este período.</p>") +
-        "</div></div>";
+        "</div></div>" +
+        "<div class='p-bloque an-invita'><div class='crece'><h3>¿Querés el detalle completo?</h3>" +
+        "<p class='bajada'>En las analíticas avanzadas ves cada ítem de tu tienda con sus visitas, ventas, ingresos y conversión.</p></div>" +
+        "<button class='btn btn-primario' id='e-ir-analiticas'>Ver analíticas avanzadas</button></div>";
+      var bAn = document.getElementById("e-ir-analiticas");
+      if (bAn) bAn.addEventListener("click", function () { irA("analiticas"); });
     }
     cargarStats();
+  }
+
+  // ============================================================ analiticas avanzadas
+  async function vistaAnaliticas(cont) {
+    var diasSel = 30, filtro = "todos", orden = "visitas", datos = null;
+    var TIPOS = [["todos", "Todos"], ["producto", "Productos"], ["servicio", "Servicios"], ["curso", "Cursos"], ["documento", "Documentos"], ["articulo", "Artículos"]];
+    var tipoNom = { producto: "Producto", servicio: "Servicio", curso: "Curso", documento: "Documento", articulo: "Artículo" };
+    cont.innerHTML = "<h2>Analíticas avanzadas</h2>" +
+      "<p class='bajada'>El detalle por ítem de tu tienda. Las visitas cuentan una por persona y página en cada sesión; las ventas son comprobantes aprobados y los ingresos usan el monto registrado en cada venta. La conversión es ventas ÷ visitas a la ficha.</p>" +
+      "<div class='p-acciones e-periodos'>" +
+      [7, 30, 90].map(function (n) { return "<button type='button' class='btn " + (n === 30 ? "btn-primario" : "btn-fantasma") + "' data-dias='" + n + "'>Últimos " + n + " días</button>"; }).join("") +
+      "</div>" +
+      "<div class='an-chips'>" + TIPOS.map(function (t) { return "<button type='button' class='an-chip" + (t[0] === "todos" ? " activa" : "") + "' data-filtro='" + t[0] + "'>" + t[1] + "</button>"; }).join("") + "</div>" +
+      "<div id='an-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    cont.querySelectorAll("[data-dias]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        diasSel = Number(b.dataset.dias);
+        cont.querySelectorAll("[data-dias]").forEach(function (x) { x.className = "btn " + (Number(x.dataset.dias) === diasSel ? "btn-primario" : "btn-fantasma"); });
+        cargarAn();
+      });
+    });
+    cont.querySelectorAll("[data-filtro]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        filtro = b.dataset.filtro;
+        cont.querySelectorAll("[data-filtro]").forEach(function (x) { x.classList.toggle("activa", x === b); });
+        pintarAn();
+      });
+    });
+    function conv(it) { return it.visitas > 0 && it.tipo !== "articulo" ? (it.ventas / it.visitas) * 100 : null; }
+    function itemsFiltrados() {
+      var lista = (datos.items || []).filter(function (it) { return filtro === "todos" || it.tipo === filtro; });
+      lista.sort(function (a, b) {
+        if (orden === "nombre") return String(a.nombre).localeCompare(String(b.nombre));
+        if (orden === "conversion") return (conv(b) || -1) - (conv(a) || -1);
+        return (b[orden] || 0) - (a[orden] || 0) || (b.visitas || 0) - (a.visitas || 0);
+      });
+      return lista;
+    }
+    function pintarAn() {
+      var cuerpo = document.getElementById("an-cuerpo");
+      if (!cuerpo || !datos) return;
+      var lista = itemsFiltrados();
+      var ticket = datos.ventas > 0 ? Math.round(datos.ingresos / datos.ventas) : 0;
+      var topV = (datos.items || []).slice().sort(function (a, b) { return b.visitas - a.visitas; }).filter(function (it) { return it.visitas > 0; }).slice(0, 5);
+      var topI = (datos.items || []).slice().sort(function (a, b) { return b.ingresos - a.ingresos; }).filter(function (it) { return it.ingresos > 0; }).slice(0, 5);
+      var maxV = topV.length ? topV[0].visitas : 1;
+      var maxI = topI.length ? topI[0].ingresos : 1;
+      function filaTop(it, valor, max, txt) {
+        return "<div class='an-top'><span class='an-top-nom'>" + esc(it.nombre) + "</span><span class='an-top-barra'><span style='width:" + Math.max(4, Math.round((valor / max) * 100)) + "%'></span></span><span class='an-top-num'>" + txt + "</span></div>";
+      }
+      function th(clave, txt) {
+        return "<th class='an-ord" + (orden === clave ? " activa" : "") + "' data-orden='" + clave + "'>" + txt + (orden === clave ? " ↓" : "") + "</th>";
+      }
+      cuerpo.innerHTML =
+        "<div class='d-stats'>" +
+        "<div class='d-stat'>" + icoStatSpan('home') + "<span class='d-stat-num'>" + datos.visitas_landing + "</span><span class='d-stat-et'>Visitas a la landing</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('eye') + "<span class='d-stat-num'>" + datos.visitas_fichas + "</span><span class='d-stat-et'>Visitas a fichas</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + datos.ventas + "</span><span class='d-stat-et'>Ventas</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(datos.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos</span></div>" +
+        "<div class='d-stat'>" + icoStatSpan('box') + "<span class='d-stat-num'>" + esc(TW.precio(ticket) || "$ 0") + "</span><span class='d-stat-et'>Ticket promedio</span></div>" +
+        "</div>" +
+        "<div class='d-cols'>" +
+        "<div class='p-bloque'><h3>Top 5 más visitados</h3>" +
+        (topV.length ? topV.map(function (it) { return filaTop(it, it.visitas, maxV, it.visitas + ""); }).join("") : "<p class='p-vacio'>Todavía no hay visitas a fichas en este período.</p>") +
+        "</div>" +
+        "<div class='p-bloque'><h3>Top 5 por ingresos</h3>" +
+        (topI.length ? topI.map(function (it) { return filaTop(it, it.ingresos, maxI, TW.precio(it.ingresos) || "$ 0"); }).join("") : "<p class='p-vacio'>Todavía no hay ingresos en este período.</p>") +
+        "</div></div>" +
+        "<div class='p-bloque'><h3>Detalle por ítem</h3>" +
+        (lista.length ?
+          "<div class='an-tabla-wrap'><table class='an-tabla'><thead><tr><th class='an-ord" + (orden === "nombre" ? " activa" : "") + "' data-orden='nombre'>Ítem" + (orden === "nombre" ? " ↓" : "") + "</th><th>Tipo</th>" +
+          th("visitas", "Visitas") + th("ventas", "Ventas") + "<th>Turnos conf.</th>" + th("ingresos", "Ingresos") + th("conversion", "Conversión") +
+          "</tr></thead><tbody>" +
+          lista.map(function (it) {
+            var cv = conv(it);
+            return "<tr><td class='an-nom'>" + esc(it.nombre) + "</td><td>" + (tipoNom[it.tipo] || it.tipo) + "</td><td>" + it.visitas + "</td><td>" + it.ventas + "</td><td>" + (it.turnos === null || it.turnos === undefined ? "—" : it.turnos) + "</td><td>" + (TW.precio(it.ingresos) || "$ 0") + "</td><td>" + (cv === null ? "—" : cv.toFixed(1).replace(".", ",") + " %") + "</td></tr>";
+          }).join("") +
+          "</tbody></table></div><p class='bajada'>Tocá el título de una columna para ordenar. «Turnos conf.» cuenta las reservas confirmadas de cada servicio en el período.</p>"
+          : "<p class='p-vacio'>No hay ítems de este tipo en tu tienda.</p>") +
+        "</div>";
+      cuerpo.querySelectorAll("[data-orden]").forEach(function (t) {
+        t.addEventListener("click", function () { orden = t.dataset.orden; pintarAn(); });
+      });
+    }
+    async function cargarAn() {
+      var cuerpo = document.getElementById("an-cuerpo");
+      if (!cuerpo) return;
+      cuerpo.innerHTML = "<p class='p-vacio'>Cargando…</p>";
+      var r = await TW.sb.rpc("analiticas_sitio", { p_dias: diasSel });
+      if (r.error || !r.data) { cuerpo.innerHTML = "<p class='p-error'>No se pudieron cargar las analíticas.</p>"; return; }
+      datos = r.data;
+      pintarAn();
+    }
+    cargarAn();
   }
 
   // Contador de comprobantes pendientes en el botón del menú.
