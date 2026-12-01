@@ -3612,6 +3612,7 @@
   // coleccion ya habilitada (cursos, documentos y productos).
   async function vistaCompras(cont) {
     cont.innerHTML = "<h2>Mis compras</h2><p class='bajada'>Tus turnos, tus solicitudes a las tiendas y todo lo que ya es tuyo.</p>" +
+      "<h3 class='d-sub' id='mc-plan-t'>Mi plan de Emprendika</h3><div id='mc-plan'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub' id='mc-turnos-t'>Mis turnos</h3><div id='mc-turnos'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub'>Solicitudes<span class='mc-count' id='mc-n-sol' hidden></span></h3><div id='mc-sol'><p class='p-vacio'>Cargando…</p></div>" +
       "<h3 class='d-sub'>Mi biblioteca<span class='mc-count' id='mc-n-lib' hidden></span></h3><div id='mc-libros'><p class='p-vacio'>Cargando…</p></div>" +
@@ -3625,6 +3626,27 @@
     };
     function contar(id, n) { var e = document.getElementById(id); if (e && n > 0) { e.textContent = n; e.hidden = false; } }
     var chips = { pendiente: ["En espera", "p-chip-esp"], aprobado: ["Aprobado", "p-chip-ok"], rechazado: ["Rechazado", "p-chip-mal"] };
+    var rpl = await TW.sb.from("solicitudes_planes").select("plan, monto, estado, creado").eq("usuario_id", user.id).order("creado", { ascending: false });
+    var zonaPlan = document.getElementById("mc-plan");
+    var listaPlan = rpl.data || [];
+    if (zonaPlan) {
+      if (!listaPlan.length) {
+        zonaPlan.remove();
+        var titPlan = document.getElementById("mc-plan-t"); if (titPlan) titPlan.remove();
+      } else {
+        var NOMP2 = { basico: "Básico", premium: "Premium", pro: "Pro" };
+        var icoPlan = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2.5 18h19'/><path d='M3 18l-1.2-9.5L7 12l5-7 5 7 5.2-3.5L21 18z'/></svg>";
+        zonaPlan.innerHTML = "<div class='mc-lista'>" + listaPlan.map(function (sp) {
+          var chP = chips[sp.estado] || chips.pendiente;
+          var notaP = sp.estado === "pendiente" ? "Estamos revisando tu comprobante."
+            : sp.estado === "aprobado" ? (sitio ? "Tu plan está activo en tu sitio." : "¡Listo! Ya podés crear tu sitio desde «Mi sitio».")
+            : "No pudimos aprobar este comprobante; podés intentarlo de nuevo desde «Mi sitio».";
+          return "<div class='mc-card'><span class='mc-tile'>" + icoPlan + "</span><div class='crece'><span class='titulo'>Plan " + (NOMP2[sp.plan] || sp.plan) + "</span>" +
+            "<div class='detalle'>" + esc(TW.precio(sp.monto)) + " · " + new Date(sp.creado).toLocaleDateString("es-AR") + " · " + notaP + "</div></div>" +
+            "<span class='p-chip " + chP[1] + "'>" + chP[0] + "</span></div>";
+        }).join("") + "</div>";
+      }
+    }
     var rt = await TW.sb.from("mis_turnos").select("*");
     var zonaTurnos = document.getElementById("mc-turnos");
     var listaT = (rt.data || []).slice().sort(function (a, b) {
