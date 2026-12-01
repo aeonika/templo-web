@@ -646,7 +646,7 @@ create policy notificaciones_edicion on public.notificaciones for update to auth
 create index if not exists notificaciones_usuario_idx on public.notificaciones (usuario_id, creado desc);
 
 create or replace function public.notificar_comprobante() returns trigger language plpgsql security definer set search_path = public as $$
-declare v_titulo text; v_slug text; v_url text;
+declare v_titulo text; v_slug text; v_url text; v_fecha date; v_hora time;
 begin
   if new.estado is not distinct from old.estado then return new; end if;
   if new.estado not in ('aprobado', 'rechazado') then return new; end if;
@@ -661,6 +661,20 @@ begin
     select nombre into v_titulo from public.productos where id = new.producto_id;
     v_url := 'producto/' || coalesce(v_slug, '') || '/' || new.producto_id;
   else
+    return new;
+  end if;
+  -- 2026-12-01: si el comprobante es por un turno, el aviso habla del
+  -- turno (confirmado / no reservado), no de un acceso descargable.
+  if new.turno_id is not null then
+    select fecha, hora into v_fecha, v_hora from public.turnos where id = new.turno_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+      new.alumno_id,
+      case when new.estado = 'aprobado' then 'turno_confirmado' else 'compra_rechazada' end,
+      case when new.estado = 'aprobado' then '¡Turno confirmado!' else 'Comprobante rechazado' end,
+      case when new.estado = 'aprobado'
+        then 'Tu turno de «' || coalesce(v_titulo, 'el servicio') || '» quedó reservado: ' || to_char(v_fecha, 'DD/MM/YYYY') || ' a las ' || to_char(v_hora, 'HH24:MI') || '.'
+        else 'La tienda rechazó tu comprobante de «' || coalesce(v_titulo, 'el servicio') || '»: el turno no quedó reservado. Escribile para resolverlo.' end,
+      v_url);
     return new;
   end if;
   insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
@@ -731,7 +745,7 @@ select count(*) as triggers_notif from pg_trigger where tgname like 'notificar%'
 -- Aviso al VENDEDOR: cada solicitud de compra nueva le llega al
 -- dueno del sitio (menos cuando compra en su propia tienda).
 create or replace function public.notificar_solicitud() returns trigger language plpgsql security definer set search_path = public as $$
-declare v_dueno uuid; v_titulo text; v_nombre text;
+declare v_dueno uuid; v_titulo text; v_nombre text; v_fecha date; v_hora time;
 begin
   select dueno_id into v_dueno from public.sitios where id = new.sitio_id;
   if v_dueno is null or v_dueno = new.alumno_id then return new; end if;
@@ -739,6 +753,14 @@ begin
   if new.curso_id is not null then select titulo into v_titulo from public.cursos where id = new.curso_id;
   elsif new.documento_id is not null then select titulo into v_titulo from public.documentos where id = new.documento_id;
   elsif new.producto_id is not null then select nombre into v_titulo from public.productos where id = new.producto_id;
+  end if;
+  if new.turno_id is not null then
+    select fecha, hora into v_fecha, v_hora from public.turnos where id = new.turno_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+      v_dueno, 'solicitud', 'Nueva solicitud de turno',
+      coalesce(nullif(v_nombre, ''), 'Un usuario') || ' pidió el turno de «' || coalesce(v_titulo, 'un servicio') || '» para el ' || to_char(v_fecha, 'DD/MM/YYYY') || ' a las ' || to_char(v_hora, 'HH24:MI') || '. Revisá su comprobante.',
+      'panel.html');
+    return new;
   end if;
   insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
     v_dueno, 'solicitud', 'Nueva solicitud de compra',

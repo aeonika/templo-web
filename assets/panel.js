@@ -1026,7 +1026,7 @@
         if (c.documento_id) {
           await TW.sb.from("accesos_documentos").insert({ sitio_id: sitio.id, alumno_id: c.alumno_id, documento_id: c.documento_id, estado: "activa" });
         }
-        if (c.producto_id) {
+        if (c.producto_id && !c.turno_id) {
           var rp2 = await TW.sb.from("accesos_productos").select("id").eq("alumno_id", c.alumno_id).eq("producto_id", c.producto_id).maybeSingle();
           if (rp2.data) await TW.sb.from("accesos_productos").update({ estado: "activa" }).eq("id", rp2.data.id);
           else await TW.sb.from("accesos_productos").insert({ sitio_id: sitio.id, alumno_id: c.alumno_id, producto_id: c.producto_id, estado: "activa" });
