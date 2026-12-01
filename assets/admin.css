@@ -51,7 +51,26 @@ a.titulo:hover { color: var(--color-accent-hi); }
 }
 .a-marca-img { height: 44px; width: auto; max-width: 180px; object-fit: contain; display: block; margin-bottom: var(--space-sm); }
 
-/* Editor de planes (2026-12-01) */
-.a-plan-bloque { border-top: 1px solid var(--color-rule, #ddd); margin-top: 16px; padding-top: 12px; }
-.a-plan-bloque:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
-.a-plan-bloque h4 { margin: 0 0 8px; font-size: 15px; }
+/* Editor de planes: tarjetas por plan, patron SaaS (2026-12-01) */
+.a-planes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 980px) { .a-planes-grid { grid-template-columns: 1fr; } }
+.a-plan-card { border: 1px solid var(--color-rule); border-radius: 14px; padding: 16px 16px 10px; background: var(--color-paper); }
+.a-plan-card.es-popular { border-color: var(--color-accent, #2f6bd8); box-shadow: 0 0 0 1px var(--color-accent, #2f6bd8); }
+.a-plan-head h4 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.a-plan-badge { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent, #2f6bd8); border: 1px solid currentColor; padding: 2px 7px; border-radius: 999px; }
+.a-plan-precio { display: flex; align-items: baseline; gap: 5px; margin-top: 8px; }
+.a-plan-precio input { width: 112px; font: inherit; font-size: 22px; font-weight: 700; padding: 3px 8px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); color: var(--color-ink); }
+.a-plan-moneda, .a-plan-por { color: var(--color-muted, #5a5a66); font-size: 13px; }
+.a-plan-sec { margin: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted, #5a5a66); }
+.a-plan-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-rule); }
+.a-plan-et { font-size: 14px; color: var(--color-ink); }
+.a-plan-et small { display: block; font-size: 12px; color: var(--color-muted, #5a5a66); margin-top: 1px; }
+.a-plan-lim { width: 104px; flex: none; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); color: var(--color-ink); }
+.a-switch { position: relative; display: inline-block; flex: none; line-height: 0; }
+.a-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.a-switch-pista { display: block; width: 40px; height: 22px; border-radius: 999px; background: var(--color-rule); transition: background .15s ease; position: relative; }
+.a-switch-pista::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s ease; }
+.a-switch input:checked + .a-switch-pista { background: var(--color-accent, #2f6bd8); }
+.a-switch input:checked + .a-switch-pista::after { transform: translateX(18px); }
+.a-switch input:focus-visible + .a-switch-pista { outline: 2px solid var(--color-accent, #2f6bd8); outline-offset: 2px; }
+.a-planes-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 12px 0 6px; background: var(--color-paper-3, #fff); }

@@ -699,23 +699,35 @@
       var zona = $("#a-planes-editor");
       if (!zona) return;
       var nombresP = { basico: "Básico", premium: "Premium", pro: "Pro" };
-      var chk = function (id, on) { return "<input type='checkbox' id='" + id + "'" + (on ? " checked" : "") + ">"; };
-      var lim = function (id, v) { return "<input type='number' id='" + id + "' min='0' placeholder='Sin límite' value='" + (v === null || v === undefined ? "" : v) + "'>"; };
-      zona.innerHTML = ["basico", "premium", "pro"].map(function (pk) {
+      var filaSwitch = function (pk, clave, etiqueta, desc) {
         var d = TW.cfgPlan(pk);
-        return "<div class='a-plan-bloque'><h4>" + nombresP[pk] + "</h4><div class='a-campos'>" +
-          "<label class='a-campo'>Precio por mes $ <input type='number' id='a-plan-" + pk + "-precio' min='0' step='100' value='" + d.precio + "'></label>" +
-          "<label class='a-campo'>Cursos " + chk("a-plan-" + pk + "-cursos", d.modulos.cursos) + "</label>" +
-          "<label class='a-campo'>Documentos " + chk("a-plan-" + pk + "-documentos", d.modulos.documentos) + "</label>" +
-          "<label class='a-campo'>Artículos " + chk("a-plan-" + pk + "-articulos", d.modulos.articulos) + "</label>" +
-          "<label class='a-campo'>Productos digitales " + chk("a-plan-" + pk + "-digitales", d.digitales) + "</label>" +
-          "<label class='a-campo'>Límite de productos " + lim("a-plan-" + pk + "-lim-productos", d.limites.productos) + "</label>" +
-          "<label class='a-campo'>Límite de cursos " + lim("a-plan-" + pk + "-lim-cursos", d.limites.cursos) + "</label>" +
-          "<label class='a-campo'>Límite de documentos " + lim("a-plan-" + pk + "-lim-documentos", d.limites.documentos) + "</label>" +
-          "<label class='a-campo'>Límite de artículos " + lim("a-plan-" + pk + "-lim-articulos", d.limites.articulos) + "</label>" +
-          "</div></div>";
-      }).join("") +
-      "<div class='a-portada-form'><button class='btn btn-primario' id='a-planes-guardar' type='button'>Guardar planes</button></div>";
+        var on = clave === "digitales" ? d.digitales : d.modulos[clave];
+        return "<div class='a-plan-fila'><span class='a-plan-et'>" + etiqueta + (desc ? "<small>" + desc + "</small>" : "") + "</span>" +
+          "<label class='a-switch'><input type='checkbox' id='a-plan-" + pk + "-" + clave + "'" + (on ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
+      };
+      var filaLimite = function (pk, clave, etiqueta) {
+        var v = TW.cfgPlan(pk).limites[clave];
+        return "<div class='a-plan-fila'><span class='a-plan-et'>" + etiqueta + "</span>" +
+          "<input class='a-plan-lim' type='number' id='a-plan-" + pk + "-lim-" + clave + "' min='0' placeholder='Sin límite' value='" + (v === null || v === undefined ? "" : v) + "'></div>";
+      };
+      zona.innerHTML = "<div class='a-planes-grid'>" + ["basico", "premium", "pro"].map(function (pk) {
+        var d = TW.cfgPlan(pk);
+        return "<article class='a-plan-card" + (pk === "premium" ? " es-popular" : "") + "'>" +
+          "<div class='a-plan-head'><h4>" + nombresP[pk] + (pk === "premium" ? "<span class='a-plan-badge'>El más elegido</span>" : "") + "</h4>" +
+          "<div class='a-plan-precio'><span class='a-plan-moneda'>$</span><input type='number' id='a-plan-" + pk + "-precio' min='0' step='100' value='" + d.precio + "' aria-label='Precio del plan " + nombresP[pk] + "'><span class='a-plan-por'>/mes</span></div></div>" +
+          "<div class='a-plan-sec'>Incluye</div>" +
+          filaSwitch(pk, "cursos", "Cursos y talleres") +
+          filaSwitch(pk, "documentos", "Documentos") +
+          filaSwitch(pk, "articulos", "Artículos") +
+          filaSwitch(pk, "digitales", "Productos digitales", "Venta de archivos con descarga") +
+          "<div class='a-plan-sec'>Límites de creación</div>" +
+          filaLimite(pk, "productos", "Productos") +
+          filaLimite(pk, "cursos", "Cursos") +
+          filaLimite(pk, "documentos", "Documentos") +
+          filaLimite(pk, "articulos", "Artículos") +
+          "</article>";
+      }).join("") + "</div>" +
+      "<div class='a-planes-bar'><button class='btn btn-primario' id='a-planes-guardar' type='button'>Guardar planes</button><span class='bajada'>Se aplica al instante en el panel de cada cliente.</span></div>";
       $("#a-planes-guardar").addEventListener("click", guardarPlanes);
     }
     async function guardarPlanes() {
