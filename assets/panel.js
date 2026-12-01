@@ -2369,9 +2369,10 @@
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
-              if (m.tipo === "datos") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong>" + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + notaG + "</div>";
-              if (m.tipo === "qr") return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'>" + notaG + "</div>";
-              return "<div class='g-metodo'><strong>" + esc(m.servicio) + "</strong><a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a>" + notaG + "</div>";
+              var cabG = "<span class='g-metodo-t'>" + TW.logoMetodoHtml(m.servicio || "") + "<strong>" + esc(m.servicio) + "</strong></span>";
+              if (m.tipo === "datos") return "<div class='g-metodo'>" + cabG + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + notaG + "</div>";
+              if (m.tipo === "qr") return "<div class='g-metodo'>" + cabG + "<img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'>" + notaG + "</div>";
+              return "<div class='g-metodo'>" + cabG + "<a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a>" + notaG + "</div>";
             }).join("") +
             "<label class='g-campo'>Comprobante (foto o PDF) <input type='file' id='g-archivo' accept='image/*,.pdf'></label>" +
             "<label class='g-campo'>Tu WhatsApp (opcional) <input type='text' id='g-wpp' placeholder='11 5555 5555' autocomplete='off'></label>" +

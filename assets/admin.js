@@ -889,45 +889,157 @@
       var rc = await TW.sb.from("config_plataforma").select("valor").eq("clave", "plataforma_pagos").maybeSingle();
       if (rc.data && rc.data.valor) { try { metodos = JSON.parse(rc.data.valor); } catch (e) { metodos = []; } }
       if (!Array.isArray(metodos)) metodos = [];
+      var draft = null; // metodo en edicion + indice (-1 = nuevo)
+      var ETIQ_TIPO = { link: "Link de pago", qr: "Código QR", datos: "Datos para transferir" };
+      async function persistir() {
+        var limpios = metodos.filter(function (m) { return m && (m.servicio || m.url || (m.datos && m.datos.length)); });
+        var r2 = await TW.sb.from("config_plataforma").upsert({ clave: "plataforma_pagos", valor: JSON.stringify(limpios) }, { onConflict: "clave" });
+        if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); return false; }
+        metodos = limpios;
+        return true;
+      }
+      function resumen(m) {
+        if (m.tipo === "datos") return (m.datos || []).map(function (d) { return d.etiqueta + ": " + d.valor; }).join(" · ");
+        return m.url || "";
+      }
       function pintar() {
-        zona.innerHTML = metodos.map(function (m, i) {
-          var datosTxt = m.tipo === "datos" && Array.isArray(m.datos) ? m.datos.map(function (d) { return (d.etiqueta || "") + ": " + (d.valor || ""); }).join("\n") : "";
-          var campoSegun = m.tipo === "datos"
-            ? "<label class='a-pg-campo'>Datos para transferir (uno por línea: Etiqueta: valor) <textarea data-pg='" + i + "' data-k='datos' rows='3' placeholder='Alias: emprendika.pagos'>" + esc(datosTxt) + "</textarea></label>"
-            : "<label class='a-pg-campo'>" + (m.tipo === "qr" ? "URL de la imagen del QR" : "Link de pago") + " <input type='text' data-pg='" + i + "' data-k='url' value='" + esc(m.url || "") + "' placeholder='https://…'></label>";
-          return "<div class='a-pago-fila'>" +
-            "<div class='a-pg-top'>" +
-            "<label class='a-pg-campo'>Servicio <input type='text' data-pg='" + i + "' data-k='servicio' value='" + esc(m.servicio || "") + "' placeholder='Mercado Pago'></label>" +
-            "<label class='a-pg-campo'>Tipo <select data-pg='" + i + "' data-k='tipo'><option value='link'" + (m.tipo === "link" ? " selected" : "") + ">Link de pago</option><option value='qr'" + (m.tipo === "qr" ? " selected" : "") + ">QR</option><option value='datos'" + (m.tipo === "datos" ? " selected" : "") + ">Datos para transferir</option></select></label>" +
-            "<button class='btn btn-chico a-pg-quitar' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>" +
-            campoSegun +
-            "<label class='a-pg-campo'>Instrucciones de pago (opcional) <input type='text' data-pg='" + i + "' data-k='nota' value='" + esc(m.nota || "") + "' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
-            "</div>";
-        }).join("") +
-          "<div class='a-portada-form'><button class='btn' id='a-pg-agregar' type='button'>+ Agregar método</button>" +
-          "<button class='btn btn-primario' id='a-pg-guardar' type='button'>Guardar métodos</button></div>";
-        zona.querySelectorAll("[data-pg]").forEach(function (el) {
-          el.addEventListener("input", function () {
-            var i2 = Number(el.getAttribute("data-pg")), k = el.getAttribute("data-k");
-            if (k === "datos") {
-              metodos[i2].datos = el.value.split("\n").map(function (ln) {
-                var p = ln.indexOf(":");
-                return p > 0 ? { etiqueta: ln.slice(0, p).trim(), valor: ln.slice(p + 1).trim() } : (ln.trim() ? { etiqueta: "Dato", valor: ln.trim() } : null);
-              }).filter(Boolean);
-            } else metodos[i2][k] = el.value;
-          });
-          el.addEventListener("change", function () { if (el.getAttribute("data-k") === "tipo") pintar(); });
-        });
+        var html = "";
+        if (!metodos.length && !draft) html += "<p class='p-vacio'>Todavía no hay métodos: el cliente solo puede pedir los datos por WhatsApp.</p>";
+        html += metodos.map(function (m, i) {
+          return "<div class='a-pg-card'>" + TW.logoMetodoHtml(m.servicio || "") +
+            "<div class='a-pg-info'><strong>" + esc(m.servicio || "Método") + "</strong>" +
+            "<span>" + (ETIQ_TIPO[m.tipo] || "Link de pago") + (resumen(m) ? " · " + esc(resumen(m)) : "") + "</span>" +
+            (m.nota ? "<span class='a-pg-nota'>" + esc(m.nota) + "</span>" : "") + "</div>" +
+            "<button class='btn btn-chico' data-pg-editar='" + i + "' type='button'>Editar</button>" +
+            "<button class='btn btn-chico' data-pg-borrar='" + i + "' type='button'>Quitar</button></div>";
+        }).join("");
+        if (draft) html += pintarEditor();
+        else html += "<div class='a-portada-form'><button class='btn btn-primario' id='a-pg-agregar' type='button'>+ Agregar método</button></div>";
+        zona.innerHTML = html;
+        enlazar();
+      }
+      function pintarEditor() {
+        var d = draft.m;
+        var servs = (TW.PAISES[d.pais] ? TW.PAISES[d.pais].servicios.map(function (x) { return x.n; }) : []).concat(["Otro"]);
+        var info = TW.servicioInfo(d.pais, d.servicio === "Otro" ? "" : d.servicio);
+        if (info.t.indexOf(d.tipo) < 0) d.tipo = info.t[0];
+        var campos = "";
+        if (d.tipo === "link") {
+          campos = "<label class='a-pg-campo'>Link de pago <input type='text' id='a-pg-url' value='" + esc(d.url || "") + "' placeholder='https://…'></label>";
+        } else if (d.tipo === "qr") {
+          campos = "<div class='a-pg-campo'>Código QR" +
+            "<span class='a-pg-qr-fila'>" + (d.url ? "<img class='a-pg-qr-prev' src='" + esc(d.url) + "' alt=''>" : "") +
+            "<label class='btn btn-chico a-pg-subir'>Subir imagen del QR<input type='file' id='a-pg-qr-file' accept='image/*' hidden></label></span>" +
+            "<input type='text' id='a-pg-url' value='" + esc(d.url || "") + "' placeholder='o pegá la URL del QR'></div>";
+        } else {
+          campos = info.c.map(function (et) {
+            return "<label class='a-pg-campo'>" + esc(et) + " <input type='text' data-pg-dato='" + esc(et) + "' value='" + esc(d.valores[et] || "") + "'></label>";
+          }).join("") + "<p class='bajada'>Estos datos se muestran tal cual al cliente para que transfiera.</p>";
+        }
+        return "<div class='a-pg-editor'><h4>" + (draft.indice < 0 ? "Agregar método" : "Editar método") + "</h4>" +
+          "<label class='a-pg-campo'>1 · País del método <select id='a-pg-pais'>" +
+          Object.keys(TW.PAISES).map(function (cod) { return "<option value='" + cod + "'" + (d.pais === cod ? " selected" : "") + ">" + esc(TW.PAISES[cod].nombre) + "</option>"; }).join("") + "</select></label>" +
+          "<p class='a-pg-paso'>2 · Servicio</p><div class='a-pg-chips'>" +
+          servs.map(function (sv) { return "<button type='button' class='a-pg-chip" + (d.servicio === sv ? " sel" : "") + "' data-pg-serv='" + esc(sv) + "'>" + TW.logoMetodoHtml(sv === "Otro" ? "" : sv) + "<span>" + esc(sv) + "</span></button>"; }).join("") + "</div>" +
+          (d.servicio === "Otro" ? "<label class='a-pg-campo'>Nombre del servicio <input type='text' id='a-pg-otro' value='" + esc(d.otro || "") + "' placeholder='Ej.: Binance'></label>" : "") +
+          "<p class='a-pg-paso'>3 · ¿Cómo cobra?</p><div class='a-pg-tipos'>" +
+          info.t.map(function (t) { return "<button type='button' class='a-pg-chip" + (d.tipo === t ? " sel" : "") + "' data-pg-tipo='" + t + "'>" + ETIQ_TIPO[t] + "</button>"; }).join("") + "</div>" +
+          campos +
+          "<label class='a-pg-campo'>Instrucciones de pago (opcional) <input type='text' id='a-pg-nota' value='" + esc(d.nota || "") + "' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
+          "<p class='p-error' id='a-pg-error'></p>" +
+          "<div class='a-portada-form'><button class='btn btn-primario' id='a-pg-guardar' type='button'>Guardar método</button>" +
+          "<button class='btn' id='a-pg-cancelar' type='button'>Cancelar</button></div></div>";
+      }
+      function leerEditor() {
+        if (!draft) return;
+        var d = draft.m;
+        var urlEl = document.getElementById("a-pg-url");
+        if (urlEl) d.url = urlEl.value;
+        var notaEl = document.getElementById("a-pg-nota");
+        if (notaEl) d.nota = notaEl.value;
+        var otroEl = document.getElementById("a-pg-otro");
+        if (otroEl) d.otro = otroEl.value;
+        zona.querySelectorAll("[data-pg-dato]").forEach(function (inp) { d.valores[inp.getAttribute("data-pg-dato")] = inp.value; });
+      }
+      function nuevoDraft(base, indice) {
+        var valores = {};
+        if (base && base.tipo === "datos" && Array.isArray(base.datos)) base.datos.forEach(function (x) { valores[x.etiqueta] = x.valor; });
+        var servs = (TW.PAISES[(base && base.pais) || "AR"] || { servicios: [] }).servicios.map(function (x) { return x.n; });
+        var serv = base ? base.servicio : (servs[0] || "Otro");
+        return { indice: indice, m: {
+          pais: (base && base.pais) || "AR",
+          servicio: servs.indexOf(serv) >= 0 ? serv : "Otro",
+          otro: servs.indexOf(serv) >= 0 ? "" : serv,
+          tipo: base ? base.tipo : "link",
+          url: base ? (base.url || "") : "",
+          nota: base ? (base.nota || "") : "",
+          valores: valores
+        } };
+      }
+      function enlazar() {
         zona.querySelectorAll("[data-pg-borrar]").forEach(function (b) {
-          b.addEventListener("click", function () { metodos.splice(Number(b.getAttribute("data-pg-borrar")), 1); pintar(); });
+          b.addEventListener("click", async function () {
+            metodos.splice(Number(b.getAttribute("data-pg-borrar")), 1);
+            if (await persistir()) aviso(true, "Método quitado.");
+            pintar();
+          });
         });
-        $("#a-pg-agregar").addEventListener("click", function () { metodos.push({ servicio: "", tipo: "link", url: "" }); pintar(); });
-        $("#a-pg-guardar").addEventListener("click", async function () {
-          var limpios = metodos.filter(function (m) { return m && (m.servicio || m.url || (m.datos && m.datos.length)); });
-          var r2 = await TW.sb.from("config_plataforma").upsert({ clave: "plataforma_pagos", valor: JSON.stringify(limpios) }, { onConflict: "clave" });
-          if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); return; }
-          metodos = limpios;
-          aviso(true, "Métodos de pago guardados.");
+        zona.querySelectorAll("[data-pg-editar]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var i = Number(b.getAttribute("data-pg-editar"));
+            draft = nuevoDraft(metodos[i], i);
+            pintar();
+          });
+        });
+        var btnAdd = document.getElementById("a-pg-agregar");
+        if (btnAdd) btnAdd.addEventListener("click", function () { draft = nuevoDraft(null, -1); pintar(); });
+        if (!draft) return;
+        document.getElementById("a-pg-pais").addEventListener("change", function () {
+          leerEditor();
+          draft.m.pais = this.value;
+          var servs = (TW.PAISES[draft.m.pais] ? TW.PAISES[draft.m.pais].servicios.map(function (x) { return x.n; }) : []).concat(["Otro"]);
+          draft.m.servicio = servs[0];
+          draft.m.valores = {};
+          pintar();
+        });
+        zona.querySelectorAll("[data-pg-serv]").forEach(function (b) {
+          b.addEventListener("click", function () { leerEditor(); draft.m.servicio = b.getAttribute("data-pg-serv"); pintar(); });
+        });
+        zona.querySelectorAll("[data-pg-tipo]").forEach(function (b) {
+          b.addEventListener("click", function () { leerEditor(); draft.m.tipo = b.getAttribute("data-pg-tipo"); pintar(); });
+        });
+        var qrFile = document.getElementById("a-pg-qr-file");
+        if (qrFile) qrFile.addEventListener("change", async function () {
+          var arch = this.files[0];
+          if (!arch) return;
+          leerEditor();
+          try {
+            var up = await subirCloudinary(arch, false, { max: 800 });
+            draft.m.url = up.secure_url;
+          } catch (e) { aviso(false, "No se pudo subir el QR: " + e.message); }
+          pintar();
+        });
+        document.getElementById("a-pg-cancelar").addEventListener("click", function () { draft = null; pintar(); });
+        document.getElementById("a-pg-guardar").addEventListener("click", async function () {
+          leerEditor();
+          var d = draft.m;
+          var err = document.getElementById("a-pg-error");
+          var servicio = d.servicio === "Otro" ? (d.otro || "").trim() : d.servicio;
+          if (!servicio) { err.textContent = "Escribí el nombre del servicio."; return; }
+          var nuevo;
+          if (d.tipo === "datos") {
+            var info = TW.servicioInfo(d.pais, servicio);
+            var datos = info.c.map(function (et) { return { etiqueta: et, valor: (d.valores[et] || "").trim() }; }).filter(function (x) { return x.valor; });
+            if (!datos.length) { err.textContent = "Completá al menos el primer dato."; return; }
+            nuevo = { servicio: servicio, pais: d.pais, tipo: "datos", url: "", datos: datos };
+          } else {
+            if (!(d.url || "").trim()) { err.textContent = d.tipo === "qr" ? "Subí la imagen del QR o pegá su URL." : "Pegá el link de pago."; return; }
+            nuevo = { servicio: servicio, pais: d.pais, tipo: d.tipo, url: d.url.trim() };
+          }
+          if ((d.nota || "").trim()) nuevo.nota = d.nota.trim();
+          if (draft.indice < 0) metodos.push(nuevo); else metodos[draft.indice] = nuevo;
+          draft = null;
+          if (await persistir()) aviso(true, "Métodos de pago actualizados.");
           pintar();
         });
       }
