@@ -1256,7 +1256,7 @@
     },
     servicios: {
       titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
-      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true,
+      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true, gestionTurnos: true,
       bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio. Con el botón «Turnos» de cada servicio creás sus turnos disponibles (día y hora); las reservas llegan a la pestaña Turnos.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
@@ -1268,9 +1268,9 @@
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
-        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", desc: "Con esto activo, creás los turnos disponibles (día y hora, uno por uno) con el botón «Turnos» de este servicio en la lista de Servicios. Cada turno se agota cuando un cliente lo reserva." },
+        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con esto activo, creás los turnos disponibles (día y hora, uno por uno) con el botón «Turnos» de este servicio en la lista de Servicios. Cada turno se agota cuando un cliente lo reserva." },
         { k: "duracion_min", et: "Duración de cada turno (minutos)", tipo: "number", ph: "60" },
-        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", seccion: "Venta y entrega", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
         { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", desc: "El botón principal abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
@@ -1954,6 +1954,11 @@
           '<button type="button" class="btn btn-fantasma" id="cr-archivo-quitar" hidden>Quitar archivo</button></div>' +
           '<input type="hidden" id="cr-archivo-borrar" value="">' +
           '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
+        (cfg.gestionTurnos ? '<div class="p-archivo" id="cr-turnos-card"><h4 class="p-seccion-t">Turnos de este servicio</h4>' +
+          (editando && editando.id
+            ? '<p class="p-nota">Los turnos se crean aparte de este formulario: elegís los días y las horas (por ejemplo, miércoles 9, 10, 11 y 13) y cada uno queda disponible en tu sitio hasta que un cliente lo reserva.</p><div class="p-archivo-acciones"><button type="button" class="btn btn-primario" id="cr-ir-turnos">Crear y gestionar los turnos</button></div>'
+            : '<p class="p-nota">Primero guardá el servicio. Cuando exista, acá mismo vas a tener el botón para crearle los turnos (día y hora, uno por uno).</p>') +
+          '</div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
         '<button class="btn btn-fantasma" type="button" id="cr-cancelar">Cancelar</button>' +
         "</div><p class='p-error' id='cr-error'></p></form>";
@@ -2015,6 +2020,10 @@
       if (cfg.tabla === "productos") {
         prepararCats(caja);
         prepararTalles(caja, editando && Array.isArray(editando.variantes) ? editando.variantes : []);
+      var btnTurnos = caja.querySelector("#cr-ir-turnos");
+      if (btnTurnos && editando && editando.id) {
+        btnTurnos.addEventListener("click", function () { vistaTurnosServicio(cont, editando.id); });
+      }
         // Cada campo con soloTipo se muestra solo para los tipos que
         // le corresponden (stock y talles: fisico; entrega: digital;
         // galeria: fisico y digital; pago anticipado: fisico y
