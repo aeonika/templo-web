@@ -2834,7 +2834,7 @@
       "<label>Sistema de talles <select name='talle_sistema'>" +
       tallesDefs.map(function (t) { return "<option value='" + t[0] + "'" + ((configSitio.talle_sistema || "letras") === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") +
       "</select></label></div>" +
-      "<label>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
+      "<label class='p-inline'>Avisar «últimas unidades» cuando el stock sea de <input type='number' name='stock_bajo' min='0' step='1' value='" + esc(configSitio.stock_bajo !== undefined ? configSitio.stock_bajo : 3) + "'> o menos</label>" +
       "<label><input type='checkbox' name='mostrar_stock'" + (configSitio.mostrar_stock ? " checked" : "") + "> Mostrar el stock en las tarjetas y en la página de cada producto (también la cantidad por talle)</label>" +
       "<label><input type='checkbox' name='pago_anticipado_fisicos'" + (configSitio.pago_anticipado_fisicos ? " checked" : "") + "> Permitir el pago anticipado en productos físicos (si no, se venden solo por WhatsApp: confirmás el stock antes de cobrar)</label>" +
       "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +

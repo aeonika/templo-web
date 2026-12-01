@@ -57,6 +57,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .p-nav { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 22px; border-bottom: 1px solid var(--color-rule); background: var(--glass); backdrop-filter: blur(var(--glass-blur)); position: sticky; top: 0; z-index: 30; }
 .p-marca { display: inline-flex; align-items: center; gap: var(--space-xs); font-family: var(--font-display); font-weight: 600; font-size: 19px; color: var(--color-ink); text-decoration: none; }
 .p-nav-titulo { color: var(--color-muted); }
+.p-nav .btn { white-space: nowrap; flex: none; }
 .p-nav-usuario { color: var(--color-muted); font-size: 14px; }
 .p-spacer { flex: 1 1 auto; }
 #p-ver-sitio[hidden], #p-guardar-sitio[hidden] { display: none; }
@@ -67,6 +68,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .p-burger.abierta span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 @media (max-width: 760px) {
   .p-nav-titulo { display: none; }
+  .p-nav { gap: var(--space-xs); padding: var(--space-sm) 14px; }
+  .p-nav .btn-chico { padding: 6px 13px; }
+}
+@media (max-width: 480px) {
+  .p-marca .marca-nombre { display: none; }
+  .p-nav .btn-chico { padding: 6px 11px; font-size: 12.5px; }
 }
 .p-main { max-width: 1120px; margin: 0 auto; padding: 26px 22px 70px; }
 .s-cargando { color: var(--color-muted); text-align: center; padding: var(--space-xl) 0; }
@@ -76,6 +83,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .p-tarjeta h2 { margin: 0 0 18px; font-size: 24px; }
 form { display: grid; gap: var(--space-sm); }
 label { display: grid; gap: 5px; font-size: 14px; color: var(--color-ink-2); }
+/* Casillas de verificacion: la caja va en linea con su texto, con
+   tamano propio (la regla global de inputs las estiraba al 100%). */
+label.check, label:has(> input[type="checkbox"]:not(.mod-switch)) { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+label > input[type="checkbox"]:not(.mod-switch) { width: 18px; height: 18px; flex: none; padding: 0; margin: 1px 0 0; accent-color: var(--color-accent); cursor: pointer; }
+.p-inline { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.p-inline input[type="number"] { width: 84px; flex: none; }
 input, select, textarea { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-inner); color: var(--color-ink); padding: 10px var(--space-sm); font: 400 15px var(--font-body); width: 100%; }
 textarea { min-height: 90px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent); outline: none; }
