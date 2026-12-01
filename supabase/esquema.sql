@@ -1909,3 +1909,17 @@ begin
       'pagado', coalesce((select sum(c.monto_comision) from public.comisiones c where c.afiliado_id = a.id and c.estado = 'pagada'), 0)
     ) as x from public.afiliados a where a.programa_id = p_programa and a.estado <> 'rechazado') t), '[]'::jsonb);
 end $function$;
+-- ============================================================
+-- Monedas (2026-12-01): sin DDL, vive en sitios.config (jsonb):
+--   config.moneda       = moneda nativa del sitio (en ella viven
+--                         los precios; default: la del pais).
+--   config.monedas      = array de codigos aceptados (la nativa
+--                         siempre incluida).
+--   config.cotizaciones = { CODIGO: valor } cuanto vale 1 unidad
+--                         de esa moneda en la nativa (manual).
+-- Cada metodo de pago (config.metodos_pago, metodos_pago de cada
+-- item y plataforma_pagos) puede declarar "moneda"; si no, se
+-- deduce de su pais (Internacional: Binance = USDT, resto = USD).
+-- Catalogo y formato: TW.MONEDAS en assets/supabase.js.
+-- La columna moneda de productos/cursos/documentos quedo legada:
+-- la visualizacion usa la moneda nativa del sitio.

@@ -89,7 +89,7 @@
   // ambos, segun curso.pagos_modo (Panel > Cursos). Con las
   // instrucciones de pago del curso, si las cargo.
   var metodosCurso = TW.metodosEfectivos(curso, sitio.config);
-  var mediosHtml = TW.htmlPagosInteractivo(metodosCurso, sitio.config && sitio.config.pais, curso.instrucciones_pago);
+  var mediosHtml = TW.htmlPagosInteractivo(metodosCurso, sitio.config && sitio.config.pais, curso.instrucciones_pago, { monto: precioRef != null ? precioRef : Number(curso.precio), cfg: sitio.config });
   // Formulario para enviar el comprobante de pago (lo revisa el maestro
   // en su panel, seccion Comprobantes; al aprobarlo se activa el acceso).
   var comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
@@ -120,8 +120,8 @@
     (curso.imagen_url ? '<img class="aula-portada" src="' + TW.esc(TW.imgUrl(curso.imagen_url, 1100)) + '" alt="">' : "") +
     "<h1>" + TW.esc(curso.titulo) + "</h1>" +
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +
-    (curso.precio != null ? '<p class="s-precio">' + TW.precio(curso.precio, curso.moneda) + "</p>" : "") +
-    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, curso.moneda) + '</strong></p>' : "") + campoCodigoHtml +
+    (curso.precio != null ? '<p class="s-precio">' + TW.precio(curso.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
+    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + campoCodigoHtml +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
     '<div id="aula-player"></div>' +
     '<div class="aula-lecciones">' +

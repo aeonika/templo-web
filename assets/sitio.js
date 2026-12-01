@@ -189,10 +189,10 @@
     if (p.precio != null) {
       if (enOferta) {
         var dto = Math.round((1 - Number(p.precio_oferta) / Number(p.precio)) * 100);
-        precioHtml = '<p class="s-precio"><span class="s-tachado">' + TW.precio(p.precio, p.moneda) + '</span> <span class="s-oferta">' + TW.precio(p.precio_oferta, p.moneda) + '</span> <span class="s-badge s-badge-oferta">−' + dto + '%</span></p>' +
+        precioHtml = '<p class="s-precio"><span class="s-tachado">' + TW.precio(p.precio, TW.monedaNativa(sitio.config)) + '</span> <span class="s-oferta">' + TW.precio(p.precio_oferta, TW.monedaNativa(sitio.config)) + '</span> <span class="s-badge s-badge-oferta">−' + dto + '%</span></p>' +
           (finOferta ? '<p class="s-cuenta" data-hasta="' + TW.esc(p.oferta_hasta) + '">Oferta flash</p>' : "");
       } else {
-        precioHtml = '<p class="s-precio">' + TW.precio(p.precio, p.moneda) + "</p>";
+        precioHtml = '<p class="s-precio">' + TW.precio(p.precio, TW.monedaNativa(sitio.config)) + "</p>";
       }
     }
     var st = stockTotal(p);
@@ -411,7 +411,7 @@
         return '<article class="s-tarjeta">' +
           (c.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(c.imagen_url, 600)) + '" alt="">' : "") +
           '<div class="s-tarjeta-cuerpo"><h3>' + TW.esc(c.titulo) + "</h3><p>" + TW.esc(TW.textoPlano(c.descripcion)) + "</p>" +
-          (c.precio != null ? '<p class="s-precio">' + TW.precio(c.precio, c.moneda) + "</p>" : "") +
+          (c.precio != null ? '<p class="s-precio">' + TW.precio(c.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
           '<a class="btn btn-acento" href="/curso/' + encodeURIComponent(slug) + "/" + encodeURIComponent(c.slug || c.id) + '">Ver el curso</a>' +
           "</div></article>";
       }).join("") + "</div>");
@@ -453,7 +453,7 @@
         return '<article class="s-libro"><a class="s-libro-escena" href="' + urlDetalle + '" aria-label="' + TW.esc(d.titulo) + '"><span class="s-libro-3d"><span class="s-libro-atras"></span><span class="s-libro-lomo"></span><span class="s-libro-paginas"></span>' + portada + '<span class="s-libro-brillo"></span></span></a>' +
           '<div class="s-libro-info"><h3><a href="' + urlDetalle + '">' + TW.esc(d.titulo) + "</a></h3>" +
           (d.descripcion ? "<p>" + TW.esc(TW.textoPlano(d.descripcion)) + "</p>" : "") +
-          '<p class="s-libro-precio"><span class="s-precio">' + TW.precio(d.precio, d.moneda) + "</span>" + estado + "</p>" +
+          '<p class="s-libro-precio"><span class="s-precio">' + TW.precio(d.precio, TW.monedaNativa(sitio.config)) + "</span>" + estado + "</p>" +
           '<a class="btn" href="' + urlDetalle + '">Ver detalle</a></div></article>';
       }).join("") + "</div>");
   }
@@ -558,7 +558,7 @@
       if (p.tipo !== "fisico") return;
       var finC = p.oferta_hasta ? new Date(p.oferta_hasta).getTime() : null;
       var enOf = p.precio != null && p.precio_oferta != null && Number(p.precio_oferta) < Number(p.precio) && (!finC || finC > Date.now());
-      catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: coloresDe(p), stock: stockTotal(p) };
+      catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: TW.monedaNativa(sitio.config), imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: coloresDe(p), stock: stockTotal(p) };
     });
     TW.iniciarCarrito(sitio, catalogoCarrito);
     function tarjetaDe(el) { return el ? el.closest("article") : null; }

@@ -9,13 +9,70 @@
   window.TW = {
     cfg: cfg,
     sb: sb,
-    // Precio con formato local; vacio si no hay precio cargado.
+    // Catalogo de monedas: simbolo y formato regional de cada una.
+    // El sitio elige sus monedas en config (moneda = la nativa, en la
+    // que viven los precios; monedas = las que acepta; cotizaciones =
+    // cuanto vale 1 unidad de cada moneda extra en la nativa, cargado
+    // a mano por el dueno). Cada metodo de pago declara su moneda.
+    MONEDAS: {
+      ARS: { nombre: "Peso argentino", simbolo: "$", locale: "es-AR" },
+      MXN: { nombre: "Peso mexicano", simbolo: "$", locale: "es-MX" },
+      BOB: { nombre: "Boliviano", simbolo: "Bs", locale: "es-BO" },
+      CLP: { nombre: "Peso chileno", simbolo: "$", locale: "es-CL" },
+      COP: { nombre: "Peso colombiano", simbolo: "$", locale: "es-CO" },
+      PEN: { nombre: "Sol peruano", simbolo: "S/", locale: "es-PE" },
+      UYU: { nombre: "Peso uruguayo", simbolo: "$", locale: "es-UY" },
+      PYG: { nombre: "Guaraní paraguayo", simbolo: "₲", locale: "es-PY" },
+      VES: { nombre: "Bolívar venezolano", simbolo: "Bs", locale: "es-VE" },
+      CRC: { nombre: "Colón costarricense", simbolo: "₡", locale: "es-CR" },
+      USD: { nombre: "Dólar estadounidense", simbolo: "US$", locale: "en-US" },
+      EUR: { nombre: "Euro", simbolo: "€", locale: "es-ES" },
+      USDT: { nombre: "USDT (Tether)", simbolo: "USDT", locale: "en-US" }
+    },
+    MONEDA_POR_PAIS: { AR: "ARS", CL: "CLP", CO: "COP", MX: "MXN", PE: "PEN", UY: "UYU", ES: "EUR", VE: "VES", BO: "BOB", PY: "PYG", EC: "USD", CR: "CRC" },
+    // Moneda de un metodo: la declarada o la que se deduce de su pais
+    // (Internacional: Binance cobra en USDT, el resto en USD).
+    monedaDeMetodo: function (m) {
+      if (!m) return "ARS";
+      if (m.moneda && TW.MONEDAS[m.moneda]) return m.moneda;
+      var pais = m.pais || (m.ambito === "internacional" ? "INT" : "AR");
+      if (pais === "INT") return m.servicio === "Binance" ? "USDT" : "USD";
+      return TW.MONEDA_POR_PAIS[pais] || "ARS";
+    },
+    // Moneda nativa del sitio: la de sus precios.
+    monedaNativa: function (cfg) {
+      cfg = cfg || {};
+      if (cfg.moneda && TW.MONEDAS[cfg.moneda]) return cfg.moneda;
+      return TW.MONEDA_POR_PAIS[cfg.pais || "AR"] || "ARS";
+    },
+    // Monedas que el sitio acepta: las tildadas en su configuracion;
+    // la nativa siempre esta.
+    monedasAceptadas: function (cfg) {
+      var nat = TW.monedaNativa(cfg);
+      var lista = (cfg && Array.isArray(cfg.monedas)) ? cfg.monedas.filter(function (c) { return TW.MONEDAS[c]; }) : [];
+      if (lista.indexOf(nat) < 0) lista.unshift(nat);
+      return lista.length ? lista : [nat];
+    },
+    // Equivalente de un monto nativo en otra moneda, segun la
+    // cotizacion manual del dueno. Devuelve "" si no hay cotizacion.
+    equivalente: function (montoNativo, monedaDestino, cfg) {
+      var nat = TW.monedaNativa(cfg);
+      if (!monedaDestino || monedaDestino === nat) return "";
+      var cot = cfg && cfg.cotizaciones ? Number(cfg.cotizaciones[monedaDestino]) : 0;
+      if (!cot || !(Number(montoNativo) > 0)) return "";
+      return TW.precio(Number(montoNativo) / cot, monedaDestino);
+    },
+    // Precio con el simbolo y el formato de su moneda; vacio si no
+    // hay precio cargado.
     precio: function (valor, moneda) {
       if (valor === null || valor === undefined || valor === "") return "";
       var n = Number(valor);
       if (isNaN(n)) return "";
       if (n === 0) return "Gratis";
-      return "$ " + n.toLocaleString("es-AR") + (moneda && moneda !== "ARS" ? " " + moneda : "");
+      var info = TW.MONEDAS[moneda] || TW.MONEDAS.ARS;
+      var dec = Number.isInteger(n) ? 0 : 2;
+      var txt = n.toLocaleString(info.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      return moneda === "USDT" ? txt + " USDT" : info.simbolo + " " + txt;
     },
     // Escape basico para interpolar datos de usuarios en HTML.
     // Version liviana de una imagen publica de Cloudinary: pide el
@@ -479,13 +536,14 @@
       if (!m) return null;
       var pais = m.pais || (m.ambito === "internacional" ? "INT" : (paisSitio || "AR"));
       var tipo = m.tipo === "qr" ? "qr" : (m.tipo === "datos" ? "datos" : "link");
+      var monedaM = TW.monedaDeMetodo({ moneda: m.moneda, pais: pais, servicio: m.servicio });
       if (tipo === "datos") {
         var datos = Array.isArray(m.datos) ? m.datos.filter(function (d) { return d && d.valor; }).map(function (d) { return { etiqueta: d.etiqueta || "Dato", valor: String(d.valor) }; }) : [];
         if (!datos.length) return null;
-        return { servicio: m.servicio || "Otro", pais: pais, tipo: "datos", url: "", datos: datos, nota: m.nota || "" };
+        return { servicio: m.servicio || "Otro", pais: pais, tipo: "datos", url: "", datos: datos, nota: m.nota || "", moneda: monedaM };
       }
       if (!m.url) return null;
-      return { servicio: m.servicio || "Otro", pais: pais, tipo: tipo, url: m.url, nota: m.nota || "" };
+      return { servicio: m.servicio || "Otro", pais: pais, tipo: tipo, url: m.url, nota: m.nota || "", moneda: monedaM };
     },
     metodosDeSitio: function (cfg) {
       cfg = cfg || {};
@@ -734,33 +792,44 @@
     },
     // HTML de un grupo de metodos: botones para los links y figuras con
     // el nombre del servicio para los QR. Cada metodo lleva su icono.
-    htmlMetodosGrupo: function (metodos) {
+    htmlMetodosGrupo: function (metodos, ctx) {
       var notasDe = function (lista) {
         return lista.filter(function (m) { return m.nota; }).map(function (m) {
           return '<p class="s-metodo-nota"><strong>' + TW.esc(m.servicio || "Nota") + ":</strong> " + TW.esc(m.nota) + "</p>";
         }).join("");
       };
+      // Chip con la moneda del metodo y, si el dueno cargo cotizacion
+      // y hay un monto en juego, el equivalente a pagar en esa moneda.
+      var chipDe = function (m) {
+        var cod = TW.monedaDeMetodo(m);
+        return ' <span class="s-pago-moneda">' + TW.esc(cod) + "</span>";
+      };
+      var eqDe = function (m) {
+        if (!ctx || !ctx.cfg) return "";
+        var eq = TW.equivalente(ctx.monto, TW.monedaDeMetodo(m), ctx.cfg);
+        return eq ? '<p class="s-metodo-eq">Pagás ≈ <strong>' + TW.esc(eq) + "</strong></p>" : "";
+      };
       var links = metodos.filter(function (m) { return m.tipo !== "qr" && m.tipo !== "datos"; });
       var qrs = metodos.filter(function (m) { return m.tipo === "qr"; });
       var conDatos = metodos.filter(function (m) { return m.tipo === "datos"; });
       return (links.length ? '<div class="s-pagos-btns">' + links.map(function (m) {
-        return '<a class="btn s-pago-btn" href="' + TW.esc(m.url) + '" target="_blank" rel="noopener">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Pagar") + "</span></a>";
+        return '<a class="btn s-pago-btn" href="' + TW.esc(m.url) + '" target="_blank" rel="noopener">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Pagar") + "</span>" + chipDe(m) + "</a>" + eqDe(m);
       }).join("") + "</div>" + notasDe(links) : "") +
       (qrs.length ? '<div class="s-qrs">' + qrs.map(function (m) {
-        return '<figure class="s-qr-item"><figcaption>' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "QR") + '</span></figcaption>' +
-          '<img class="s-qr" src="' + TW.esc(m.url) + '" alt="Código QR de ' + TW.esc(m.servicio || "pago") + '"></figure>';
+        return '<figure class="s-qr-item"><figcaption>' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "QR") + "</span>" + chipDe(m) + '</figcaption>' +
+          '<img class="s-qr" src="' + TW.esc(m.url) + '" alt="Código QR de ' + TW.esc(m.servicio || "pago") + '">' + eqDe(m) + "</figure>";
       }).join("") + "</div>" + notasDe(qrs) : "") +
       (conDatos.length ? '<div class="s-datos-lista">' + conDatos.map(function (m) {
-        return '<div class="s-datos"><p class="s-datos-t">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span></p>" +
+        return '<div class="s-datos"><p class="s-datos-t">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span>" + chipDe(m) + "</p>" +
           (m.datos || []).map(function (d) {
             return '<p class="s-datos-fila"><span>' + TW.esc(d.etiqueta) + ":</span> <strong>" + TW.esc(d.valor) + "</strong></p>";
-          }).join("") + "</div>";
+          }).join("") + eqDe(m) + "</div>";
       }).join("") + "</div>" + notasDe(conDatos) : "");
     },
     // HTML completo: agrupa por pais si hay mas de uno (primero el del
     // sitio, Internacional al final), con el nombre del pais como
     // encabezado de cada grupo.
-    htmlMetodos: function (metodos, paisSitio) {
+    htmlMetodos: function (metodos, paisSitio, ctx) {
       if (!metodos || !metodos.length) return "";
       var orden = [];
       var grupos = {};
@@ -769,14 +838,14 @@
         if (!grupos[p]) { grupos[p] = []; orden.push(p); }
         grupos[p].push(m);
       });
-      if (orden.length <= 1) return TW.htmlMetodosGrupo(metodos);
+      if (orden.length <= 1) return TW.htmlMetodosGrupo(metodos, ctx);
       orden.sort(function (a, b) {
         var pa = a === (paisSitio || "AR") ? 0 : (a === "INT" ? 2 : 1);
         var pb = b === (paisSitio || "AR") ? 0 : (b === "INT" ? 2 : 1);
         return pa - pb;
       });
       return orden.map(function (p) {
-        return '<p class="s-pagos-sub">' + TW.esc(TW.nombrePais(p)) + "</p>" + TW.htmlMetodosGrupo(grupos[p]);
+        return '<p class="s-pagos-sub">' + TW.esc(TW.nombrePais(p)) + "</p>" + TW.htmlMetodosGrupo(grupos[p], ctx);
       }).join("");
     },
     // Flujo de pago en MODAL: los metodos NO se muestran al entrar a
@@ -784,13 +853,13 @@
     // centro con los paises disponibles (o Internacional); elige el
     // suyo y recien ahi ve los metodos de ese pais, cada uno con su
     // icono, junto con las instrucciones del item.
-    htmlPagosInteractivo: function (metodos, paisSitio, instrucciones) {
+    htmlPagosInteractivo: function (metodos, paisSitio, instrucciones, ctx) {
       metodos = metodos || [];
       if (!metodos.length && !instrucciones) return "";
       TW._pagos = TW._pagos || {};
       TW._pgN = (TW._pgN || 0) + 1;
       var clave = "pg" + TW._pgN;
-      TW._pagos[clave] = metodos;
+      TW._pagos[clave] = { metodos: metodos, ctx: ctx || null };
       var paises = [];
       metodos.forEach(function (m) { var p = m.pais || "INT"; if (paises.indexOf(p) === -1) paises.push(p); });
       paises.sort(function (a, b) {
@@ -815,12 +884,14 @@
       var abrir = contenedor.querySelector(".pg-abrir");
       var fondo = contenedor.querySelector(".pg-modal-fondo");
       if (!abrir || !fondo) return;
-      var metodos = (TW._pagos || {})[contenedor.dataset.pg] || [];
+      var entrada = (TW._pagos || {})[contenedor.dataset.pg] || {};
+      var metodos = entrada.metodos || [];
+      var ctx = entrada.ctx || null;
       var destino = fondo.querySelector(".pg-metodos");
       var botones = fondo.querySelectorAll(".pg-pais");
       function elegir(p) {
         botones.forEach(function (b) { b.classList.toggle("activo", b.dataset.pais === p); });
-        if (destino) destino.innerHTML = TW.htmlMetodosGrupo(metodos.filter(function (m) { return (m.pais || "INT") === p; }));
+        if (destino) destino.innerHTML = TW.htmlMetodosGrupo(metodos.filter(function (m) { return (m.pais || "INT") === p; }), ctx);
       }
       function cerrar() { fondo.hidden = true; document.body.style.overflow = ""; }
       abrir.addEventListener("click", function () {

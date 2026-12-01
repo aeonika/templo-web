@@ -578,6 +578,9 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .s-pago-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .s-pago-letra { margin: auto; font-weight: 700; font-size: .8rem; color: var(--acento); }
 .s-pago-btn { display: inline-flex; align-items: center; gap: 9px; }
+.s-pago-moneda { font-size: .72rem; font-weight: 700; letter-spacing: .04em; border: 1px solid currentColor; border-radius: 999px; padding: 1px 7px; opacity: .85; white-space: nowrap; }
+.s-metodo-eq { margin: 6px 0 0; font-size: .9rem; color: var(--muted); }
+.s-qr-item .s-metodo-eq { text-align: center; }
 .s-qr-item figcaption { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .s-datos-t { display: flex; align-items: center; gap: 8px; }
 .s-comp-fila input[type="text"], .s-comp-fila select { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 10px; padding: 9px 12px; font: inherit; }

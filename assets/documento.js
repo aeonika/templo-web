@@ -97,7 +97,7 @@
   var comprobanteHtml = "";
   if (!gratis && !acceso) {
     var metodos = TW.metodosEfectivos(doc, sitio.config);
-    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago);
+    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, { monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config });
     if (usuario) {
       comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
@@ -112,8 +112,8 @@
   var infoDoc =
     '<p class="s-tipo">Documento</p><h1>' + TW.esc(doc.titulo) + "</h1>" +
     (doc.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(doc.descripcion) + "</div>" : "") +
-    '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, doc.moneda)) + "</p>" +
-    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, doc.moneda) + '</strong></p>' : "") + campoCodigoHtml +
+    '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, TW.monedaNativa(sitio.config))) + "</p>" +
+    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + campoCodigoHtml +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
     pagosHtml + comprobanteHtml;

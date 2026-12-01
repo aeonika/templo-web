@@ -41,7 +41,7 @@
     var resumen = m.tipo === "datos" ? (m.datos || []).map(function (d) { return d.etiqueta + ": " + d.valor; }).join(" · ") : (m.url || "");
     return "<div class='mt-card'>" + logoMetodoHtml(m.servicio) +
       "<div class='mt-card-info'><strong>" + esc(m.servicio || "Método") + "</strong>" +
-      "<span class='mt-card-meta'>" + esc(TW.nombrePais(m.pais || "INT")) + " · " + tipoTxt + "</span>" +
+      "<span class='mt-card-meta'>" + esc(TW.nombrePais(m.pais || "INT")) + " · " + tipoTxt + " · " + esc(TW.monedaDeMetodo(m)) + "</span>" +
       "<span class='mt-card-url'>" + esc(resumen) + "</span></div>" +
       (m.tipo === "qr" && m.url ? "<img class='mt-card-qr' src='" + esc(m.url) + "' alt=''>" : "") +
       "<div class='mt-card-acciones'><button type='button' class='btn btn-fantasma btn-chico' data-mt-edit='" + i + "'>Editar</button>" +
@@ -72,6 +72,7 @@
       var o = { servicio: m.servicio, pais: m.pais, tipo: m.tipo, url: m.url || "" };
       if (m.tipo === "datos") o.datos = m.datos;
       if (m.nota) o.nota = m.nota;
+      o.moneda = TW.monedaDeMetodo(m);
       return o;
     });
   }
@@ -81,6 +82,8 @@
   // libre). Paso 3: link de pago o codigo QR.
   var mtModalEstado = null;
   function paisDelSitio() { return (sitio && sitio.config && sitio.config.pais) || "AR"; }
+  function monSitio() { return TW.monedaNativa(sitio && sitio.config); }
+  function monedasSitio() { return TW.monedasAceptadas(sitio && sitio.config); }
   function serviciosDePais(cod) {
     var p = TW.PAISES[cod];
     return (p ? p.servicios.map(function (s) { return s.n; }) : []).concat(["Otro"]);
@@ -100,6 +103,8 @@
       "<div id='mtm-qr-wrap' hidden><div class='c-fondo-fila'><img class='c-mini' id='mtm-qr-prev' alt='' hidden>" +
       "<label class='btn btn-fantasma c-subir'>Subir imagen del QR<input type='file' id='mtm-qr-file' accept='image/*' hidden></label></div>" +
       "<label>o pegá la URL del QR <input type='text' id='mtm-url-qr' placeholder='https://…'></label><p class='c-ayuda' id='mtm-qr-estado'></p></div>" +
+      "<label>Moneda de este método <select id='mtm-moneda'></select></label>" +
+      "<p class='c-ayuda'>La moneda en la que cobrás con este método. Se propone sola según el país y el servicio; cambiala si cobrás en otra.</p>" +
       "<label>Instrucciones de pago (opcional) <input type='text' id='mtm-nota' placeholder='Ej.: enviá el pago como donación y subí el comprobante'></label>" +
       "<p class='p-error' id='mtm-error'></p>" +
       "<div class='p-acciones'><button type='button' class='btn btn-primario' id='mtm-guardar'>Guardar método</button>" +
@@ -148,6 +153,11 @@
         est.textContent = "QR subido.";
       }).catch(function (e2) { est.textContent = "No se pudo subir: " + e2.message; });
     });
+    document.querySelector("#mtm-moneda").addEventListener("change", function () {
+      if (!mtModalEstado) return;
+      mtModalEstado.moneda = this.value;
+      mtModalEstado.monedaManual = true;
+    });
     document.querySelector("#mtm-guardar").addEventListener("click", function () {
       var st = mtModalEstado;
       if (!st) return;
@@ -165,6 +175,7 @@
         if (!url) { err.textContent = st.tipo === "qr" ? "Subí la imagen del QR o pegá su URL." : "Pegá el link de pago."; return; }
         nuevo = { servicio: servicio, pais: st.pais, tipo: st.tipo, url: url };
       }
+      nuevo.moneda = (document.querySelector("#mtm-moneda") || {}).value || TW.monedaDeMetodo(nuevo);
       var notaTx = document.querySelector("#mtm-nota").value.trim();
       if (notaTx) nuevo.nota = notaTx;
       if (st.indice < 0) {
@@ -214,6 +225,15 @@
     var urlQr = document.querySelector("#mtm-url-qr").value;
     prev.src = urlQr || "";
     prev.hidden = !urlQr;
+    // Moneda del metodo: la elegida a mano o la que se deduce del
+    // pais y el servicio. Las opciones son las monedas del sitio.
+    if (!st.monedaManual) st.moneda = TW.monedaDeMetodo({ pais: st.pais, servicio: st.servicio });
+    var aceptadas = monedasSitio();
+    if (aceptadas.indexOf(st.moneda) < 0) aceptadas = aceptadas.concat([st.moneda]);
+    document.querySelector("#mtm-moneda").innerHTML = aceptadas.map(function (cod) {
+      var inf = TW.MONEDAS[cod];
+      return "<option value='" + cod + "'" + (st.moneda === cod ? " selected" : "") + ">" + cod + " · " + esc(inf ? inf.nombre : cod) + "</option>";
+    }).join("");
     document.querySelector("#mtm-error").textContent = "";
   }
   function abrirModalMetodo(editor, indice) {
@@ -233,7 +253,9 @@
       pais: pais,
       servicio: esConocido ? serv : "Otro",
       tipo: base ? base.tipo : "link",
-      valores: valores
+      valores: valores,
+      moneda: base ? TW.monedaDeMetodo(base) : null,
+      monedaManual: !!base
     };
     document.querySelector("#mtm-otro").value = esConocido ? "" : serv;
     document.querySelector("#mtm-url").value = base && base.tipo === "link" ? base.url : "";
@@ -1241,8 +1263,8 @@
         var prev = cont.querySelector(".af-prev");
         function pintarPrev(it) {
           var precioHtml = "";
-          if (it.oferta != null && it.precio != null && Number(it.oferta) < Number(it.precio)) precioHtml = "<s>" + esc(TW.precio(it.precio, it.moneda)) + "</s> <strong>" + esc(TW.precio(it.oferta, it.moneda)) + "</strong>";
-          else precioHtml = "<strong>" + esc(TW.precio(it.precio, it.moneda)) + "</strong>";
+          if (it.oferta != null && it.precio != null && Number(it.oferta) < Number(it.precio)) precioHtml = "<s>" + esc(TW.precio(it.precio, monSitio())) + "</s> <strong>" + esc(TW.precio(it.oferta, monSitio())) + "</strong>";
+          else precioHtml = "<strong>" + esc(TW.precio(it.precio, monSitio())) + "</strong>";
           prev.innerHTML = (it.img ? "<img class='af-prev-img' src='" + esc(TW.imgUrl(it.img, 200)) + "' alt=''>" : "<span class='af-prev-img af-prev-vacia'></span>") +
             "<div class='af-prev-info'><p class='af-prev-t'>" + esc(it.titulo) + "</p>" +
             (it.desc ? "<p class='af-prev-d'>" + esc(it.desc) + "</p>" : "") +
@@ -1884,7 +1906,7 @@
       ],
       resumen: function (x) {
         var st = TW.stockTotalProd(x);
-        return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, x.moneda) +
+        return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, monSitio()) +
           (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? " · OFERTA" : "") +
           (x.categoria ? " · " + x.categoria : "") +
           (st !== null ? (st <= 0 ? " · SIN STOCK" : " · stock " + st) : "") +
@@ -1918,7 +1940,7 @@
         { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
       ],
       resumen: function (x) {
-        return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, x.moneda) +
+        return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, monSitio()) +
           (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? " · OFERTA" : "") +
           (x.categoria ? " · " + x.categoria : "") +
           (x.destacado ? " · destacado" : "") + (x.publicado ? "" : " · borrador");
@@ -1970,7 +1992,7 @@
         { k: "cloudinary_id", et: "ID de Cloudinary (documentos pagos)", tipo: "text" },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
-      resumen: function (x) { return Number(x.precio) === 0 ? "Gratis" : TW.precio(x.precio, x.moneda); }
+      resumen: function (x) { return Number(x.precio) === 0 ? "Gratis" : TW.precio(x.precio, monSitio()); }
     },
     cursos: {
       titulo: "Cursos y talleres", tabla: "cursos", orden: "creado", nuevoTexto: "Nuevo curso",
@@ -1989,7 +2011,7 @@
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
-      resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, x.moneda) : "Gratis") + (x.publicado ? "" : " · borrador"); }
+      resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, monSitio()) : "Gratis") + (x.publicado ? "" : " · borrador"); }
     },
     lecciones: {
       titulo: "Lecciones", tabla: "lecciones", orden: "orden", nuevoTexto: "Nueva lección",
@@ -3106,7 +3128,7 @@
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
-              var cabG = "<span class='g-metodo-t'>" + TW.logoMetodoHtml(m.servicio || "") + "<strong>" + esc(m.servicio) + "</strong></span>";
+              var cabG = "<span class='g-metodo-t'>" + TW.logoMetodoHtml(m.servicio || "") + "<strong>" + esc(m.servicio) + "</strong>" + (m.moneda && m.moneda !== "ARS" ? " <span class='g-metodo-mon'>" + esc(m.moneda) + "</span>" : "") + "</span>";
               if (m.tipo === "datos") return "<div class='g-metodo'>" + cabG + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + notaG + "</div>";
               if (m.tipo === "qr") return "<div class='g-metodo'>" + cabG + "<img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'>" + notaG + "</div>";
               return "<div class='g-metodo'>" + cabG + "<a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a>" + notaG + "</div>";
@@ -3475,6 +3497,14 @@
       Object.keys(TW.PAISES).filter(function (cod) { return cod !== "INT"; }).map(function (cod) { return "<option value='" + cod + "'" + ((configSitio.pais || "AR") === cod ? " selected" : "") + ">" + TW.PAISES[cod].nombre + "</option>"; }).join("") +
       "</select></label>" +
       "<p class='p-ayuda'>Es el país principal de tu página: al agregar un método, primero salen los servicios de ese país. Igual podés sumar métodos de otros países e internacionales.</p>" +
+      "<div class='p-dos'><label>Moneda de tus precios <select name='moneda' id='c-moneda'>" +
+      Object.keys(TW.MONEDAS).map(function (cod) { return "<option value='" + cod + "'" + (TW.monedaNativa(configSitio) === cod ? " selected" : "") + ">" + cod + " · " + TW.MONEDAS[cod].nombre + "</option>"; }).join("") +
+      "</select></label></div>" +
+      "<p class='p-ayuda'>Todos tus precios se cargan y se muestran en esta moneda. Cada método de pago, además, declara en qué moneda cobra (abajo, al editarlo).</p>" +
+      "<p class='mtm-paso'>Monedas que aceptás</p><div class='c-monedas' id='c-monedas'>" +
+      Object.keys(TW.MONEDAS).map(function (cod) { return "<label class='p-inline'><input type='checkbox' name='moneda_aceptada' value='" + cod + "'" + (TW.monedasAceptadas(configSitio).indexOf(cod) >= 0 ? " checked" : "") + "> " + cod + " · " + TW.MONEDAS[cod].nombre + "</label>"; }).join("") +
+      "</div>" +
+      "<div id='c-cotizaciones'></div>" +
       "<div class='mt-editor' id='c-metodos'><div class='mt-cards'></div>" +
       "<button type='button' class='btn btn-fantasma' id='c-metodo-agregar' data-mt-add>+ Agregar método</button></div></div>" +
       "</div>" +
@@ -3641,6 +3671,27 @@
       }).catch(function (e2) { if (pfEst) pfEst.textContent = "No se pudo subir: " + e2.message; });
     });
     crearEditorMetodos($("#c-metodos"), metodosSitio);
+    // Cotizaciones manuales: una fila por cada moneda aceptada que no
+    // sea la de los precios («1 USD = $ …»). Si el dueno la carga, el
+    // cliente ve el equivalente junto al metodo; si no, solo la moneda.
+    (function () {
+      var caja = $("#c-cotizaciones"), selMon = $("#c-moneda"), listaMon = $("#c-monedas");
+      if (!caja || !selMon || !listaMon) return;
+      var cots = (configSitio && configSitio.cotizaciones) || {};
+      function pintarCots() {
+        caja.querySelectorAll("input[name^='cot_']").forEach(function (inp) { if (inp.value) cots[inp.name.slice(4)] = inp.value; });
+        var nat = selMon.value;
+        var filas = [];
+        listaMon.querySelectorAll("input[name='moneda_aceptada']:checked").forEach(function (cb) {
+          if (cb.value === nat) return;
+          filas.push("<label class='p-inline'>1 " + cb.value + " = <input type='number' name='cot_" + cb.value + "' min='0' step='any' value='" + esc(cots[cb.value] || "") + "'> " + esc((TW.MONEDAS[nat] || {}).nombre || nat) + "</label>");
+        });
+        caja.innerHTML = filas.length ? "<p class='mtm-paso'>Cotización (opcional)</p>" + filas.join("") + "<p class='p-ayuda'>Si cargás la cotización, el cliente ve el equivalente junto al método («Pagás ≈ US$ 31»). Si la dejás vacía, el método solo muestra su moneda y el equivalente lo acordás vos.</p>" : "";
+      }
+      selMon.addEventListener("change", pintarCots);
+      listaMon.addEventListener("change", pintarCots);
+      pintarCots();
+    })();
     var fFile = $("#c-fondo-file"), fUrl = $("#c-fondo-url"), fMini = $("#c-fondo-mini"), fEst = $("#c-fondo-estado");
     if (fFile) fFile.addEventListener("change", function () {
       var arch = fFile.files[0];
@@ -3882,6 +3933,9 @@
           texto_boton_servicio: (f.get("texto_boton_servicio") || "").trim() || null,
           gestion_whatsapp: !!f.get("gestion_whatsapp"),
           pais: f.get("pais") || "AR",
+          moneda: f.get("moneda") || "ARS",
+          monedas: (function () { var l = f.getAll("moneda_aceptada"); var mn = f.get("moneda") || "ARS"; if (l.indexOf(mn) < 0) l.unshift(mn); return l; })(),
+          cotizaciones: (function () { var o = {}; f.getAll("moneda_aceptada").forEach(function (c) { var v = Number(f.get("cot_" + c)); if (v > 0) o[c] = v; }); return o; })(),
           metodos_pago: leerMetodosDe(document.getElementById("c-metodos")),
           pago_mp: null,
           pago_paypal: null,

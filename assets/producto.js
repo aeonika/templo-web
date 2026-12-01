@@ -53,6 +53,7 @@
 
   var usuario = await TW.usuario();
   var wa = sitio.whatsapp ? "https://wa.me/" + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, me interesa: " + p.nombre) : "";
+  var MON = TW.monedaNativa(sitio.config);
 
   var tipo = { fisico: "Producto físico", digital: "Producto digital", servicio: "Servicio" }[p.tipo] || "";
   var ahora = Date.now();
@@ -62,10 +63,10 @@
   if (p.precio != null) {
     if (enOferta) {
       var dto = Math.round((1 - Number(p.precio_oferta) / Number(p.precio)) * 100);
-      precioHtml = '<p class="s-precio s-precio-grande"><span class="s-tachado">' + TW.precio(p.precio, p.moneda) + '</span> <span class="s-oferta">' + TW.precio(p.precio_oferta, p.moneda) + '</span> <span class="s-badge s-badge-oferta">−' + dto + "%</span></p>" +
+      precioHtml = '<p class="s-precio s-precio-grande"><span class="s-tachado">' + TW.precio(p.precio, MON) + '</span> <span class="s-oferta">' + TW.precio(p.precio_oferta, MON) + '</span> <span class="s-badge s-badge-oferta">−' + dto + "%</span></p>" +
         (finOferta ? '<p class="s-pagos-nota">Oferta flash hasta el ' + new Date(p.oferta_hasta).toLocaleDateString("es") + ".</p>" : "");
     } else {
-      precioHtml = '<p class="s-precio s-precio-grande">' + TW.precio(p.precio, p.moneda) + "</p>";
+      precioHtml = '<p class="s-precio s-precio-grande">' + TW.precio(p.precio, MON) + "</p>";
     }
   }
   var refDet = null, precioRef = null, descRef = 0;
@@ -87,7 +88,7 @@
       if (rProgDet.data) campoCodigoHtml = TW.campoCodigoHtml(sitio.id);
     } catch (e) {}
   }
-  if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, p.moneda) + '</strong></p>';
+  if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, MON) + '</strong></p>';
   precioHtml += campoCodigoHtml;
   var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;
@@ -156,7 +157,7 @@
   }
   var pagosHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
-    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago);
+    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, { monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config });
   }
   var comprobanteHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
@@ -296,7 +297,7 @@
           "<button class='btn btn-acento' id='m-comp-enviar' type='button'>Enviar comprobante y solicitar el turno</button></div>" +
           "<p class='s-comp-estado' id='m-comp-estado'></p></div>";
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
-        zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago);
+        zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, { monto: Number(p.precio), cfg: sitio.config });
         TW.conectarPagosInteractivo(zonaPagos.querySelector(".pg"), sitio.config && sitio.config.pais);
         zonaAccion.querySelector("#m-comp-enviar").addEventListener("click", async function () {
           var est = zonaAccion.querySelector("#m-comp-estado");
@@ -413,7 +414,7 @@
   // ---------- carrito: cantidad, talle y agregar
   if (wa && !agotado && p.tipo === "fisico" && TW.iniciarCarrito) {
     var catDet = {};
-    catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: colsDet, stock: st };
+    catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: MON, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: colsDet, stock: st };
     TW.iniciarCarrito(sitio, catDet);
     var cantDet = 1;
     var nDet = document.getElementById("car-n");
