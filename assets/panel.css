@@ -557,3 +557,9 @@ body.con-drawer { overflow: hidden; }
 .e-sec-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--color-accent); }
 .e-sec-num { flex: 0 0 44px; text-align: right; font-weight: 700; font-size: 13px; }
 @media (max-width: 560px) { .e-sec-nom { flex-basis: 104px; } }
+
+/* Formulario CRUD por secciones (2026-12-01) */
+.p-seccion { border-top: 1px solid var(--color-rule, #d8d8de); margin-top: 20px; padding-top: 14px; }
+.p-seccion:first-of-type { border-top: 0; margin-top: 6px; padding-top: 0; }
+.p-seccion-t { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted, #5a5a66); }
+#cr-f .p-acciones { position: sticky; bottom: 0; background: var(--color-paper-3, #fff); padding: 12px 0 6px; margin-top: 18px; }

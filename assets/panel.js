@@ -1123,29 +1123,28 @@
       bajada: "Físicos, digitales o servicios. Si el producto es digital, cargá su entrega con el botón «Subir archivo» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pueden pagar por adelantado; los físicos y los servicios se venden por WhatsApp (confirmás el stock o pasás el presupuesto antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
       archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true },
       campos: [
-        { k: "nombre", et: "Nombre", tipo: "text" },
+        { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["fisico", "Físico"], ["digital", "Digital"], ["servicio", "Servicio"]] },
         { k: "categoria", et: "Categoría", tipo: "categoria" },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
-        { k: "imagen_url", et: "Imagen", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
-        { k: "precio", et: "Precio (vacío = a consultar)", tipo: "number" },
+        { k: "imagen_url", et: "Imagen principal", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
+        { k: "galeria", et: "Más imágenes (galería del detalle)", tipo: "galeria", max: 2, soloTipo: ["fisico", "digital"], ayuda: "La imagen principal + hasta 2 más: máximo 3 imágenes por producto." },
+        { k: "precio", et: "Precio (vacío = a consultar)", tipo: "number", seccion: "Precio y stock" },
         { k: "precio_oferta", et: "Precio de oferta (opcional)", tipo: "number" },
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
-        { k: "stock", et: "Stock total (vacío = sin control de stock)", tipo: "number" },
-        { k: "variantes", et: "Talles y stock por talle", tipo: "talles2" },
-        { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio." },
-        { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", desc: "Solo para físicos y servicios: si tu sitio los vende solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
-        { k: "entrega_url", et: "Entrega digital — URL pública (solo digitales gratis)", tipo: "text", desc: "El link que descarga el cliente de un digital gratuito. Con «Subir archivo» se completa solo." },
-        { k: "entrega_cloudinary_id", et: "Entrega digital — ID de Cloudinary (solo digitales pagos)", tipo: "text", desc: "El archivo privado que se entrega con enlace temporal cuando se aprueba el pago. Con «Subir archivo» se completa solo." },
+        { k: "stock", et: "Stock total (vacío = sin control de stock)", tipo: "number", soloTipo: ["fisico"] },
+        { k: "variantes", et: "Talles y stock por talle", tipo: "talles2", soloTipo: ["fisico"] },
+        { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
+        { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", soloTipo: ["fisico", "servicio"], desc: "Si tu sitio vende los físicos y servicios solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
+        { k: "entrega_url", et: "Link de descarga (solo digitales gratis)", tipo: "text", soloTipo: ["digital"], desc: "El link que descarga el cliente de un digital gratuito. Con «Subir archivo» se completa solo; el archivo de un digital pago se entrega solo al aprobarse el pago, sin que toques nada." },
+        { k: "entrega_cloudinary_id", tipo: "oculto" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
-        { k: "galeria", et: "Más imágenes (galería de la pantalla de detalle)", tipo: "galeria", max: 2, ayuda: "La imagen principal + hasta 2 más: máximo 3 imágenes por producto. En los servicios se muestra solo la imagen principal." },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
-        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
-        { k: "orden", et: "Orden", tipo: "number" },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
       resumen: function (x) {
@@ -1243,6 +1242,9 @@
 
   function campoHtml(c, valor) {
     var v = valor !== undefined && valor !== null ? valor : (c.def !== undefined ? c.def : "");
+    if (c.tipo === "oculto") {
+      return '<input type="hidden" name="' + c.k + '" value="' + esc(v) + '">';
+    }
     if (c.tipo === "check") {
       return '<label class="check"><input type="checkbox" name="' + c.k + '"' + (v ? " checked" : "") + "> " + c.et + "</label>";
     }
@@ -1684,10 +1686,24 @@
       var caja = $("#cr-form");
       if (!formVisible) { caja.hidden = true; caja.innerHTML = ""; return; }
       caja.hidden = false;
+      var partesForm = [], seccionActual = null;
+      cfg.campos.forEach(function (c) {
+        var htmlCampo = campoHtml(c, c.k === "flash" ? !!(editando && editando.oferta_hasta) : (editando ? editando[c.k] : undefined));
+        if (c.seccion) {
+          if (c.seccion !== seccionActual) {
+            if (seccionActual !== null) partesForm.push("</div>");
+            partesForm.push('<div class="p-seccion"><h4 class="p-seccion-t">' + c.seccion + "</h4>");
+            seccionActual = c.seccion;
+          }
+          partesForm.push(htmlCampo);
+        } else {
+          if (seccionActual !== null) { partesForm.push("</div>"); seccionActual = null; }
+          partesForm.push(htmlCampo);
+        }
+      });
+      if (seccionActual !== null) partesForm.push("</div>");
       caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3><form id='cr-f'>" +
-        cfg.campos.map(function (c) {
-          return campoHtml(c, c.k === "flash" ? !!(editando && editando.oferta_hasta) : (editando ? editando[c.k] : undefined));
-        }).join("") +
+        partesForm.join("") +
         (cfg.archivo ? '<label>Subir archivo a Cloudinary <input type="file" id="cr-archivo"></label>' +
           '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago se sube como privado y se completa el ID; si es gratis, la URL pública.</p>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
@@ -1715,11 +1731,6 @@
           if (prev) { prev.src = txt.value; prev.hidden = !txt.value; }
         });
       });
-      if (cfg.tabla === "productos" && sitio.config && sitio.config.talle_sistema === "ninguno") {
-        var inpV = caja.querySelector('[name="variantes"]');
-        var campoV = inpV ? inpV.closest(".c-campo") : null;
-        if (campoV) campoV.style.display = "none";
-      }
       // Los editores de metodos de pago y de galeria existen en
       // productos, cursos y documentos: se conectan para todo CRUD
       // (cada preparar* no hace nada si su editor no esta en el form).
@@ -1729,15 +1740,28 @@
       if (cfg.tabla === "productos") {
         prepararCats(caja);
         prepararTalles(caja, editando && Array.isArray(editando.variantes) ? editando.variantes : []);
-        // Los servicios muestran una sola imagen: sin galeria.
+        // Cada campo con soloTipo se muestra solo para los tipos que
+        // le corresponden (stock y talles: fisico; entrega: digital;
+        // galeria: fisico y digital; pago anticipado: fisico y
+        // servicio). Lo oculto se sigue guardando tal cual estaba.
         var selTipo = caja.querySelector('[name="tipo"]');
-        var edGal = caja.querySelector("[data-galeria]");
-        var campoGal = edGal ? edGal.closest(".c-campo") : null;
-        if (selTipo && campoGal) {
-          var syncTipo = function () { campoGal.style.display = selTipo.value === "servicio" ? "none" : ""; };
-          selTipo.addEventListener("change", syncTipo);
-          syncTipo();
-        }
+        var envoltorio = function (k2) {
+          var el2 = caja.querySelector('[name="' + k2 + '"]');
+          return el2 ? el2.closest("label, .c-campo, .c-switch-fila") : null;
+        };
+        var syncTipos = function () {
+          var tAct = selTipo ? selTipo.value : "fisico";
+          cfg.campos.forEach(function (c2) {
+            if (!c2.soloTipo) return;
+            var w2 = envoltorio(c2.k);
+            if (w2) w2.style.display = c2.soloTipo.indexOf(tAct) >= 0 ? "" : "none";
+          });
+          if (sitio.config && sitio.config.talle_sistema === "ninguno") {
+            var wv = envoltorio("variantes");
+            if (wv) wv.style.display = "none";
+          }
+        };
+        if (selTipo) { selTipo.addEventListener("change", syncTipos); syncTipos(); }
         var swFlash = caja.querySelector('[name="flash"]');
         if (swFlash) {
           var syncFlash = function () {
