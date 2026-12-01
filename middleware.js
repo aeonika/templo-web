@@ -97,11 +97,11 @@ export default async function middleware(req) {
       "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada");
     var itemFila = Promise.resolve(null);
     if (esItem && seccion === "producto") itemFila = fila("productos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion");
+      "&select=sitio_id,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion,og_imagen_url");
     if (esItem && seccion === "curso") itemFila = fila("cursos", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion,og_imagen_url");
     if (esItem && seccion === "documento") itemFila = fila("documentos_indice", "id=eq." + encodeURIComponent(itemId) +
-      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion");
+      "&select=sitio_id,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion,og_imagen_url");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : "d") + "=" + encodeURIComponent(itemId);
@@ -140,7 +140,7 @@ export default async function middleware(req) {
       m.titulo = plano(item.seo_titulo) || (item.nombre + " · " + sitio.nombre);
       m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
         : cortar(plano(item.descripcion) || (item.nombre + " en " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || imgSitio;
+      m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.tipoOg = "product";
       m.jsonld = { "@context": "https://schema.org", "@type": "Product",
         name: item.nombre, description: m.desc, url: canon };
@@ -153,7 +153,7 @@ export default async function middleware(req) {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
       m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
         : cortar(plano(item.descripcion) || (item.titulo + " — un curso de " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || imgSitio;
+      m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.jsonld = { "@context": "https://schema.org", "@type": "Course",
         name: item.titulo, description: m.desc, url: canon,
         provider: { "@type": "Organization", name: sitio.nombre } };
@@ -165,7 +165,7 @@ export default async function middleware(req) {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
       m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
         : cortar(plano(item.descripcion) || (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
-      m.imagen = item.imagen_url || imgSitio;
+      m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.tipoOg = "product";
       m.jsonld = { "@context": "https://schema.org", "@type": "Product",
         name: item.titulo, description: m.desc, url: canon };

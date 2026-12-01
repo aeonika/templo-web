@@ -169,7 +169,7 @@ create table if not exists public.documentos (
 -- La fila completa de `documentos` (con cloudinary_id) queda protegida
 -- por RLS; esta vista solo expone lo que un visitante puede ver.
 create or replace view public.documentos_indice as
-  select id, sitio_id, titulo, descripcion, precio, moneda, link_pago, creado, pagos_modo, metodos_pago, instrucciones_pago, imagen_url, seo_titulo, seo_descripcion
+  select id, sitio_id, titulo, descripcion, precio, moneda, link_pago, creado, pagos_modo, metodos_pago, instrucciones_pago, imagen_url, seo_titulo, seo_descripcion, og_imagen_url
   from public.documentos where publicado;
 grant select on public.documentos_indice to anon, authenticated;
 
@@ -764,3 +764,9 @@ alter table public.cursos add column if not exists seo_titulo text;
 alter table public.cursos add column if not exists seo_descripcion text;
 alter table public.documentos add column if not exists seo_titulo text;
 alter table public.documentos add column if not exists seo_descripcion text;
+
+-- 2026-11-30: imagen para compartir (Open Graph) propia por item:
+-- si el item tiene la suya, manda sobre su foto al compartirlo.
+alter table public.productos add column if not exists og_imagen_url text;
+alter table public.cursos add column if not exists og_imagen_url text;
+alter table public.documentos add column if not exists og_imagen_url text;
