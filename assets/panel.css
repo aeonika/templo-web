@@ -470,6 +470,28 @@ body.con-drawer { overflow: hidden; }
 .t-chip { border: 1px solid var(--color-rule); background: var(--color-paper-3); color: var(--color-ink); border-radius: var(--radius-pill); padding: var(--space-2xs) var(--space-sm); font: 600 13px var(--font-body); cursor: pointer; }
 .t-chip:hover { border-color: var(--color-accent); }
 .t-chip.ya { opacity: 0.45; }
+.t-nuevo, .cl-nuevo { display: flex; gap: var(--space-xs); align-items: center; margin-top: var(--space-sm); flex-wrap: wrap; }
+.t-nuevo input[type="text"], .cl-nuevo input[type="text"] { flex: 1; min-width: 140px; }
+.cl-plantillas { display: flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; margin-top: var(--space-sm); }
+.cl-chip { display: inline-flex; align-items: center; gap: 6px; }
+.cl-punto { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--color-rule); flex: none; }
+.cl-chip.ya { opacity: 0.45; }
+.cl-filas { display: grid; gap: var(--space-xs); margin-top: var(--space-sm); }
+.cl-filas:empty { display: none; }
+.cl-fila { display: flex; align-items: center; gap: var(--space-sm); background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-inner); padding: var(--space-xs) var(--space-sm); flex-wrap: wrap; }
+.cl-muestra { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--color-rule); flex: none; }
+.cl-nombre { flex: 1; min-width: 110px; }
+.cl-hex { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--color-rule); border-radius: var(--radius-inner); background: var(--color-paper); cursor: pointer; }
+.cl-nuevo input[type="color"] { width: 44px; height: 38px; padding: 2px; border: 1px solid var(--color-rule); border-radius: var(--radius-inner); background: var(--color-paper); cursor: pointer; }
+.cl-talles { width: 100%; border-top: 1px dashed var(--color-rule); padding-top: var(--space-xs); display: grid; gap: var(--space-xs); }
+.cl-talles[hidden] { display: none; }
+.cl-t-filas { display: grid; gap: var(--space-2xs); }
+.cl-t-filas:empty { display: none; }
+.cl-t-fila { display: flex; align-items: center; gap: var(--space-sm); }
+.cl-t-nombre { width: 110px; }
+.cl-t-nuevo { display: flex; gap: var(--space-xs); align-items: center; }
+.cl-t-input { width: 130px; }
+.cl-ayuda { font-size: 12.5px; color: var(--color-muted); margin: 0; }
 .t-custom { display: flex; gap: var(--space-xs); margin-top: var(--space-sm); }
 .t-custom input { flex: 1; }
 

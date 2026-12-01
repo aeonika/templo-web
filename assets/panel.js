@@ -1281,6 +1281,7 @@
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "stock", et: "Stock total (vacío = sin control de stock)", tipo: "number", soloTipo: ["fisico"] },
         { k: "variantes", et: "Talles y stock por talle", tipo: "talles2", soloTipo: ["fisico"] },
+        { k: "colores", et: "Colores y stock por color", tipo: "colores", soloTipo: ["fisico"] },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El producto aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "pago_anticipado", et: "Permitir el pago anticipado en este ítem", tipo: "switch", soloTipo: ["fisico"], desc: "Si tu sitio vende los físicos y servicios solo por WhatsApp, con esto este ítem puntual sí muestra el pago por adelantado (link de pago y métodos)." },
         { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", soloTipo: ["servicio"], ph: "Vacío = el de tu sitio", desc: "El botón principal del servicio abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
@@ -1295,9 +1296,7 @@
         { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
       ],
       resumen: function (x) {
-        var st = Array.isArray(x.variantes) && x.variantes.length
-          ? x.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0)
-          : (x.stock === null || x.stock === undefined ? null : Number(x.stock));
+        var st = TW.stockTotalProd(x);
         return TW.precio(x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? x.precio_oferta : x.precio, x.moneda) +
           (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio) ? " · OFERTA" : "") +
           (x.categoria ? " · " + x.categoria : "") +
@@ -1513,6 +1512,20 @@
         '<button type="button" class="btn btn-fantasma btn-chico" data-g-add>+ Agregar imagen</button>' +
         '<span class="c-ayuda">' + (c.ayuda || "Imágenes extra que se ven en la pantalla de detalle, además de la principal.") + '</span></div></div>';
     }
+    if (c.tipo === "talles2") {
+      return '<div class="c-campo">' + c.et +
+        '<div class="t-editor" data-talles><div class="t-plantillas" data-t-plantillas></div><div class="t-filas"></div>' +
+        '<div class="t-nuevo"><input type="text" data-t-nuevo placeholder="Otro talle (ej: Único)" maxlength="20"><button type="button" class="btn btn-fantasma btn-chico" data-t-add>Agregar talle</button></div>' +
+        '<input type="hidden" name="' + c.k + '">' +
+        '<span class="c-ayuda">' + (c.ayuda || "Tocá un talle para agregarlo y cargá su stock. El stock total del producto sale de la suma de los talles.") + '</span></div></div>';
+    }
+    if (c.tipo === "colores") {
+      return '<div class="c-campo">' + c.et +
+        '<div class="cl-editor" data-colores><div class="cl-plantillas" data-cl-plantillas></div><div class="cl-filas"></div>' +
+        '<div class="cl-nuevo"><input type="text" data-cl-nuevo placeholder="Nombre del color (ej: Lila)" maxlength="40"><input type="color" data-cl-hex-nuevo value="#7c4dc4" aria-label="Elegir el tono"><button type="button" class="btn btn-fantasma btn-chico" data-cl-add>Agregar color</button></div>' +
+        '<input type="hidden" name="' + c.k + '">' +
+        '<span class="c-ayuda">' + (c.ayuda || "Elegí colores de la lista o creá los tuyos. Cada color puede tener su stock; y si abrís «Talles» en un color, ese color usa sus propios talles con su stock (si no, usa los talles generales del producto).") + '</span></div></div>';
+    }
     if (c.k === "slug") {
       return "<label>" + c.et + '<span class="p-slug-fila"><input type="text" name="slug" value="' + esc(v) + '" readonly data-slug-input placeholder="' + esc(c.ph || "Se genera desde el nombre") + '">' +
         '<button type="button" class="p-slug-lapiz" data-slug-lapiz data-slug-info="item" title="Editar la dirección" aria-label="Editar la dirección">' + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button></span>" +
@@ -1535,7 +1548,7 @@
           return { t: (p[0] || "").trim(), s: parseInt(p[1], 10) || 0 };
         }).filter(function (x) { return x.t; }) : [];
       }
-      else if (c.tipo === "talles2") {
+      else if (c.tipo === "talles2" || c.tipo === "colores") {
         try { obj[c.k] = JSON.parse((f.get(c.k) || "[]").toString()); }
         catch (e3) { obj[c.k] = []; }
       }
@@ -1580,9 +1593,7 @@
     if (typeof x.publicado === "boolean") izq = "<span class='p-insignia " + (x.publicado ? "es-ok" : "es-off") + "'>" + (x.publicado ? "Publicado" : "Borrador") + "</span>";
     else if (typeof x.activa === "boolean") izq = "<span class='p-insignia " + (x.activa ? "es-ok" : "es-off") + "'>" + (x.activa ? "Activa" : "Apagada") + "</span>";
     if (cfg.tabla === "productos") {
-      var st = Array.isArray(x.variantes) && x.variantes.length
-        ? x.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0)
-        : (x.stock === null || x.stock === undefined ? null : Number(x.stock));
+      var st = TW.stockTotalProd(x);
       if (x.precio_oferta != null && x.precio != null && Number(x.precio_oferta) < Number(x.precio)) der = "<span class='p-insignia es-oferta'>Oferta</span>";
       else if (st !== null && st <= 0) der = "<span class='p-insignia es-alerta'>Sin stock</span>";
     }
@@ -1813,6 +1824,91 @@
       btnAdd.addEventListener("click", function () { agregar(inpNuevo.value, "", true); inpNuevo.value = ""; inpNuevo.focus(); });
       inpNuevo.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); btnAdd.click(); } });
       (iniciales || []).forEach(function (v) { agregar(v.t, v.s, false); });
+      sync();
+    }
+    function prepararColores(caja, iniciales) {
+      var editor = caja.querySelector("[data-colores]");
+      if (!editor) return;
+      var filas = editor.querySelector(".cl-filas");
+      var hidden = editor.querySelector('[name="colores"]');
+      var plantillas = editor.querySelector("[data-cl-plantillas]");
+      var PALETA = [["Negro", "#17171c"], ["Blanco", "#f4f1ea"], ["Gris", "#8a8a8a"], ["Rojo", "#c22f2f"], ["Azul", "#2456c8"], ["Celeste", "#7fb2e0"], ["Verde", "#2e7d4f"], ["Amarillo", "#e8c832"], ["Rosa", "#e58bb1"], ["Violeta", "#7c4dc4"], ["Lila", "#b79ced"], ["Marrón", "#7a4a2b"], ["Beige", "#d9c3a3"], ["Naranja", "#e07b2a"], ["Bordó", "#6e1f2a"], ["Dorado", "#c9a227"], ["Plateado", "#c0c0c0"], ["Turquesa", "#2aa198"]];
+      function sync() {
+        var arr = [];
+        filas.querySelectorAll(".cl-fila").forEach(function (f) {
+          var nombre = f.querySelector(".cl-nombre").value.trim();
+          if (!nombre) return;
+          var stockTxt = f.querySelector(".cl-stock").value;
+          var talles = [];
+          f.querySelectorAll(".cl-t-fila").forEach(function (tf) {
+            var t = tf.querySelector(".cl-t-nombre").value.trim();
+            if (t) talles.push({ t: t, s: parseInt(tf.querySelector(".cl-t-stock").value, 10) || 0 });
+          });
+          arr.push({ nombre: nombre, hex: f.querySelector(".cl-hex").value || "#999999", stock: stockTxt === "" ? null : (parseInt(stockTxt, 10) || 0), talles: talles.length ? talles : null });
+        });
+        hidden.value = JSON.stringify(arr);
+        plantillas.querySelectorAll(".cl-chip").forEach(function (ch) {
+          ch.classList.toggle("ya", arr.some(function (a) { return a.nombre.toLowerCase() === ch.dataset.nombre.toLowerCase(); }));
+        });
+      }
+      function agregarTalleColor(zona, talle, stock) {
+        var div = document.createElement("div");
+        div.className = "cl-t-fila";
+        div.innerHTML = "<input type='text' class='cl-t-nombre' placeholder='Talle' maxlength='20' value='" + esc(talle || "") + "'>" +
+          "<label class='t-stock-et'>Stock <input type='number' class='cl-t-stock t-stock' min='0' step='1' value='" + (stock === "" || stock === null || stock === undefined ? "" : stock) + "'></label>" +
+          "<button type='button' class='c-chip-x cl-t-x' aria-label='Quitar talle'>×</button>";
+        div.querySelector(".cl-t-x").addEventListener("click", function () { div.remove(); sync(); });
+        zona.appendChild(div);
+      }
+      function agregar(nombre, hex, stock, talles, enfocar) {
+        nombre = (nombre || "").trim();
+        if (!nombre) return;
+        var existe = null;
+        filas.querySelectorAll(".cl-fila").forEach(function (f) { if (f.querySelector(".cl-nombre").value.trim().toLowerCase() === nombre.toLowerCase()) existe = f; });
+        if (existe) { if (enfocar) existe.querySelector(".cl-nombre").focus(); return; }
+        var div = document.createElement("div");
+        div.className = "cl-fila";
+        div.innerHTML = "<span class='cl-muestra'></span>" +
+          "<input type='text' class='cl-nombre' maxlength='40' value='" + esc(nombre) + "' aria-label='Nombre del color'>" +
+          "<input type='color' class='cl-hex' value='" + esc(hex || "#999999") + "' aria-label='Tono del color'>" +
+          "<label class='t-stock-et'>Stock <input type='number' class='cl-stock t-stock' min='0' step='1' placeholder='—' value='" + (stock === "" || stock === null || stock === undefined ? "" : stock) + "'></label>" +
+          "<button type='button' class='btn btn-fantasma btn-chico cl-t-btn'>Talles</button>" +
+          "<button type='button' class='c-chip-x cl-x' aria-label='Quitar color'>×</button>" +
+          "<div class='cl-talles' hidden><div class='cl-t-filas'></div>" +
+          "<div class='cl-t-nuevo'><input type='text' class='cl-t-input' placeholder='Talle (ej: M)' maxlength='20'><button type='button' class='btn btn-fantasma btn-chico cl-t-add'>Agregar talle</button></div>" +
+          "<p class='cl-ayuda'>Si este color tiene talles, su stock sale de los talles y el campo Stock de arriba no se usa.</p></div>";
+        var muestra = div.querySelector(".cl-muestra");
+        var hexInp = div.querySelector(".cl-hex");
+        var pintarMuestra = function () { muestra.style.background = hexInp.value; };
+        hexInp.addEventListener("input", pintarMuestra);
+        pintarMuestra();
+        var zona = div.querySelector(".cl-t-filas");
+        (talles || []).forEach(function (v) { agregarTalleColor(zona, v.t, v.s); });
+        var zonaBox = div.querySelector(".cl-talles");
+        if (talles && talles.length) zonaBox.hidden = false;
+        div.querySelector(".cl-t-btn").addEventListener("click", function () { zonaBox.hidden = !zonaBox.hidden; });
+        div.querySelector(".cl-t-add").addEventListener("click", function () {
+          var inp = div.querySelector(".cl-t-input");
+          if (inp.value.trim()) { agregarTalleColor(zona, inp.value.trim(), ""); inp.value = ""; inp.focus(); sync(); }
+        });
+        div.querySelector(".cl-x").addEventListener("click", function () { div.remove(); sync(); });
+        filas.appendChild(div);
+        sync();
+        if (enfocar) div.querySelector(".cl-nombre").focus();
+      }
+      plantillas.innerHTML = "<span class='t-grupo-et'>Colores frecuentes</span>" + PALETA.map(function (par) {
+        return "<button type='button' class='t-chip cl-chip' data-nombre='" + par[0] + "' data-hex='" + par[1] + "'><span class='cl-punto' style='background:" + par[1] + "'></span>" + par[0] + "</button>";
+      }).join("");
+      plantillas.querySelectorAll(".cl-chip").forEach(function (ch) {
+        ch.addEventListener("click", function () { agregar(ch.dataset.nombre, ch.dataset.hex, "", null, true); });
+      });
+      var btnAdd = editor.querySelector("[data-cl-add]");
+      var inpNuevo = editor.querySelector("[data-cl-nuevo]");
+      var hexNuevo = editor.querySelector("[data-cl-hex-nuevo]");
+      btnAdd.addEventListener("click", function () { agregar(inpNuevo.value, hexNuevo.value, "", null, true); inpNuevo.value = ""; inpNuevo.focus(); });
+      inpNuevo.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); btnAdd.click(); } });
+      editor.addEventListener("input", sync);
+      (iniciales || []).forEach(function (c) { agregar(c.nombre, c.hex, c.stock, c.talles, false); });
       sync();
     }
     async function pintarGestorCats() {
@@ -2075,6 +2171,7 @@
       if (cfg.tabla === "productos") {
         prepararCats(caja);
         prepararTalles(caja, editando && Array.isArray(editando.variantes) ? editando.variantes : []);
+        prepararColores(caja, editando && Array.isArray(editando.colores) ? editando.colores : []);
       var btnTurnos = caja.querySelector("#cr-ir-turnos");
       if (btnTurnos && editando && editando.id) {
         btnTurnos.addEventListener("click", function () { vistaTurnosServicio(cont, editando.id); });

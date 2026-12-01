@@ -528,6 +528,14 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .s-talles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .s-talle { border: 1.5px solid var(--borde); border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
 .s-talle-sin { opacity: 0.38; text-decoration: line-through; }
+.s-color-et { font-size: 13px; color: var(--muted, inherit); margin: 2px 0 4px; }
+.s-colores { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.s-color { width: 27px; height: 27px; border-radius: 50%; border: 1.5px solid var(--borde); background: var(--c, #999); cursor: pointer; padding: 0; position: relative; flex: none; }
+.s-color.sel { box-shadow: 0 0 0 2px var(--fondo, #fff), 0 0 0 4px var(--texto); }
+.s-color-sin { opacity: 0.35; cursor: not-allowed; }
+.s-color-sin::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 1.5px; background: var(--texto); transform: rotate(-45deg); }
+.s-talles-zona:empty { display: none; }
+.s-tarjeta-acciones .car-cant { align-self: center; }
 .s-agotada img { filter: grayscale(0.7); opacity: 0.75; }
 .s-btn-agotado { opacity: 0.55; pointer-events: none; }
 .s-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }

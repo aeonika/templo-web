@@ -742,6 +742,45 @@
     // como un solo mensaje al WhatsApp del sitio. El estado vive en
     // localStorage, por sitio. `catalogo`: mapa id -> {nombre, precio
     // efectivo, moneda, imagen, variantes, stock}.
+    // Stock de una combinacion color/talle de un producto del catalogo
+    // del carrito (o de una fila de productos). Prioridad: talles del
+    // color, stock del color, talles generales, stock general.
+    // Devuelve null cuando no hay control de stock.
+    stockVariante: function (prod, color, talle) {
+      if (!prod) return 0;
+      var cols = Array.isArray(prod.colores) ? prod.colores : [];
+      if (color && cols.length) {
+        var c = null;
+        cols.forEach(function (x) { if (x.nombre === color) c = x; });
+        if (c) {
+          if (Array.isArray(c.talles) && c.talles.length) {
+            if (!talle) return c.talles.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0);
+            for (var i = 0; i < c.talles.length; i++) if (c.talles[i].t === talle) return Number(c.talles[i].s) || 0;
+            return 0;
+          }
+          if (c.stock !== null && c.stock !== undefined) return Number(c.stock) || 0;
+        }
+      }
+      if (talle && Array.isArray(prod.variantes)) {
+        for (var j = 0; j < prod.variantes.length; j++) if (prod.variantes[j].t === talle) return Number(prod.variantes[j].s) || 0;
+        return 0;
+      }
+      return prod.stock === null || prod.stock === undefined ? null : Number(prod.stock);
+    },
+    stockTotalProd: function (prod) {
+      if (!prod) return null;
+      var cols = Array.isArray(prod.colores) ? prod.colores : [];
+      if (cols.length) {
+        var hay = false, tot = 0;
+        cols.forEach(function (c) {
+          if (Array.isArray(c.talles) && c.talles.length) { hay = true; c.talles.forEach(function (v) { tot += Number(v.s) || 0; }); }
+          else if (c.stock !== null && c.stock !== undefined) { hay = true; tot += Number(c.stock) || 0; }
+        });
+        if (hay) return tot;
+      }
+      if (Array.isArray(prod.variantes) && prod.variantes.length) return prod.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0);
+      return prod.stock === null || prod.stock === undefined ? null : Number(prod.stock);
+    },
     iniciarCarrito: function (sitio, catalogo) {
       if (!sitio || !sitio.whatsapp || !catalogo) return;
       if (document.querySelector(".car-fab")) return;
@@ -755,11 +794,7 @@
 
       function stockDe(it) {
         var prod = catalogo[it.id]; if (!prod) return 0;
-        if (it.talle && Array.isArray(prod.variantes)) {
-          for (var i = 0; i < prod.variantes.length; i++) if (prod.variantes[i].t === it.talle) return Number(prod.variantes[i].s) || 0;
-          return 0;
-        }
-        return prod.stock === null || prod.stock === undefined ? null : Number(prod.stock);
+        return TW.stockVariante(prod, it.color || null, it.talle || null);
       }
       function guardar() { try { localStorage.setItem(clave, JSON.stringify(items)); } catch (e) {} }
       function unidades() { return items.reduce(function (a, it) { return a + it.cant; }, 0); }
@@ -802,7 +837,7 @@
             return '<div class="car-item">' +
               (prod.imagen ? '<img src="' + TW.esc(TW.imgUrl(prod.imagen, 200)) + '" alt="">' : "") +
               '<div class="car-item-info"><p class="car-item-nombre">' + TW.esc(prod.nombre) + "</p>" +
-              '<p class="car-item-meta">' + (it.talle ? "Talle " + TW.esc(it.talle) + " · " : "") + (prod.precio != null ? TW.esc(TW.precio(prod.precio, prod.moneda)) + " c/u" : "Precio a consultar") + "</p>" +
+              '<p class="car-item-meta">' + (it.color ? "Color " + TW.esc(it.color) + " · " : "") + (it.talle ? "Talle " + TW.esc(it.talle) + " · " : "") + (prod.precio != null ? TW.esc(TW.precio(prod.precio, prod.moneda)) + " c/u" : "Precio a consultar") + "</p>" +
               '<div class="car-cant"><button type="button" data-car-menos="' + idx + '" aria-label="Quitar uno">−</button><span>' + it.cant + '</span><button type="button" data-car-mas="' + idx + '" aria-label="Agregar uno">+</button></div></div>' +
               '<div class="car-item-der"><strong>' + (prod.precio != null ? TW.esc(TW.precio(Number(prod.precio) * it.cant, prod.moneda)) : "") + "</strong>" +
               '<button type="button" class="car-quitar" data-car-quitar="' + idx + '" aria-label="Quitar del pedido">✕</button></div></div>';
@@ -842,7 +877,10 @@
         var lineas = ["Hola, quiero hacer un pedido en *" + sitio.nombre + "*:", ""];
         items.forEach(function (it) {
           var prod = catalogo[it.id]; if (!prod) return;
-          lineas.push("• " + prod.nombre + (it.talle ? " (Talle " + it.talle + ")" : "") + " × " + it.cant + (prod.precio != null ? " — " + TW.precio(Number(prod.precio) * it.cant, prod.moneda) : " — a consultar"));
+          var det = [];
+          if (it.color) det.push("Color " + it.color);
+          if (it.talle) det.push("Talle " + it.talle);
+          lineas.push("• " + prod.nombre + (det.length ? " (" + det.join(", ") + ")" : "") + " × " + it.cant + (prod.precio != null ? " — " + TW.precio(Number(prod.precio) * it.cant, prod.moneda) : " — a consultar"));
         });
         lineas.push("");
         lineas.push("*Total" + (sinPrecio() ? " parcial" : "") + ": " + TW.precio(total(), moneda()) + "*");
@@ -854,12 +892,12 @@
         window.open("https://wa.me/" + numero + "?text=" + encodeURIComponent(lineas.join("\n")), "_blank", "noopener");
       });
 
-      TW._carritoAgregar = function (id, talle, cant, abrirDespues) {
+      TW._carritoAgregar = function (id, talle, cant, abrirDespues, color) {
         if (!catalogo[id]) return;
         cant = Math.max(1, Number(cant) || 1);
         var existe = null;
-        items.forEach(function (it) { if (it.id === id && (it.talle || null) === (talle || null)) existe = it; });
-        if (existe) existe.cant += cant; else { existe = { id: id, talle: talle || null, cant: cant }; items.push(existe); }
+        items.forEach(function (it) { if (it.id === id && (it.talle || null) === (talle || null) && (it.color || null) === (color || null)) existe = it; });
+        if (existe) existe.cant += cant; else { existe = { id: id, talle: talle || null, color: color || null, cant: cant }; items.push(existe); }
         var tope = stockDe(existe);
         if (tope !== null && existe.cant > tope) existe.cant = Math.max(1, tope);
         pintar();

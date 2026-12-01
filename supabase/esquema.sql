@@ -1143,3 +1143,8 @@ create unique index if not exists documentos_slug_unico on public.documentos (si
 -- admin_resolver_solicitud_plan: al aprobar, puede_crear_sitio +
 -- plan_pendiente del plan elegido con 30 dias (corre desde la
 -- creacion del sitio) + notificacion; al rechazar, notificacion.
+
+-- 2026-12-01: colores por producto (cada color con su stock y, si
+-- tiene, sus propios talles con stock). Forma: [{nombre, hex, stock,
+-- talles: [{t, s}] | null}]. El stock se resuelve en TW.stockVariante.
+alter table public.productos add column if not exists colores jsonb not null default '[]'::jsonb;

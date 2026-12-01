@@ -68,9 +68,7 @@
       precioHtml = '<p class="s-precio s-precio-grande">' + TW.precio(p.precio, p.moneda) + "</p>";
     }
   }
-  var st = null;
-  if (Array.isArray(p.variantes) && p.variantes.length) st = p.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0);
-  else if (p.stock !== null && p.stock !== undefined) st = Number(p.stock);
+  var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;
   var agotado = st !== null && st <= 0;
   var stockHtml = "";
@@ -78,16 +76,36 @@
   else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + "!</span></p>";
   var mostrarStockDet = !!(sitio.config && sitio.config.mostrar_stock);
   var stockLineaDet = (mostrarStockDet && st !== null && st > 0) ? '<p class="s-stock">' + (Array.isArray(p.variantes) && p.variantes.length ? "Stock total: " : "Stock: ") + st + "</p>" : "";
-  var tallesHtml = "";
-  if (Array.isArray(p.variantes) && p.variantes.length) {
-    var elegibleDet = !!wa && !agotado;
+  var colsDet = (Array.isArray(p.colores) ? p.colores : []).filter(function (c) { return c && c.nombre; });
+  function tallesDeColorDet(colorNombre) {
+    if (colorNombre) for (var ci = 0; ci < colsDet.length; ci++) if (colsDet[ci].nombre === colorNombre && Array.isArray(colsDet[ci].talles) && colsDet[ci].talles.length) return colsDet[ci].talles;
+    return Array.isArray(p.variantes) ? p.variantes : [];
+  }
+  function colorInicialDet() {
+    for (var ci2 = 0; ci2 < colsDet.length; ci2++) if (TW.stockVariante(p, colsDet[ci2].nombre, null) !== 0) return colsDet[ci2].nombre;
+    return colsDet.length ? colsDet[0].nombre : null;
+  }
+  function chipsTallesDet(colorNombre, elegibleDet) {
+    var lista = tallesDeColorDet(colorNombre);
+    if (!lista.length) return "";
     var yaSelDet = false;
-    tallesHtml = '<div class="s-talles' + (elegibleDet ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
+    return '<div class="s-talles' + (elegibleDet ? " s-talles-sel" : "") + '" aria-label="Talles">' + lista.map(function (v) {
       var conStock = Number(v.s) > 0;
       var sel = elegibleDet && conStock && !yaSelDet; if (sel) yaSelDet = true;
       return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStockDet && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
     }).join("") + "</div>";
   }
+  var elegibleDet = !!wa && !agotado;
+  var coloresHtml = "";
+  if (colsDet.length) {
+    var iniDet = colorInicialDet();
+    coloresHtml = '<p class="s-color-et">Color: <strong data-color-nombre>' + TW.esc(iniDet || "") + '</strong></p>' +
+      '<div class="s-colores" aria-label="Colores">' + colsDet.map(function (c) {
+        var sinStock = TW.stockVariante(p, c.nombre, null) === 0;
+        return '<button type="button" class="s-color' + (c.nombre === iniDet ? " sel" : "") + (sinStock ? " s-color-sin" : "") + '" data-color="' + TW.esc(c.nombre) + '" style="--c:' + TW.esc(c.hex || "#999999") + '" title="' + TW.esc(c.nombre) + '" aria-label="Color ' + TW.esc(c.nombre) + '"' + (elegibleDet ? "" : " disabled") + "></button>";
+      }).join("") + "</div>";
+  }
+  var tallesHtml = '<div class="s-talles-zona">' + chipsTallesDet(colorInicialDet(), elegibleDet) + "</div>";
 
   // Servicios: una sola imagen. Productos: principal + galeria, con un
   // maximo de 3 imagenes en total.
@@ -173,7 +191,7 @@
     '<div class="s-detalle">' + galeriaHtml +
     '<div class="s-detalle-info"><p class="s-tipo">' + tipo + "</p><h1>" + TW.esc(p.nombre) + "</h1>" +
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
-    precioHtml + stockHtml + stockLineaDet + tallesHtml +
+    precioHtml + stockHtml + stockLineaDet + coloresHtml + tallesHtml +
     bloqueCompra +
     "</div></div></div></section>" + turnosHtml;
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
@@ -373,31 +391,46 @@
   // ---------- carrito: cantidad, talle y agregar
   if (wa && !agotado && p.tipo === "fisico" && TW.iniciarCarrito) {
     var catDet = {};
-    catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: st };
+    catDet[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOferta ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: colsDet, stock: st };
     TW.iniciarCarrito(sitio, catDet);
     var cantDet = 1;
     var nDet = document.getElementById("car-n");
     function talleSelDet() { var selT = main.querySelector(".s-talle.sel"); return selT ? selT.dataset.talle : null; }
+    function colorSelDet() { var selC = main.querySelector(".s-color.sel"); return selC ? selC.dataset.color : null; }
     function topeDet() {
-      var t = talleSelDet();
-      if (t && Array.isArray(p.variantes)) { var v = p.variantes.filter(function (x) { return x.t === t; })[0]; return v ? Number(v.s) || 0 : 99; }
-      return st === null ? 99 : st;
+      var t = TW.stockVariante(p, colorSelDet(), talleSelDet());
+      return t === null ? 99 : Math.max(1, t);
     }
     function pintarCant() { if (nDet) nDet.textContent = cantDet; }
     var bMenosDet = document.getElementById("car-menos");
     var bMasDet = document.getElementById("car-mas");
     if (bMenosDet) bMenosDet.addEventListener("click", function () { cantDet = Math.max(1, cantDet - 1); pintarCant(); });
     if (bMasDet) bMasDet.addEventListener("click", function () { cantDet = Math.min(topeDet(), cantDet + 1); pintarCant(); });
-    main.querySelectorAll(".s-talles-sel .s-talle:not(.s-talle-sin)").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        main.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
-        chip.classList.add("sel");
-        if (cantDet > topeDet()) cantDet = Math.max(1, topeDet());
+    function conectarChipsTalle() {
+      main.querySelectorAll(".s-talles-sel .s-talle:not(.s-talle-sin)").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          main.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
+          chip.classList.add("sel");
+          if (cantDet > topeDet()) cantDet = Math.max(1, topeDet());
+          pintarCant();
+        });
+      });
+    }
+    conectarChipsTalle();
+    main.querySelectorAll(".s-color:not(.s-color-sin)").forEach(function (chipC) {
+      chipC.addEventListener("click", function () {
+        main.querySelectorAll(".s-color").forEach(function (x) { x.classList.remove("sel"); });
+        chipC.classList.add("sel");
+        var nomD = main.querySelector("[data-color-nombre]");
+        if (nomD) nomD.textContent = chipC.dataset.color;
+        var zonaD = main.querySelector(".s-talles-zona");
+        if (zonaD) { zonaD.innerHTML = chipsTallesDet(chipC.dataset.color, true); conectarChipsTalle(); }
+        cantDet = 1;
         pintarCant();
       });
     });
     var bAddDet = document.getElementById("car-add-detalle");
-    if (bAddDet) bAddDet.addEventListener("click", function () { if (TW._carritoAgregar) TW._carritoAgregar(p.id, talleSelDet(), cantDet, true); });
+    if (bAddDet) bAddDet.addEventListener("click", function () { if (TW._carritoAgregar) TW._carritoAgregar(p.id, talleSelDet(), cantDet, true, colorSelDet()); });
   }
   try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();

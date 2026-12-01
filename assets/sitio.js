@@ -128,11 +128,38 @@
   var productos = rProd.data || [];
   var destacados = productos.filter(function (p) { return p.destacado; });
 
-  function stockTotal(p) {
-    if (Array.isArray(p.variantes) && p.variantes.length) {
-      return p.variantes.reduce(function (a, v) { return a + (Number(v.s) || 0); }, 0);
-    }
-    return p.stock === null || p.stock === undefined ? null : Number(p.stock);
+  function stockTotal(p) { return TW.stockTotalProd(p); }
+  function coloresDe(p) { return (Array.isArray(p.colores) ? p.colores : []).filter(function (c) { return c && c.nombre; }); }
+  function tallesDeColor(p, colorNombre) {
+    var cols = coloresDe(p);
+    if (colorNombre) for (var i = 0; i < cols.length; i++) if (cols[i].nombre === colorNombre && Array.isArray(cols[i].talles) && cols[i].talles.length) return cols[i].talles;
+    return Array.isArray(p.variantes) ? p.variantes : [];
+  }
+  function colorInicial(p) {
+    var cols = coloresDe(p);
+    for (var i = 0; i < cols.length; i++) if (TW.stockVariante(p, cols[i].nombre, null) !== 0) return cols[i].nombre;
+    return cols.length ? cols[0].nombre : null;
+  }
+  function chipsTallesHtml(p, colorNombre, elegible) {
+    var lista = tallesDeColor(p, colorNombre);
+    if (!lista.length) return "";
+    var mostrarStock = !!(sitio.config && sitio.config.mostrar_stock);
+    var yaSel = false;
+    return '<div class="s-talles' + (elegible ? " s-talles-sel" : "") + '" aria-label="Talles">' + lista.map(function (v) {
+      var conStock = Number(v.s) > 0;
+      var sel = elegible && conStock && !yaSel; if (sel) yaSel = true;
+      return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStock && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
+    }).join("") + "</div>";
+  }
+  function chipsColoresHtml(p, elegible) {
+    var cols = coloresDe(p);
+    if (!cols.length) return "";
+    var ini = colorInicial(p);
+    return '<p class="s-color-et">Color: <strong data-color-nombre>' + TW.esc(ini || "") + '</strong></p>' +
+      '<div class="s-colores" aria-label="Colores">' + cols.map(function (c) {
+        var sinStock = TW.stockVariante(p, c.nombre, null) === 0;
+        return '<button type="button" class="s-color' + (c.nombre === ini ? " sel" : "") + (sinStock ? " s-color-sin" : "") + '" data-color="' + TW.esc(c.nombre) + '" style="--c:' + TW.esc(c.hex || "#999999") + '" title="' + TW.esc(c.nombre) + '" aria-label="Color ' + TW.esc(c.nombre) + '"' + (elegible ? "" : " disabled") + "></button>";
+      }).join("") + "</div>";
   }
   function tarjetaProducto(p) {
     var tipo = { fisico: "Producto físico", digital: "Producto digital", servicio: "Servicio" }[p.tipo] || "";
@@ -157,16 +184,9 @@
     else if (st !== null && st <= umbral) stockHtml = '<p><span class="s-badge s-badge-ultimas">¡Últimas ' + st + '!</span></p>';
     var mostrarStock = !!(sitio.config && sitio.config.mostrar_stock);
     var stockLineaHtml = (mostrarStock && st !== null && st > 0) ? '<p class="s-stock">' + (Array.isArray(p.variantes) && p.variantes.length ? "Stock total: " : "Stock: ") + st + "</p>" : "";
-    var tallesHtml = "";
-    if (Array.isArray(p.variantes) && p.variantes.length) {
-      var elegible = !!wa && !agotado;
-      var yaSel = false;
-      tallesHtml = '<div class="s-talles' + (elegible ? " s-talles-sel" : "") + '" aria-label="Talles">' + p.variantes.map(function (v) {
-        var conStock = Number(v.s) > 0;
-        var sel = elegible && conStock && !yaSel; if (sel) yaSel = true;
-        return '<span class="s-talle' + (conStock ? "" : " s-talle-sin") + (sel ? " sel" : "") + '" data-talle="' + TW.esc(v.t) + '">' + TW.esc(v.t) + (mostrarStock && conStock ? " (" + Number(v.s) + ")" : "") + "</span>";
-      }).join("") + "</div>";
-    }
+    var elegible = !!wa && !agotado;
+    var coloresHtml = chipsColoresHtml(p, elegible);
+    var tallesHtml = '<div class="s-talles-zona">' + chipsTallesHtml(p, colorInicial(p), elegible) + "</div>";
     var urlDetalle = "/producto/" + encodeURIComponent(sitio.slug) + "/" + encodeURIComponent(p.slug || p.id);
     var linkPago = (TW.cobrable ? TW.cobrable(p, sitio.config) : true) ? (TW.linkPagoEfectivo ? TW.linkPagoEfectivo(p) : null) : null;
     var boton = agotado
@@ -175,8 +195,9 @@
         ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
         : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
     var btnCarrito = (wa && !agotado && p.tipo === "fisico") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
+    var stepper = btnCarrito ? '<div class="car-cant s-cant" aria-label="Cantidad"><button type="button" data-cant-menos aria-label="Quitar uno">−</button><span data-cant-n>1</span><button type="button" data-cant-mas aria-label="Agregar uno">+</button></div>' : "";
     var acciones = btnCarrito
-      ? (linkPago ? boton + btnCarrito : btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
+      ? (linkPago ? boton + stepper + btnCarrito : stepper + btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     if (p.tipo === "servicio" && p.turnos && (p.turnos_modo || "pago") !== "directo" && !agotado) {
       acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>";
@@ -188,7 +209,7 @@
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
       "<p>" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
-      precioHtml + stockHtml + tallesHtml + stockLineaHtml +
+      precioHtml + stockHtml + coloresHtml + tallesHtml + stockLineaHtml +
       '<div class="s-tarjeta-acciones">' + acciones + '</div></div></article>';
   }
   function seccion(id, titulo, bajada, contenido) {
@@ -518,21 +539,57 @@
       if (p.tipo !== "fisico") return;
       var finC = p.oferta_hasta ? new Date(p.oferta_hasta).getTime() : null;
       var enOf = p.precio != null && p.precio_oferta != null && Number(p.precio_oferta) < Number(p.precio) && (!finC || finC > Date.now());
-      catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, stock: stockTotal(p) };
+      catalogoCarrito[p.id] = { nombre: p.nombre, precio: p.precio == null ? null : Number(enOf ? p.precio_oferta : p.precio), moneda: p.moneda, imagen: p.imagen_url || "", variantes: Array.isArray(p.variantes) ? p.variantes : null, colores: coloresDe(p), stock: stockTotal(p) };
     });
     TW.iniciarCarrito(sitio, catalogoCarrito);
+    function tarjetaDe(el) { return el ? el.closest("article") : null; }
+    function prodDe(card) { var b = card ? card.querySelector("[data-car-add]") : null; return b ? catalogoCarrito[b.dataset.carAdd] : null; }
+    function selDe(card, clase) { var x = card ? card.querySelector(clase + ".sel") : null; return x ? (x.dataset.color || x.dataset.talle) : null; }
+    function topeDe(card) {
+      var prod = prodDe(card); if (!prod) return 99;
+      var t = TW.stockVariante(prod, selDe(card, ".s-color"), selDe(card, ".s-talle"));
+      return t === null ? 99 : Math.max(1, t);
+    }
+    function fijarCant(card, n) {
+      var span = card ? card.querySelector("[data-cant-n]") : null;
+      if (span) span.textContent = Math.max(1, Math.min(topeDe(card), n));
+    }
     main.addEventListener("click", function (ev) {
+      var chipColor = ev.target.closest(".s-color:not(.s-color-sin)");
+      if (chipColor) {
+        var cardC = tarjetaDe(chipColor);
+        chipColor.parentElement.querySelectorAll(".s-color").forEach(function (x) { x.classList.remove("sel"); });
+        chipColor.classList.add("sel");
+        var nom = cardC ? cardC.querySelector("[data-color-nombre]") : null;
+        if (nom) nom.textContent = chipColor.dataset.color;
+        var prodC = prodDe(cardC);
+        var zona = cardC ? cardC.querySelector(".s-talles-zona") : null;
+        if (zona && prodC) zona.innerHTML = chipsTallesHtml(prodC, chipColor.dataset.color, true);
+        fijarCant(cardC, 1);
+        return;
+      }
       var chip = ev.target.closest(".s-talles-sel .s-talle:not(.s-talle-sin)");
       if (chip) {
         chip.parentElement.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
         chip.classList.add("sel");
+        var cardT = tarjetaDe(chip);
+        var spanT = cardT ? cardT.querySelector("[data-cant-n]") : null;
+        if (spanT) fijarCant(cardT, Number(spanT.textContent) || 1);
+        return;
+      }
+      var bMenos = ev.target.closest("[data-cant-menos]");
+      var bMas = ev.target.closest("[data-cant-mas]");
+      if (bMenos || bMas) {
+        var cardN = tarjetaDe(bMenos || bMas);
+        var spanN = cardN ? cardN.querySelector("[data-cant-n]") : null;
+        if (spanN) fijarCant(cardN, (Number(spanN.textContent) || 1) + (bMas ? 1 : -1));
         return;
       }
       var btnAdd = ev.target.closest("[data-car-add]");
       if (btnAdd && TW._carritoAgregar) {
-        var card = btnAdd.closest("article");
-        var sel = card ? card.querySelector(".s-talle.sel") : null;
-        TW._carritoAgregar(btnAdd.dataset.carAdd, sel ? sel.dataset.talle : null, 1, false);
+        var card = tarjetaDe(btnAdd);
+        var spanA = card ? card.querySelector("[data-cant-n]") : null;
+        TW._carritoAgregar(btnAdd.dataset.carAdd, selDe(card, ".s-talle"), spanA ? Number(spanA.textContent) || 1 : 1, false, selDe(card, ".s-color"));
         var original = btnAdd.textContent;
         btnAdd.textContent = "¡Agregado!";
         setTimeout(function () { btnAdd.textContent = original; }, 1200);
