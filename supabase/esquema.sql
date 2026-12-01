@@ -843,3 +843,73 @@ create policy eventos_leer on public.eventos for select to authenticated
 -- Las funciones estadisticas_sitio(int) y estadisticas_plataforma(int)
 -- viven en la base (security definer, execute para authenticated).
 alter table public.eventos alter column sitio_id drop not null;
+
+-- 2026-12-01: candado del plan (auditoria de seguridad, hallazgo H1).
+-- El dueno no puede cambiarse el plan ni el vencimiento: solo el admin
+-- o el canje de codigos, que marca su sesion con app.desde_canje.
+create or replace function public.proteger_plan_sitio()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if public.es_admin_actual() then return new; end if;
+  if coalesce(current_setting('app.desde_canje', true), '') = '1' then return new; end if;
+  if tg_op = 'INSERT' then
+    new.plan := 'premium';
+    new.plan_vence := null;
+  else
+    new.plan := old.plan;
+    new.plan_vence := old.plan_vence;
+  end if;
+  return new;
+end $$;
+drop trigger if exists proteger_plan_sitio on public.sitios;
+create trigger proteger_plan_sitio before insert or update on public.sitios
+  for each row execute function public.proteger_plan_sitio();
+
+-- Canje de codigos (definicion vigente, con la marca de sesion que el
+-- candado reconoce justo antes de actualizar el sitio).
+create or replace function public.canjear_codigo(p_codigo text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_cod record;
+  v_sitio record;
+  v_usos int;
+  v_vence timestamptz;
+  v_nuevo timestamptz;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'Tenés que iniciar sesión.');
+  end if;
+  select * into v_cod from codigos_plataforma
+    where upper(codigo) = upper(btrim(p_codigo)) and activo;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Ese código no existe o ya no está activo.');
+  end if;
+  select * into v_sitio from sitios where dueno_id = v_uid;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Primero creá tu sitio y después canjeá el código.');
+  end if;
+  if exists (select 1 from codigos_canjes where codigo_id = v_cod.id and usuario_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'Ya canjeaste este código.');
+  end if;
+  select count(*) into v_usos from codigos_canjes where codigo_id = v_cod.id;
+  if v_cod.usos_max is not null and v_usos >= v_cod.usos_max then
+    return jsonb_build_object('ok', false, 'error', 'Este código ya alcanzó su límite de usos.');
+  end if;
+  v_nuevo := case when v_cod.duracion_dias is null then null
+                  else now() + make_interval(days => v_cod.duracion_dias) end;
+  if v_cod.duracion_dias is null then
+    v_vence := null;
+  elsif v_sitio.plan_vence is not null and v_sitio.plan_vence > v_nuevo then
+    v_vence := v_sitio.plan_vence;
+  else
+    v_vence := v_nuevo;
+  end if;
+  perform set_config('app.desde_canje', '1', true);
+  update sitios set plan = v_cod.plan, plan_vence = v_vence where id = v_sitio.id;
+  insert into codigos_canjes (codigo_id, usuario_id, sitio_id, vence)
+    values (v_cod.id, v_uid, v_sitio.id, v_vence);
+  return jsonb_build_object('ok', true, 'plan', v_cod.plan, 'vence', v_vence,
+                            'descuento_pct', v_cod.descuento_pct);
+end $$;
