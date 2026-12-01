@@ -1051,6 +1051,7 @@
     // Postulaciones
     html += "<div class='p-bloque'><h3>Sumate a un programa</h3>" +
       (!yaPlat && progPlat && progPlat.activo ? "<p class='bajada'><strong>Emprendika:</strong> vendé planes de la plataforma y cobrá " + progPlat.comision_pct + "% del primer pago" + (progPlat.comision_recurrente_pct ? " y " + progPlat.comision_recurrente_pct + "% de cada renovación, mientras el cliente siga pagando" : "") + ".</p><button type='button' class='btn btn-primario' id='af-post-plat'>Quiero vender Emprendika</button><div id='af-form-plat'></div>" : "") +
+      "<div id='af-directorio'></div>" +
       "<p class='bajada' style='margin-top:14px'><strong>El programa de un sitio:</strong> escribí la dirección del sitio (por ejemplo «amatista») y postulate a su programa.</p>" +
       "<div class='af-enlace'><input type='text' id='af-slug' placeholder='Dirección del sitio' value='" + esc(slugPre) + "'><button type='button' class='btn btn-fantasma' id='af-buscar-sitio'>Buscar programa</button></div><div id='af-form-sitio'></div>" +
       "</div>";
@@ -1062,6 +1063,24 @@
         setTimeout(function () { b.textContent = "Copiar"; }, 1600);
       });
     });
+    // Directorio: todos los programas de sitios activos, para
+    // descubrirlos sin saber la direccion de memoria.
+    (async function () {
+      var zonaDir = cuerpo.querySelector("#af-directorio");
+      if (!zonaDir) return;
+      var rDir = await TW.sb.from("programas_afiliados").select("id, comision_pct, descuento_pct, sitios:sitio_id(nombre, slug)").eq("scope", "sitio").eq("activo", true);
+      var progs = (rDir.data || []).filter(function (pr) { return pr.sitios && !mis.some(function (a) { return a.programa_id === pr.id; }); });
+      if (!progs.length) return;
+      zonaDir.innerHTML = "<h4 class='af-sub'>Programas abiertos para sumarte</h4>" + progs.map(function (pr) {
+        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(pr.sitios.nombre) + "</span><div class='detalle'>Comisión " + pr.comision_pct + "% por venta" + (Number(pr.descuento_pct) > 0 ? " · tu comprador tiene " + pr.descuento_pct + "% de descuento" : "") + "</div></div><button type='button' class='btn btn-primario' data-dir-post='" + pr.id + "' data-dir-nombre='" + esc(pr.sitios.nombre) + "'>Postularme</button></div><div id='dir-form-" + pr.id + "'></div>";
+      }).join("");
+      zonaDir.querySelectorAll("[data-dir-post]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          formPost(zonaDir.querySelector("#dir-form-" + b.dataset.dirPost), b.dataset.dirPost, b.dataset.dirNombre);
+          b.hidden = true;
+        });
+      });
+    })();
     function formPost(contenedor, programaId, nombreProg2) {
       contenedor.innerHTML = contenedor.innerHTML + "<form class='af-form'><h4>Postulación — " + esc(nombreProg2) + "</h4>" +
         "<label>Tu nombre<input type='text' name='nombre' required value='" + esc((miPerfil && miPerfil.nombre) || "") + "'></label>" +
