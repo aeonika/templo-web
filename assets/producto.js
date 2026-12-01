@@ -152,6 +152,9 @@
     : esDigitalPago
       ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "") + comprobanteFinal
       : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml + comprobanteHtml;
+  var turnosHtml = (p.tipo === "servicio" && p.turnos)
+    ? '<section class="s-seccion"><div class="contenedor"><div class="t-reserva" id="p-turnos"></div></div></section>'
+    : "";
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/sitio/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
@@ -160,7 +163,7 @@
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
     precioHtml + stockHtml + stockLineaDet + tallesHtml +
     bloqueCompra +
-    "</div></div></div></section>";
+    "</div></div></div></section>" + turnosHtml;
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
   var btnDesc = document.getElementById("prod-descargar");
   if (btnDesc) {
@@ -170,6 +173,92 @@
       var urlD = await TW.urlFirmada({ producto_id: p.id });
       if (urlD) { window.open(urlD, "_blank"); btnDesc.textContent = "Descargar"; }
       else btnDesc.textContent = "Sin acceso";
+    });
+  }
+
+  // ---------- turnos: reserva en la pagina del servicio
+  var zonaTurnos = document.getElementById("p-turnos");
+  if (zonaTurnos) iniciarTurnos();
+  async function iniciarTurnos() {
+    var horarios = (sitio.config && sitio.config.horarios) || {};
+    var dur = Number(p.duracion_min) > 0 ? Number(p.duracion_min) : 60;
+    function iso(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
+    function aMin(h) { var x = String(h).split(":"); return Number(x[0]) * 60 + Number(x[1] || 0); }
+    function aHora(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+    var diasSem = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var dias = [];
+    for (var i = 0; i < 14; i++) {
+      var f = new Date(hoy); f.setDate(f.getDate() + i);
+      var r = horarios[f.getDay()];
+      if (r && r[0] && r[1]) dias.push({ fecha: iso(f), rango: r, etiqueta: diasSem[f.getDay()] + " " + f.getDate() });
+    }
+    if (!dias.length) {
+      zonaTurnos.innerHTML = "<h2>Reservar turno</h2><p>Los horarios de atención se consultan por WhatsApp.</p>";
+      return;
+    }
+    var ocupados = {};
+    var rOc = await TW.sb.rpc("turnos_ocupados", { p_sitio: sitio.id, p_producto: p.id, p_desde: dias[0].fecha, p_hasta: dias[dias.length - 1].fecha });
+    (rOc.data || []).forEach(function (o) { ocupados[o.fecha + "|" + String(o.hora).slice(0, 5)] = true; });
+    var selFecha = null, selHora = null;
+    zonaTurnos.innerHTML = "<h2>Reservar turno</h2>" +
+      "<p class='t-nota'>Elegí el día y el horario. La reserva queda pendiente hasta que te la confirmen por WhatsApp.</p>" +
+      "<div class='s-talles-sel t-dias'></div><div class='s-talles-sel t-horas'></div>" +
+      "<form class='t-form' hidden>" +
+      "<input type='text' id='t-nombre' placeholder='Tu nombre' autocomplete='name'>" +
+      "<input type='tel' id='t-wa' placeholder='Tu WhatsApp (con código de área)' autocomplete='tel'>" +
+      "<input type='text' id='t-nota' placeholder='Nota (opcional)'>" +
+      "<input type='text' id='t-empresa' tabindex='-1' autocomplete='off' style='display:none'>" +
+      "<button class='btn btn-acento' id='t-confirmar' type='submit'>Confirmar reserva</button>" +
+      "<p class='t-estado'></p></form>";
+    var cDias = zonaTurnos.querySelector(".t-dias"), cHoras = zonaTurnos.querySelector(".t-horas"), form = zonaTurnos.querySelector(".t-form");
+    function pintarHoras() {
+      selHora = null;
+      form.hidden = true;
+      var d = dias.filter(function (x) { return x.fecha === selFecha; })[0];
+      if (!d) { cHoras.innerHTML = ""; return; }
+      var ini = aMin(d.rango[0]), fin = aMin(d.rango[1]);
+      var ahora = new Date();
+      var minAhora = ahora.getHours() * 60 + ahora.getMinutes() + 30;
+      var esHoy = selFecha === iso(ahora);
+      var slots = [];
+      for (var m = ini; m + dur <= fin; m += dur) {
+        if (esHoy && m < minAhora) continue;
+        if (ocupados[selFecha + "|" + aHora(m)]) continue;
+        slots.push(aHora(m));
+      }
+      cHoras.innerHTML = slots.length ? slots.map(function (h) { return "<button type='button' class='s-talle' data-hora='" + h + "'>" + h + "</button>"; }).join("") : "<p class='t-nota'>No quedan horarios libres este día.</p>";
+      cHoras.querySelectorAll("[data-hora]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          cHoras.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
+          b.classList.add("sel");
+          selHora = b.dataset.hora;
+          form.hidden = false;
+        });
+      });
+    }
+    cDias.innerHTML = dias.map(function (d) { return "<button type='button' class='s-talle' data-fecha='" + d.fecha + "'>" + d.etiqueta + "</button>"; }).join("");
+    cDias.querySelectorAll("[data-fecha]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        cDias.querySelectorAll(".s-talle").forEach(function (x) { x.classList.remove("sel"); });
+        b.classList.add("sel");
+        selFecha = b.dataset.fecha;
+        pintarHoras();
+      });
+    });
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var est = form.querySelector(".t-estado");
+      if (document.getElementById("t-empresa").value) { zonaTurnos.innerHTML = "<h2>¡Reserva recibida!</h2><p>Te van a escribir por WhatsApp para confirmarla.</p>"; return; }
+      var nombre = document.getElementById("t-nombre").value.trim();
+      var waIn = document.getElementById("t-wa").value.trim();
+      if (!selFecha || !selHora) { est.textContent = "Elegí día y horario."; return; }
+      if (!nombre || waIn.replace(/\D/g, "").length < 8) { est.textContent = "Completá tu nombre y un WhatsApp válido."; return; }
+      var btn = document.getElementById("t-confirmar");
+      btn.disabled = true; btn.textContent = "Reservando…";
+      var r = await TW.sb.from("reservas").insert({ sitio_id: sitio.id, producto_id: p.id, nombre: nombre, whatsapp: waIn, fecha: selFecha, hora: selHora, nota: document.getElementById("t-nota").value.trim() || null });
+      if (r.error) { est.textContent = "No se pudo registrar la reserva. Probá de nuevo o escribí por WhatsApp."; btn.disabled = false; btn.textContent = "Confirmar reserva"; return; }
+      zonaTurnos.innerHTML = "<h2>¡Reserva recibida!</h2><p>Tu turno de <strong>" + TW.esc(p.nombre) + "</strong> para el <strong>" + selFecha.split("-").reverse().join("/") + " a las " + selHora + "</strong> quedó pendiente de confirmación. Te van a escribir por WhatsApp para confirmarlo.</p>";
     });
   }
 

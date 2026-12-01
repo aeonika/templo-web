@@ -371,7 +371,7 @@
       var la = $("#link-admin");
       if (la) la.hidden = !(miPerfil && miPerfil.es_admin);
       if (miPerfil && miPerfil.es_admin) $("#p-usuario").textContent = (user.email || "") + " · Master";
-      refrescarBadgePagos(); refrescarBadgeMensajes(); refrescarBadgeNotif();
+      refrescarBadgePagos(); refrescarBadgeMensajes(); refrescarBadgeNotif(); refrescarBadgeTurnos();
       try { await pintarTab(tabActual); } catch (e) {}
     }
     // El splash se levanta recien con la primera pantalla ya armada:
@@ -738,6 +738,7 @@
     if (TABS_PREMIUM.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
     if (tab === "productos") return crud(cont, CFG.productos);
     if (tab === "servicios") return crud(cont, CFG.servicios, { tipo: "servicio" });
+    if (tab === "turnos") return vistaTurnos(cont);
     if (tab === "articulos") return crud(cont, CFG.articulos);
     if (tab === "promociones") return crud(cont, CFG.promociones);
     if (tab === "documentos") return crud(cont, CFG.documentos);
@@ -867,6 +868,117 @@
     var n = r.count || 0;
     badge.hidden = !n;
     badge.textContent = n;
+  }
+
+  async function refrescarBadgeTurnos() {
+    var badge = document.getElementById("p-badge-turnos");
+    if (!badge) return;
+    if (!sitio) { badge.hidden = true; return; }
+    var h = new Date();
+    var isoHoy = h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0") + "-" + String(h.getDate()).padStart(2, "0");
+    var r = await TW.sb.from("reservas").select("id", { count: "exact", head: true })
+      .eq("sitio_id", sitio.id).eq("estado", "pendiente").gte("fecha", isoHoy);
+    var n = r.count || 0;
+    badge.hidden = !n;
+    badge.textContent = n;
+  }
+
+  // ============================================================ turnos
+  async function vistaTurnos(cont) {
+    cont.innerHTML = "<h2>Turnos</h2>" +
+      "<p class='bajada'>Las reservas de tus servicios con turno. Cargá tu horario de atención: la página de cada servicio que acepte turnos (pestaña Servicios) muestra solo los horarios libres y el cliente reserva desde ahí. Cada reserva llega como pendiente y la confirmás vos.</p>" +
+      "<div class='p-bloque'><h3>Horario de atención</h3><div id='t-horarios'></div>" +
+      "<div class='t-hor-acciones'><button class='btn btn-primario' id='t-hor-guardar' type='button'>Guardar horario</button></div>" +
+      "<p class='p-ok' id='t-hor-ok'></p><p class='p-error' id='t-hor-error'></p></div>" +
+      "<div class='p-bloque'><h3>Reservas</h3><p class='p-error' id='t-aviso'></p><div id='t-reservas'><p class='bajada'>Cargando…</p></div></div>";
+    var DIAS_T = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+    var horarios = (sitio.config && sitio.config.horarios) || {};
+    var cajaH = document.getElementById("t-horarios");
+    cajaH.innerHTML = DIAS_T.map(function (d) {
+      var r = horarios[d[0]];
+      return "<div class='t-dia-fila'><label class='t-dia-switch'><input type='checkbox' class='t-dia-on' data-dia='" + d[0] + "'" + (r ? " checked" : "") + "> " + d[1] + "</label>" +
+        "<label>De <input type='time' class='t-dia-desde' data-dia='" + d[0] + "' value='" + (r ? r[0] : "09:00") + "'></label>" +
+        "<label>a <input type='time' class='t-dia-hasta' data-dia='" + d[0] + "' value='" + (r ? r[1] : "18:00") + "'></label></div>";
+    }).join("");
+    document.getElementById("t-hor-guardar").addEventListener("click", async function () {
+      var okE = document.getElementById("t-hor-ok"), errE = document.getElementById("t-hor-error");
+      okE.textContent = ""; errE.textContent = "";
+      var nuevo = {};
+      var invalido = "";
+      cajaH.querySelectorAll(".t-dia-on").forEach(function (sw) {
+        if (!sw.checked) return;
+        var d = sw.dataset.dia;
+        var desde = cajaH.querySelector(".t-dia-desde[data-dia='" + d + "']").value;
+        var hasta = cajaH.querySelector(".t-dia-hasta[data-dia='" + d + "']").value;
+        if (!desde || !hasta || desde >= hasta) { invalido = "Revisá los horarios: la hora de inicio tiene que ser anterior a la de fin."; return; }
+        nuevo[d] = [desde, hasta];
+      });
+      if (invalido) { errE.textContent = invalido; return; }
+      var cfgNueva = Object.assign({}, sitio.config || {}, { horarios: nuevo });
+      var r = await TW.sb.from("sitios").update({ config: cfgNueva }).eq("id", sitio.id);
+      if (r.error) { errE.textContent = "No se pudo guardar el horario."; return; }
+      sitio.config = cfgNueva;
+      okE.textContent = "Horario guardado.";
+    });
+    function minutosDe(hh) { var p = String(hh).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
+    async function pintarReservas() {
+      var caja = document.getElementById("t-reservas");
+      if (!caja) return;
+      var r = await TW.sb.from("reservas").select("*, productos(nombre, duracion_min)").eq("sitio_id", sitio.id).order("fecha", { ascending: true }).order("hora", { ascending: true }).limit(300);
+      if (r.error) { caja.innerHTML = "<p class='bajada'>No se pudieron cargar las reservas.</p>"; return; }
+      var h = new Date();
+      var isoHoy = h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0") + "-" + String(h.getDate()).padStart(2, "0");
+      var filas = r.data || [];
+      var pend = filas.filter(function (x) { return x.estado === "pendiente" && x.fecha >= isoHoy; });
+      var conf = filas.filter(function (x) { return x.estado === "confirmada" && x.fecha >= isoHoy; });
+      var hist = filas.filter(function (x) { return pend.indexOf(x) < 0 && conf.indexOf(x) < 0; }).reverse();
+      function filaHtml(x) {
+        var f = new Date(x.fecha + "T12:00:00");
+        var fechaTxt = f.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+        var dig = String(x.whatsapp || "").replace(/\D/g, "");
+        var msgWa = "Hola " + x.nombre + ", te confirmo tu turno de " + ((x.productos && x.productos.nombre) || "el servicio") + " el " + fechaTxt + " a las " + String(x.hora).slice(0, 5) + ".";
+        return "<div class='t-res-fila'>" +
+          "<div class='t-res-info'><strong>" + esc(fechaTxt) + " · " + esc(String(x.hora).slice(0, 5)) + "</strong>" +
+          "<span>" + esc((x.productos && x.productos.nombre) || "Servicio") + " — " + esc(x.nombre) + (x.estado === "cancelada" ? " · cancelada" : "") + "</span>" +
+          (x.nota ? "<span class='t-res-nota'>«" + esc(x.nota) + "»</span>" : "") + "</div>" +
+          "<div class='t-res-acciones'>" +
+          (dig.length >= 8 ? "<a class='btn btn-fantasma btn-chico' target='_blank' rel='noopener' href='https://wa.me/" + dig + "?text=" + encodeURIComponent(msgWa) + "'>WhatsApp</a>" : "") +
+          (x.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-t-conf='" + x.id + "' type='button'>Confirmar</button><button class='btn btn-peligro btn-chico' data-t-canc='" + x.id + "' type='button'>Rechazar</button>" : "") +
+          (x.estado === "confirmada" && x.fecha >= isoHoy ? "<button class='btn btn-peligro btn-chico' data-t-canc='" + x.id + "' type='button'>Cancelar</button>" : "") +
+          "</div></div>";
+      }
+      function grupo(titulo, arr, vacio) {
+        return "<h4 class='t-grupo'>" + titulo + "</h4>" + (arr.length ? arr.map(filaHtml).join("") : "<p class='bajada'>" + vacio + "</p>");
+      }
+      caja.innerHTML = grupo("Pendientes de confirmación", pend, "No hay reservas esperando.") +
+        grupo("Confirmadas", conf, "Todavía no hay turnos confirmados próximos.") +
+        (hist.length ? grupo("Historial", hist, "") : "");
+      caja.querySelectorAll("[data-t-conf]").forEach(function (b) { b.addEventListener("click", function () { cambiarEstado(b.dataset.tConf, "confirmada", filas); }); });
+      caja.querySelectorAll("[data-t-canc]").forEach(function (b) { b.addEventListener("click", function () { cambiarEstado(b.dataset.tCanc, "cancelada", filas); }); });
+    }
+    async function cambiarEstado(id, estado, filas) {
+      var aviso = document.getElementById("t-aviso");
+      if (aviso) aviso.textContent = "";
+      if (estado === "confirmada") {
+        var yo = filas.filter(function (x) { return x.id === id; })[0];
+        if (yo) {
+          var dur = Number(yo.productos && yo.productos.duracion_min) > 0 ? Number(yo.productos.duracion_min) : 60;
+          var ini = minutosDe(yo.hora), fin = ini + dur;
+          var choque = filas.filter(function (x) {
+            if (x.id === id || x.estado !== "confirmada" || x.fecha !== yo.fecha || x.producto_id !== yo.producto_id) return false;
+            var d2 = Number(x.productos && x.productos.duracion_min) > 0 ? Number(x.productos.duracion_min) : 60;
+            var i2 = minutosDe(x.hora);
+            return ini < i2 + d2 && i2 < fin;
+          })[0];
+          if (choque) { if (aviso) aviso.textContent = "Ese horario se pisa con otro turno ya confirmado de este servicio (" + String(choque.hora).slice(0, 5) + "). Cancelá el otro o pedile otro horario al cliente."; return; }
+        }
+      }
+      var r = await TW.sb.from("reservas").update({ estado: estado }).eq("id", id);
+      if (r.error) { if (aviso) aviso.textContent = "No se pudo actualizar la reserva."; return; }
+      pintarReservas();
+      refrescarBadgeTurnos();
+    }
+    pintarReservas();
   }
 
   // ============================================================ mensajes
@@ -1133,7 +1245,7 @@
   var CFG = {
     productos: {
       titulo: "Productos", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo producto",
-      tipos: ["fisico", "digital"],
+      tipos: ["fisico", "digital"], gestionCategorias: true,
       dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"],
       bajada: "Físicos y digitales. Si el producto es digital, cargá su entrega en la tarjeta «Archivo del producto digital» del formulario: gratis queda pública y pago queda privado, y la descarga se habilita sola cuando aprobás el comprobante. Los digitales se pagan por adelantado; los físicos se venden por WhatsApp con carrito (confirmás el stock antes de cobrar), salvo que habilites el pago anticipado en Mi sitio → Tienda o en un ítem puntual con su interruptor. Las categorías que uses quedan guardadas para reutilizarlas; con stock, el sitio avisa «últimas unidades» y «agotado» solo; la oferta flash muestra cuenta regresiva en tu sitio.",
       archivo: { campoUrl: "entrega_url", campoId: "entrega_cloudinary_id", privadoSegunPrecio: true, titulo: "Archivo del producto digital" },
@@ -1176,7 +1288,7 @@
     },
     servicios: {
       titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
-      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true,
+      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true,
       bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito: su botón principal abre WhatsApp para que el cliente consulte o pida presupuesto, y el texto de ese botón se define para todo el sitio en Mi sitio → Tienda o se ajusta en cada servicio.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
@@ -1188,6 +1300,8 @@
         { k: "flash", et: "Oferta flash", tipo: "switch", virtual: true, clase: "es-flash", desc: "La oferta muestra cuenta regresiva en tu sitio hasta la fecha de fin que elijas." },
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
+        { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", desc: "La página del servicio muestra un calendario con los horarios libres según tu horario de atención (pestaña Turnos) y el cliente reserva desde ahí. La reserva te llega como pendiente y la confirmás vos." },
+        { k: "duracion_min", et: "Duración de cada turno (minutos)", tipo: "number", ph: "60" },
         { k: "pago_anticipado", et: "Permitir el pago anticipado en este servicio", tipo: "switch", desc: "Por defecto el servicio se consulta por WhatsApp; con esto, también muestra el pago por adelantado (link de pago y métodos)." },
         { k: "boton_texto", et: "Texto del botón de este servicio (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", desc: "El botón principal abre WhatsApp: «Pedir presupuesto», «Reservar turno»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
@@ -1572,8 +1686,8 @@
     var formVisible = false;
     var catsCache = null;
     cont.innerHTML = "<h2>" + cfg.titulo + "</h2><p class='bajada'>" + cfg.bajada + "</p>" +
-      "<div class='p-cab-lista'><button class='btn btn-primario' id='cr-nuevo' type='button'>+ " + (cfg.nuevoTexto || "Nuevo") + "</button></div>" +
-      "<div class='p-bloque' id='cr-form' hidden></div><div class='p-bloque'><h3>Publicados y borradores<span class='p-orden-aviso' id='cr-aviso'></span></h3><div id='cr-lista' class='p-cards'></div></div>";
+      "<div class='p-cab-lista'><button class='btn btn-primario' id='cr-nuevo' type='button'>+ " + (cfg.nuevoTexto || "Nuevo") + "</button>" + (cfg.gestionCategorias ? "<button class='btn btn-fantasma' id='cr-cats-btn' type='button'>Categorías</button>" : "") + "</div>" +
+      "<div class='p-bloque' id='cr-gestor' hidden></div><div class='p-bloque' id='cr-form' hidden></div><div class='p-bloque'><h3>Publicados y borradores<span class='p-orden-aviso' id='cr-aviso'></span></h3><div id='cr-lista' class='p-cards'></div></div>";
     async function cargarCats() {
       var s = new Set();
       var r1 = await TW.sb.from("categorias").select("nombre").eq("sitio_id", sitio.id).order("nombre");
@@ -1674,6 +1788,67 @@
       inpNuevo.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); btnAdd.click(); } });
       (iniciales || []).forEach(function (v) { agregar(v.t, v.s, false); });
       sync();
+    }
+    async function pintarGestorCats() {
+      var caja = $("#cr-gestor");
+      if (!caja) return;
+      var union = {};
+      var r1 = await TW.sb.from("categorias").select("nombre").eq("sitio_id", sitio.id);
+      (r1.data || []).forEach(function (c) { if (c.nombre) union[c.nombre] = 0; });
+      var r2 = await TW.sb.from("productos").select("categoria").eq("sitio_id", sitio.id);
+      (r2.data || []).forEach(function (x) { if (x.categoria) union[x.categoria] = (union[x.categoria] || 0) + 1; });
+      var cats = Object.keys(union).sort(function (a, b) { return a.localeCompare(b, "es"); });
+      caja.innerHTML = "<h3>Categorías</h3>" +
+        "<p class='bajada'>Las categorías ordenan tu catálogo. Renombrar una la actualiza en todos los ítems que la usan; quitarla deja esos ítems sin categoría (no se borra ningún ítem).</p>" +
+        "<div class='g-cat-nueva'><input type='text' id='g-cat-input' placeholder='Nueva categoría' maxlength='60'><button class='btn btn-primario' id='g-cat-add' type='button'>Agregar</button></div>" +
+        (cats.length ? cats.map(function (n) {
+          return "<div class='g-cat-fila'><span class='g-cat-nombre'>" + esc(n) + "</span>" +
+            "<span class='g-cat-uso'>" + (union[n] ? union[n] + (union[n] === 1 ? " ítem" : " ítems") : "Sin uso") + "</span>" +
+            "<button class='btn btn-fantasma btn-chico' data-cat-ren type='button'>Renombrar</button>" +
+            "<button class='btn btn-peligro btn-chico' data-cat-del type='button'>Quitar</button></div>";
+        }).join("") : "<p class='bajada'>Todavía no hay categorías: agregá la primera arriba.</p>") +
+        "<p class='p-error' id='g-cat-error'></p>";
+      var err = function (m) { var e = $("#g-cat-error"); if (e) e.textContent = m || ""; };
+      $("#g-cat-add").addEventListener("click", async function () {
+        var nombre = ($("#g-cat-input").value || "").trim();
+        if (!nombre) { err("Escribí el nombre de la categoría."); return; }
+        if (cats.some(function (c) { return c.toLowerCase() === nombre.toLowerCase(); })) { err("Esa categoría ya existe."); return; }
+        var r = await TW.sb.from("categorias").insert({ sitio_id: sitio.id, nombre: nombre });
+        if (r.error) { err("No se pudo agregar la categoría."); return; }
+        catsCache = null;
+        pintarGestorCats();
+      });
+      caja.querySelectorAll(".g-cat-fila").forEach(function (fila, idx) {
+        var nombre = cats[idx];
+        fila.querySelector("[data-cat-ren]").addEventListener("click", function () {
+          fila.innerHTML = "<input type='text' class='g-cat-edit' value='" + esc(nombre) + "' maxlength='60'>" +
+            "<button class='btn btn-primario btn-chico' data-cat-ok type='button'>Guardar</button>" +
+            "<button class='btn btn-fantasma btn-chico' data-cat-no type='button'>Cancelar</button>";
+          var inp = fila.querySelector(".g-cat-edit");
+          inp.focus(); inp.select();
+          fila.querySelector("[data-cat-no]").addEventListener("click", pintarGestorCats);
+          fila.querySelector("[data-cat-ok]").addEventListener("click", async function () {
+            var nuevo = (inp.value || "").trim();
+            if (!nuevo || nuevo === nombre) { pintarGestorCats(); return; }
+            await TW.sb.from("productos").update({ categoria: nuevo }).eq("sitio_id", sitio.id).eq("categoria", nombre);
+            var ru = await TW.sb.from("categorias").update({ nombre: nuevo }).eq("sitio_id", sitio.id).eq("nombre", nombre);
+            if (!cats.some(function (c) { return c === nuevo; })) await TW.sb.from("categorias").insert({ sitio_id: sitio.id, nombre: nuevo });
+            catsCache = null;
+            pintarGestorCats();
+            pintarLista();
+          });
+        });
+        fila.querySelector("[data-cat-del]").addEventListener("click", async function () {
+          var n = union[nombre] || 0;
+          var okDel = await TW.confirmar({ titulo: "Quitar la categoría «" + nombre + "»", texto: n ? "Los " + n + (n === 1 ? " ítem que la usa queda" : " ítems que la usan quedan") + " sin categoría. No se borra ningún ítem." : "La categoría no está en uso.", botonOk: "Quitar", peligro: true });
+          if (!okDel) return;
+          await TW.sb.from("productos").update({ categoria: null }).eq("sitio_id", sitio.id).eq("categoria", nombre);
+          await TW.sb.from("categorias").delete().eq("sitio_id", sitio.id).eq("nombre", nombre);
+          catsCache = null;
+          pintarGestorCats();
+          pintarLista();
+        });
+      });
     }
     async function pintarLista() {
       var q = TW.sb.from(cfg.tabla).select("*").eq("sitio_id", sitio.id);
@@ -1986,6 +2161,13 @@
         pintarForm();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
+    });
+    var btnCats = $("#cr-cats-btn");
+    if (btnCats) btnCats.addEventListener("click", function () {
+      var g = $("#cr-gestor");
+      if (!g) return;
+      g.hidden = !g.hidden;
+      if (!g.hidden) pintarGestorCats();
     });
     $("#cr-nuevo").addEventListener("click", function () {
       editando = null;

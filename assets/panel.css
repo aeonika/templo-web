@@ -598,3 +598,20 @@ body.con-drawer { overflow: hidden; }
 .p-archivo-estado.ok { color: #1d9e6c; }
 .p-archivo-estado.falta { color: var(--color-dusk, #c22f2f); }
 .p-archivo-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- gestor de categorias ---------- */
+.g-cat-nueva { display: flex; gap: 8px; margin: 12px 0; }
+.g-cat-nueva input { flex: 1; }
+.g-cat-fila { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--color-rule, #e5e0d8); flex-wrap: wrap; }
+.g-cat-nombre { font-weight: 600; }
+.g-cat-uso { color: var(--color-muted, #777); font-size: 13px; margin-right: auto; }
+.g-cat-edit { flex: 1; min-width: 160px; }
+/* ---------- turnos en el panel ---------- */
+.t-dia-fila { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--color-rule, #e5e0d8); flex-wrap: wrap; }
+.t-dia-switch { min-width: 140px; font-weight: 600; }
+.t-hor-acciones { margin-top: 14px; }
+.t-res-fila { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-rule, #e5e0d8); flex-wrap: wrap; }
+.t-res-info { display: grid; gap: 2px; }
+.t-res-nota { color: var(--color-muted, #777); font-size: 13px; }
+.t-res-acciones { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.t-grupo { margin: 18px 0 4px; }

@@ -1627,3 +1627,12 @@ html[data-maqueta="corporativa"] .car-drawer { border-left: 3px solid var(--acen
 html[data-maqueta="boutique"] .car-fab { background: var(--fondo); color: var(--texto); border: 1px solid var(--borde); box-shadow: 0 18px 34px -14px rgb(90 60 40 / 35%); }
 html[data-maqueta="boutique"] .car-drawer { border-radius: 26px 0 0 26px; }
 html[data-maqueta="boutique"] .car-item img { border-radius: 16px; }
+
+/* ---------- turnos: reserva en la pagina del servicio ---------- */
+.t-reserva { border: 1px solid var(--borde); border-radius: var(--radio); padding: 22px; }
+.t-reserva h2 { margin-top: 0; }
+.t-nota { color: var(--muted); }
+.t-dias, .t-horas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.t-form { display: grid; gap: 10px; max-width: 420px; margin-top: 14px; }
+.t-form input { padding: 11px 13px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--fondo); color: inherit; font: inherit; width: 100%; box-sizing: border-box; }
+.t-estado { color: var(--acento); margin: 0; min-height: 1.2em; }

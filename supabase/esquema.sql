@@ -949,3 +949,35 @@ create trigger proteger_vinculo_google
 -- si esta vacio manda config.texto_boton_servicio del sitio y por ultimo
 -- el default «Consultar por WhatsApp» (TW.textoBotonServicio).
 alter table productos add column if not exists boton_texto text;
+
+-- 2026-12-01: turnos y reservas para servicios.
+alter table public.productos add column if not exists turnos boolean not null default false;
+alter table public.productos add column if not exists duracion_min int;
+create table if not exists public.reservas (
+  id uuid primary key default gen_random_uuid(),
+  sitio_id uuid not null references public.sitios(id) on delete cascade,
+  producto_id uuid not null references public.productos(id) on delete cascade,
+  nombre text not null, whatsapp text not null,
+  fecha date not null, hora time not null,
+  estado text not null default 'pendiente' check (estado in ('pendiente','confirmada','cancelada')),
+  nota text, creado timestamptz not null default now()
+);
+create index if not exists reservas_sitio_fecha on public.reservas (sitio_id, fecha);
+alter table public.reservas enable row level security;
+-- insert publico solo si el sitio esta publicado y el producto es un
+-- servicio publicado que acepta turnos; gestion solo del dueno o admin.
+create policy reservas_insert on public.reservas for insert with check (
+  exists (select 1 from public.sitios s where s.id = sitio_id and s.publicado)
+  and exists (select 1 from public.productos p where p.id = producto_id and p.sitio_id = reservas.sitio_id and p.tipo = 'servicio' and p.turnos and p.publicado)
+);
+create policy reservas_select on public.reservas for select using (public.es_dueno(sitio_id) or public.es_admin_actual());
+create policy reservas_update on public.reservas for update using (public.es_dueno(sitio_id) or public.es_admin_actual()) with check (public.es_dueno(sitio_id) or public.es_admin_actual());
+create policy reservas_delete on public.reservas for delete using (public.es_dueno(sitio_id) or public.es_admin_actual());
+-- horarios ocupados sin exponer datos del cliente:
+create or replace function public.turnos_ocupados(p_sitio uuid, p_producto uuid, p_desde date, p_hasta date)
+returns table (fecha date, hora time) language sql security definer set search_path = public as $$
+  select r.fecha, r.hora from public.reservas r
+  where r.sitio_id = p_sitio and r.producto_id = p_producto and r.fecha between p_desde and p_hasta and r.estado in ('pendiente','confirmada')
+$$;
+-- El horario de atencion vive en sitios.config.horarios:
+-- { "1": ["09:00","18:00"], ... } con la clave = dia JS (0 = domingo).
