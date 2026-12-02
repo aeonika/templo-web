@@ -1516,8 +1516,16 @@ html[data-maqueta="boutique"] .s-fondo-fijo { display: none; }
   html[data-maqueta="boutique"] .s-links a { text-transform: uppercase; letter-spacing: .16em; font-size: 12.5px; font-weight: 500; }
 }
 @media (max-width: 860px) {
-  html[data-maqueta="boutique"] .s-hero--portada .s-portada-img { position: relative; left: auto; right: auto; top: auto; transform: none; width: 100%; height: 330px; border-radius: 999px 999px 18px 18px; }
+  /* La portada se apila en columna: foto en arco arriba y el texto
+     debajo, centrados. En fila, al terminar de cargar la foto su ancho
+     propio empujaba el bloque de texto fuera del hero (que lo recorta)
+     y el titulo, la descripcion y los botones desaparecian. */
+  html[data-maqueta="boutique"] .s-hero--portada { flex-direction: column; align-items: stretch; min-height: 0; }
+  html[data-maqueta="boutique"] .s-hero--portada .s-portada-img { position: relative; left: auto; right: auto; top: auto; transform: none; width: 100%; height: 330px; flex: none; border-radius: 999px 999px 18px 18px; }
+  html[data-maqueta="boutique"] .s-hero--portada .s-hero-in { width: 100%; padding-top: 26px; }
   html[data-maqueta="boutique"] .s-hero-texto { text-align: center; margin: 0 auto; }
+  html[data-maqueta="boutique"] .s-hero-texto .s-avatar { margin-left: auto; margin-right: auto; }
+  html[data-maqueta="boutique"] .s-hero-texto .s-contacto { display: flex; justify-content: center; }
 }
 
 /* Boutique colapsada (menu hamburguesa): barra de UNA fila como en los
