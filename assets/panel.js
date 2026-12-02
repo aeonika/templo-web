@@ -3784,10 +3784,10 @@
         return s && s.data && s.data.session ? s.data.session.access_token : "";
       }
       async function llamarMp(ruta) {
-        var r = await fetch("/api/mp/" + ruta, {
+        var r = await fetch("/api/mp/conexion", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (await jwtMp()) },
-          body: JSON.stringify({ sitio_id: sitio.id })
+          body: JSON.stringify({ sitio_id: sitio.id, accion: ruta })
         });
         var d = {};
         try { d = await r.json(); } catch (e) {}
