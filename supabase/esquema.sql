@@ -2188,3 +2188,110 @@ $$;
 DROP TRIGGER IF EXISTS trg_slug_reservado ON public.sitios;
 CREATE TRIGGER trg_slug_reservado BEFORE INSERT OR UPDATE OF slug ON public.sitios
   FOR EACH ROW EXECUTE FUNCTION public.fn_slug_reservado();
+
+-- ============================================================
+-- Pagos automaticos de planes con Mercado Pago (2026-12-02)
+-- Fase 1 de la pasarela: la plataforma cobra SUS planes con
+-- Checkout Pro. La solicitud nace 'pendiente' con origen
+-- 'mercadopago' y sin comprobante; el webhook del servidor
+-- (api/mp/webhook) verifica el pago contra la API de MP y llama
+-- resolver_solicitud_plan_mp, que aprueba con los mismos efectos
+-- que admin_resolver_solicitud_plan (plan pendiente, notificacion,
+-- canje del codigo de descuento y comision de afiliado).
+-- ============================================================
+alter table public.solicitudes_planes alter column archivo_url drop not null;
+alter table public.solicitudes_planes add column if not exists origen text not null default 'comprobante';
+alter table public.solicitudes_planes add column if not exists mp_preferencia_id text;
+alter table public.solicitudes_planes add column if not exists mp_pago_id text;
+alter table public.solicitudes_planes add column if not exists mp_estado text;
+create unique index if not exists solicitudes_planes_mp_pago_uq
+  on public.solicitudes_planes (mp_pago_id) where mp_pago_id is not null;
+
+create or replace function public.resolver_solicitud_plan_mp(p_id uuid, p_pago_id text, p_monto numeric)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_s record; v_plan_nombre text; v_ref uuid; v_a record; v_p record; v_previas int; v_pct numeric; v_cod record; v_tiene_sitio boolean;
+begin
+  select * into v_s from public.solicitudes_planes where id = p_id for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'no existe'); end if;
+  if v_s.estado = 'aprobado' then return jsonb_build_object('ok', true, 'ya', true); end if;
+  if v_s.estado <> 'pendiente' then return jsonb_build_object('ok', false, 'error', 'ya resuelta'); end if;
+  if v_s.origen <> 'mercadopago' then return jsonb_build_object('ok', false, 'error', 'origen invalido'); end if;
+  if p_monto is null or abs(p_monto - coalesce(v_s.monto, 0)) > 1 then
+    return jsonb_build_object('ok', false, 'error', 'monto no coincide');
+  end if;
+  v_plan_nombre := case v_s.plan when 'basico' then 'Básico' when 'pro' then 'Pro' else 'Premium' end;
+  perform set_config('app.desde_canje', '1', true);
+  update public.perfiles set puede_crear_sitio = true, plan_pendiente = v_s.plan,
+    plan_pendiente_dias = 30 where id = v_s.usuario_id;
+  update public.solicitudes_planes set estado = 'aprobado', resuelto = now(),
+    mp_pago_id = p_pago_id, mp_estado = 'approved' where id = p_id;
+  select exists (select 1 from public.sitios where dueno_id = v_s.usuario_id) into v_tiene_sitio;
+  if v_tiene_sitio then
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_s.usuario_id, 'acceso', '¡Tu plan ' || v_plan_nombre || ' se renovó!',
+      'Tu pago con Mercado Pago se acreditó. Tu plan ' || v_plan_nombre || ' queda activo por 30 días más.',
+      'panel.html#sitio');
+  else
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+    values (v_s.usuario_id, 'acceso', '¡Tu plan ' || v_plan_nombre || ' está activo!',
+      'Tu pago con Mercado Pago se acreditó. Ya podés crear tu sitio desde tu panel: queda con el plan ' || v_plan_nombre || ' por 30 días desde que lo crees.',
+      'panel.html#sitio');
+  end if;
+  if v_s.codigo_id is not null then
+    select * into v_cod from public.codigos_plataforma where id = v_s.codigo_id;
+    if found and v_cod.tipo = 'descuento' then
+      if not exists (select 1 from public.codigos_canjes where codigo_id = v_cod.id and usuario_id = v_s.usuario_id) then
+        insert into public.codigos_canjes (codigo_id, usuario_id, sitio_id, vence)
+        values (v_cod.id, v_s.usuario_id, null,
+          case when v_cod.descuento_meses is null then null
+               else now() + make_interval(months => v_cod.descuento_meses) end);
+      end if;
+    end if;
+  end if;
+  select referido_afiliado_id into v_ref from public.perfiles where id = v_s.usuario_id;
+  if v_ref is not null then
+    select * into v_a from public.afiliados where id = v_ref and estado = 'aprobado';
+    if found and v_a.usuario_id is distinct from v_s.usuario_id then
+      select * into v_p from public.programas_afiliados where id = v_a.programa_id and scope = 'plataforma' and activo;
+      if found then
+        select count(*) into v_previas from public.comisiones
+          where afiliado_id = v_a.id and cliente_id = v_s.usuario_id and origen = 'plan' and estado in ('confirmada','pagada');
+        v_pct := case when v_previas = 0 then v_p.comision_pct else coalesce(v_p.comision_recurrente_pct, v_p.comision_pct) end;
+        insert into public.comisiones (programa_id, afiliado_id, sitio_id, solicitud_plan_id, cliente_id, origen, descripcion, monto_base, pct, monto_comision, descuento, estado)
+        values (v_p.id, v_a.id, null, p_id, v_s.usuario_id, 'plan',
+          case when v_previas = 0 then 'Plan ' || v_plan_nombre || ' (primer pago)' else 'Plan ' || v_plan_nombre || ' (renovacion)' end,
+          coalesce(v_s.monto, 0), v_pct, round(coalesce(v_s.monto, 0) * v_pct / 100.0, 2), 0, 'confirmada')
+        on conflict do nothing;
+        update public.solicitudes_planes set afiliado_id = v_a.id where id = p_id;
+        if v_a.usuario_id is not null then
+          insert into public.notificaciones (usuario_id, tipo, titulo, texto, url)
+          values (v_a.usuario_id, 'acceso', '¡Nueva comision de afiliado!',
+            'Un cliente tuyo pago el plan ' || v_plan_nombre || ' y sumaste una comision.', 'panel.html#afiliaciones');
+        end if;
+      end if;
+    end if;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.resolver_solicitud_plan_mp(uuid, text, numeric) from public;
+revoke all on function public.resolver_solicitud_plan_mp(uuid, text, numeric) from anon;
+revoke all on function public.resolver_solicitud_plan_mp(uuid, text, numeric) from authenticated;
+grant execute on function public.resolver_solicitud_plan_mp(uuid, text, numeric) to service_role;
+
+-- admin_solicitudes_planes: suma origen y estado MP (para mostrar
+-- «Mercado Pago» en vez del boton de comprobante).
+drop function if exists public.admin_solicitudes_planes();
+create or replace function public.admin_solicitudes_planes()
+returns table(id uuid, usuario_id uuid, nombre text, email text, plan text, monto numeric, whatsapp text, estado text, creado timestamp with time zone, codigo_txt text, codigo_pct int, origen text, mp_estado text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin_actual() then return; end if;
+  return query
+    select s.id, s.usuario_id, p.nombre, u.email::text, s.plan, s.monto, s.whatsapp, s.estado, s.creado, s.codigo_txt, s.codigo_pct, s.origen, s.mp_estado
+    from public.solicitudes_planes s
+    join public.perfiles p on p.id = s.usuario_id
+    join auth.users u on u.id = s.usuario_id
+    order by (s.estado = 'pendiente') desc, s.creado desc;
+end $$;
+
+select 'mp_fase1_ok' as resultado;

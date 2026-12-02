@@ -3071,6 +3071,16 @@
         msg.textContent = "";
         location.reload();
       });
+      var mpRet = "";
+      try { mpRet = new URLSearchParams(location.search).get("mp") || ""; } catch (e) {}
+      if (mpRet) {
+        var zonaMp = document.getElementById("g-estado");
+        if (zonaMp) zonaMp.innerHTML = mpRet === "success"
+          ? "<p class='g-aviso g-aviso-ok'>Recibimos tu pago de Mercado Pago. La activación es automática: en unos segundos tu plan queda activo y te llega la notificación.</p>"
+          : mpRet === "pending"
+            ? "<p class='g-aviso g-aviso-esp'>Tu pago quedó pendiente en Mercado Pago. Apenas se acredite, tu plan se activa solo: no tenés que hacer nada más.</p>"
+            : "<p class='g-aviso g-aviso-mal'>El pago con Mercado Pago no se completó. Podés reintentar o pagar con los datos de la plataforma y subir el comprobante.</p>";
+      }
       var NOMBRES_PLAN = { basico: "Básico", premium: "Premium", pro: "Pro" };
       function gFeatures(pk) {
         var d = TW.cfgPlan(pk);
@@ -3102,10 +3112,13 @@
           b.addEventListener("click", function () { gAbrirPago(b.getAttribute("data-plan")); });
         });
       });
-      TW.sb.from("solicitudes_planes").select("plan, estado, creado").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
+      TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
         var zona = document.getElementById("g-estado");
         if (!zona || !r.data) return;
-        if (r.data.estado === "pendiente") zona.innerHTML = "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva por 30 días." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
+        if (mpRet) return;
+        if (r.data.estado === "pendiente") zona.innerHTML = r.data.origen === "mercadopago"
+          ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con Mercado Pago está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
+          : "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva por 30 días." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
         else if (r.data.estado === "rechazado") zona.innerHTML = "<p class='g-aviso g-aviso-mal'>Tu última solicitud de plan fue rechazada. Revisá los datos de pago y volvé a intentarlo, o escribinos por WhatsApp.</p>";
       });
       async function gAbrirPago(pk) {
@@ -3139,6 +3152,9 @@
           (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
           "<div class='g-cod-af'><label>¿Tenés un código? (de descuento o de afiliado)</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>" +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
+          "<div class='g-mp'><p><strong>Pagá al instante con Mercado Pago</strong> — tarjeta, débito o dinero en cuenta. Tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
+          "<p class='p-error' id='g-mp-msg'></p>" +
+          "<div class='p-acciones'><button class='btn btn-primario' id='g-mp-btn' type='button'>Pagar " + esc(TW.precio(precioPlanFinal)) + " con Mercado Pago</button></div></div>" +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
@@ -3171,6 +3187,8 @@
             precioPlanFinal = Math.round(Number(d.precio) * (1 - codPlat.pct / 100));
             var tituloM = ov.querySelector(".g-modal-cab h3");
             if (tituloM) tituloM.textContent = "Plan " + NOMBRES_PLAN[pk] + " · " + TW.precio(precioPlanFinal) + "/mes";
+            var bMpLbl = ov.querySelector("#g-mp-btn");
+            if (bMpLbl) bMpLbl.textContent = "Pagar " + TW.precio(precioPlanFinal) + " con Mercado Pago";
             var alcance = dv.meses == null ? "en todos tus pagos" : dv.meses === 1 ? "en tu primer pago" : "durante " + dv.meses + " meses";
             msgC.textContent = "Código " + codPlat.txt + " aplicado: −" + codPlat.pct + "% " + alcance + ". Pagás " + TW.precio(precioPlanFinal) + (dtoRefPlan > 0 ? " (reemplaza al descuento de afiliado: vale un solo beneficio por pago)" : "") + ".";
             btnCodPlan.disabled = false;
@@ -3183,6 +3201,28 @@
           await TW.sb.from("perfiles").update({ referido_afiliado_id: dC.afiliado_id }).eq("id", user.id);
           if (miPerfil) miPerfil.referido_afiliado_id = dC.afiliado_id;
           cerrar(); gAbrirPago(pk);
+        });
+        var btnMp = ov.querySelector("#g-mp-btn");
+        if (btnMp) btnMp.addEventListener("click", async function () {
+          var msgMp = ov.querySelector("#g-mp-msg");
+          btnMp.disabled = true; btnMp.textContent = "Abriendo Mercado Pago…";
+          if (msgMp) msgMp.textContent = "";
+          try {
+            var sesMp = await TW.sb.auth.getSession();
+            var jwtMp = sesMp && sesMp.data && sesMp.data.session ? sesMp.data.session.access_token : "";
+            var respMp = await fetch("/api/mp/crear-pago-plan", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtMp },
+              body: JSON.stringify({ plan: pk, codigo: codPlat ? codPlat.txt : "" })
+            });
+            var djMp = {};
+            try { djMp = await respMp.json(); } catch (e) {}
+            if (!respMp.ok || !djMp.init_point) throw new Error(djMp.error || "No se pudo iniciar el pago.");
+            location.href = djMp.init_point;
+          } catch (eMp) {
+            if (msgMp) msgMp.textContent = eMp.message;
+            btnMp.disabled = false; btnMp.textContent = "Pagar con Mercado Pago";
+          }
         });
         var btnEnv = document.getElementById("g-enviar");
         if (btnEnv) btnEnv.addEventListener("click", async function () {

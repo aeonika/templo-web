@@ -1235,7 +1235,7 @@
         return "<div class='a-fila'><div class='a-fila-info'><strong>" + esc(f.nombre || f.email) + "</strong>" +
           "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + (f.codigo_txt ? " · Código " + esc(f.codigo_txt) + " −" + f.codigo_pct + "%" + (f.codigo_pct > 0 && f.codigo_pct < 100 ? " (lista " + esc(TW.precio(Math.round(f.monto / (1 - f.codigo_pct / 100)))) + ")" : "") : "") + "</span></div>" +
           "<span class='a-chip a-chip-" + f.estado + "'>" + (chip[f.estado] || f.estado) + "</span>" +
-          "<button class='btn btn-chico' data-sol-ver='" + f.id + "' type='button'>Comprobante</button>" +
+          (f.origen === "mercadopago" ? "<span class='a-chip'>Mercado Pago" + (f.mp_estado ? " · " + esc(f.mp_estado) : "") + "</span>" : "<button class='btn btn-chico' data-sol-ver='" + f.id + "' type='button'>Comprobante</button>") +
           (f.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-sol-ok='" + f.id + "' type='button'>Aprobar</button><button class='btn btn-chico' data-sol-no='" + f.id + "' type='button'>Rechazar</button>" : "") +
           "</div>";
       }).join("");
