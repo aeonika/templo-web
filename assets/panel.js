@@ -3277,7 +3277,10 @@
         ["medianoche", "Oscuro cyan", "#030305", "#00e5ff"],
         ["violeta", "Violeta arcano", "#0d0a14", "#a78bfa"],
         ["esmeralda", "Verde esmeralda", "#0a120d", "#63b995"],
-        ["terracota", "Claro terracota", "#f7f2e9", "#8a3324"]
+        ["terracota", "Claro terracota", "#f7f2e9", "#8a3324"],
+        ["amanecer", "Claro amanecer", "#fdf1e7", "#c2502e"],
+        ["lavanda", "Claro lavanda", "#f3effc", "#7440c8"],
+        ["salvia", "Claro salvia", "#f3f6ee", "#3f7031"]
       ],
       corporativa: [
         ["indigo", "Azul corporativo", "#f6f7f9", "#2e6be6"],
