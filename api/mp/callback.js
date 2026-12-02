@@ -39,6 +39,12 @@ async function esUsuarioDePrueba(accessToken) {
   } catch (e) { return false; }
 }
 
+// Registro de diagnóstico del canje (sin tokens, solo banderas):
+// permite ver qué entregó MP en cada autorización.
+async function registrar(admin, datos) {
+  try { await admin.from("mp_debug").insert({ datos: datos }); } catch (e) {}
+}
+
 module.exports = async function (req, res) {
   const volver = function (r) {
     res.writeHead(302, { Location: lib.BASE + "/panel.html?mp=" + r + "#sitio" });
@@ -60,16 +66,24 @@ module.exports = async function (req, res) {
     if (pidePrueba) params.test_token = true;
     d = await lib.oauthToken(params);
   } catch (e) { return volver("error"); }
+  await registrar(admin, {
+    paso: "canje", pide_prueba: pidePrueba,
+    live_mode: d.live_mode, user_id: d.user_id
+  });
   // Usuario de prueba con credenciales de producción: no se guarda
   // nada y se lo manda a autorizar una vez más, ya marcado, para
   // canjear con test_token en la segunda vuelta.
-  if (!pidePrueba && d.live_mode !== false && await esUsuarioDePrueba(d.access_token)) {
-    const nuevo = "tst" + crypto.randomBytes(21).toString("hex");
-    const { error: e2 } = await admin.from("mp_oauth_states")
-      .insert({ state: nuevo, usuario_id: st.usuario_id, sitio_id: st.sitio_id });
-    if (e2) return volver("error");
-    res.writeHead(302, { Location: urlAutorizacion(nuevo) });
-    return res.end();
+  if (!pidePrueba && d.live_mode !== false) {
+    const detectado = await esUsuarioDePrueba(d.access_token);
+    await registrar(admin, { paso: "deteccion", es_usuario_prueba: detectado });
+    if (detectado) {
+      const nuevo = "tst" + crypto.randomBytes(21).toString("hex");
+      const { error: e2 } = await admin.from("mp_oauth_states")
+        .insert({ state: nuevo, usuario_id: st.usuario_id, sitio_id: st.sitio_id });
+      if (e2) return volver("error");
+      res.writeHead(302, { Location: urlAutorizacion(nuevo) });
+      return res.end();
+    }
   }
   const fila = {
     sitio_id: st.sitio_id,

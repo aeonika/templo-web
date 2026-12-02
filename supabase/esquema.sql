@@ -2434,3 +2434,11 @@ revoke execute on function public.resolver_comprobante_mp(uuid, text, numeric) f
 grant execute on function public.resolver_comprobante_mp(uuid, text, numeric) to service_role;
 
 select 'mp_fase2_ok' as resultado;
+
+-- Diagnóstico del canje OAuth de MP (Fase 2): banderas sin tokens.
+create table if not exists public.mp_debug (
+  id bigint generated always as identity primary key,
+  creado timestamptz not null default now(),
+  datos jsonb
+);
+alter table public.mp_debug enable row level security;
