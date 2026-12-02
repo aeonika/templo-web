@@ -175,7 +175,11 @@ module.exports = async function (req, res) {
     return res.status(502).json({ error: "Mercado Pago no respondió. Probá de nuevo en un momento." });
   }
   await admin.from("comprobantes").update({ mp_preferencia_id: pref.id }).eq("id", comp.id);
-  const esPrueba = con.access_token.indexOf("TEST-") === 0;
-  const url = (esPrueba ? pref.sandbox_init_point : pref.init_point) || pref.init_point;
+  // Siempre init_point (dominio principal): con credenciales de
+  // prueba MP abre ahí el checkout en modo Test, que es el que
+  // funcionó en la Fase 1. El sandbox_init_point (subdominio
+  // sandbox) está roto: no deja iniciar sesión a los usuarios de
+  // prueba y corta el pago.
+  const url = pref.init_point;
   return res.status(200).json({ ok: true, init_point: url, comprobante_id: comp.id, monto: monto });
 };
