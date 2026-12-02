@@ -99,7 +99,7 @@
     var metodos = TW.metodosEfectivos(doc, sitio.config);
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, { monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config });
     if (usuario) {
-      comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
+      comprobanteHtml = TW.bloqueMP(sitio) + '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
@@ -125,6 +125,14 @@
       : infoDoc) +
     "</div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  var avisoMpD = TW.avisoRetornoMP();
+  if (avisoMpD) main.insertAdjacentHTML("afterbegin", avisoMpD);
+  TW.conectarBloqueMP(main, function () {
+    return {
+      sitio_id: sitio.id, tipo: "documento", item_id: doc.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
   try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();
   function abrirVisorDoc() { if (TW.lightbox) TW.lightbox([TW.imgUrl(doc.imagen_url, 1600)], 0); }

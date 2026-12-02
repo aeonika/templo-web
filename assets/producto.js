@@ -162,7 +162,7 @@
   var comprobanteHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
     if (usuario) {
-      comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
+      comprobanteHtml = TW.bloqueMP(sitio) + '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
@@ -292,6 +292,7 @@
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
           "<p><strong>Cómo se reserva:</strong> 1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.</p>" +
           "<div id='m-pagos'></div>" +
+          TW.bloqueMP(sitio) +
           "<div class='s-comp'><div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
           "<input type='tel' id='m-comp-wa' placeholder='Tu WhatsApp (con código de área)'>" +
           "<button class='btn btn-acento' id='m-comp-enviar' type='button'>Enviar comprobante y solicitar el turno</button></div>" +
@@ -299,6 +300,15 @@
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, { monto: Number(p.precio), cfg: sitio.config });
         TW.conectarPagosInteractivo(zonaPagos.querySelector(".pg"), sitio.config && sitio.config.pais);
+        TW.conectarBloqueMP(zonaAccion, function () {
+          var waMp = zonaAccion.querySelector("#m-comp-wa").value.trim();
+          if (waMp.replace(/\D/g, "").length < 8) throw new Error("Dejá un WhatsApp válido para que te confirmen el turno.");
+          return {
+            sitio_id: sitio.id, tipo: "producto", item_id: p.id,
+            turno_id: selTurno ? selTurno.id : null, whatsapp: waMp,
+            codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+          };
+        });
         zonaAccion.querySelector("#m-comp-enviar").addEventListener("click", async function () {
           var est = zonaAccion.querySelector("#m-comp-estado");
           var arch = zonaAccion.querySelector("#m-comp-file").files[0];
@@ -502,4 +512,12 @@
       }
     });
   }
+  var avisoMpP = TW.avisoRetornoMP();
+  if (avisoMpP) main.insertAdjacentHTML("afterbegin", avisoMpP);
+  TW.conectarBloqueMP(document, function () {
+    return {
+      sitio_id: sitio.id, tipo: "producto", item_id: p.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
 })();

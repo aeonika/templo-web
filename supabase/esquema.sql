@@ -2295,3 +2295,142 @@ begin
 end $$;
 
 select 'mp_fase1_ok' as resultado;
+-- ============================================================
+-- 2026-12-02: Fase 2 de Mercado Pago — cada tienda cobra con su
+-- propio MP (OAuth). Tokens SOLO en el servidor: la tabla
+-- mp_conexiones no tiene politicas para anon/authenticated; solo
+-- el service_role de los endpoints la lee y escribe.
+-- ============================================================
+create table if not exists public.mp_conexiones (
+  sitio_id uuid primary key references public.sitios (id) on delete cascade,
+  mp_user_id bigint not null,
+  access_token text not null,
+  refresh_token text not null,
+  public_key text,
+  expira timestamptz,
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create index if not exists mp_conexiones_user on public.mp_conexiones (mp_user_id);
+alter table public.mp_conexiones enable row level security;
+
+-- Estados del flujo OAuth (anti-CSRF, un uso, vencen a los 30 min).
+create table if not exists public.mp_oauth_states (
+  state text primary key,
+  usuario_id uuid not null references public.perfiles (id) on delete cascade,
+  sitio_id uuid not null references public.sitios (id) on delete cascade,
+  creado timestamptz not null default now()
+);
+alter table public.mp_oauth_states enable row level security;
+
+-- Marca publica (segura de mostrar): la tienda acepta MP.
+alter table public.sitios add column if not exists mp_conectado boolean not null default false;
+
+-- Comprobantes de MP: nacen sin archivo (el pago lo confirma el
+-- webhook) y guardan el rastro del pago como las solicitudes.
+alter table public.comprobantes alter column archivo_url drop not null;
+alter table public.comprobantes add column if not exists origen text not null default 'comprobante';
+alter table public.comprobantes add column if not exists mp_preferencia_id text;
+alter table public.comprobantes add column if not exists mp_pago_id text;
+alter table public.comprobantes add column if not exists mp_estado text;
+create unique index if not exists comprobantes_mp_pago_unico
+  on public.comprobantes (mp_pago_id) where mp_pago_id is not null;
+
+-- La solicitud al dueno («revisa su comprobante») no aplica a los
+-- pagos de MP: ahi el aviso es la venta automatica del resolver.
+create or replace function public.notificar_solicitud() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_dueno uuid; v_titulo text; v_nombre text; v_fecha date; v_hora time;
+begin
+  if coalesce(new.origen, 'comprobante') = 'mercadopago' then return new; end if;
+  select dueno_id into v_dueno from public.sitios where id = new.sitio_id;
+  if v_dueno is null or v_dueno = new.alumno_id then return new; end if;
+  select nombre into v_nombre from public.perfiles where id = new.alumno_id;
+  if new.curso_id is not null then select titulo into v_titulo from public.cursos where id = new.curso_id;
+  elsif new.documento_id is not null then select titulo into v_titulo from public.documentos where id = new.documento_id;
+  elsif new.producto_id is not null then select nombre into v_titulo from public.productos where id = new.producto_id;
+  end if;
+  if new.turno_id is not null then
+    select fecha, hora into v_fecha, v_hora from public.turnos where id = new.turno_id;
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+      v_dueno, 'solicitud', 'Nueva solicitud de turno',
+      coalesce(nullif(v_nombre, ''), 'Un usuario') || ' pidió el turno de «' || coalesce(v_titulo, 'un servicio') || '» para el ' || to_char(v_fecha, 'DD/MM/YYYY') || ' a las ' || to_char(v_hora, 'HH24:MI') || '. Revisá su comprobante.',
+      'panel.html#turnos');
+    return new;
+  end if;
+  insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+    v_dueno, 'solicitud', 'Nueva solicitud de compra',
+    coalesce(nullif(v_nombre, ''), 'Un usuario') || ' quiere acceder a «' || coalesce(v_titulo, 'un ítem') || '». Revisá su comprobante.',
+    'panel.html');
+  return new;
+end $$;
+
+-- Resolver de pagos de MP sobre comprobantes: hace en SQL lo mismo
+-- que el dueno al tocar «Aprobar» en el panel (accesos, suscripcion,
+-- turno, y al final el estado, que dispara la notificacion al
+-- comprador y la comision del afiliado). Idempotente.
+create or replace function public.resolver_comprobante_mp(p_id uuid, p_pago_id text, p_monto numeric)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_c record; v_dueno uuid; v_nombre text; v_t record;
+begin
+  select * into v_c from public.comprobantes where id = p_id for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'comprobante inexistente'); end if;
+  if v_c.estado = 'aprobado' then return jsonb_build_object('ok', true, 'ya', true); end if;
+  if v_c.estado <> 'pendiente' then return jsonb_build_object('ok', false, 'error', 'no pendiente'); end if;
+  if coalesce(v_c.origen, '') <> 'mercadopago' then return jsonb_build_object('ok', false, 'error', 'origen invalido'); end if;
+  if v_c.monto is not null and abs(v_c.monto - p_monto) > 1 then return jsonb_build_object('ok', false, 'error', 'monto distinto'); end if;
+  update public.comprobantes set mp_pago_id = p_pago_id, mp_estado = 'approved' where id = p_id;
+  -- Accesos ANTES de aprobar (mismo orden que el panel: asi se
+  -- disparan las notificaciones de «te dieron un acceso»).
+  if v_c.curso_id is not null then
+    insert into public.suscripciones (sitio_id, alumno_id, curso_id, estado)
+    values (v_c.sitio_id, v_c.alumno_id, v_c.curso_id, 'activa')
+    on conflict (alumno_id, curso_id) do update set estado = 'activa';
+    insert into public.miembros (sitio_id, usuario_id, origen)
+    select v_c.sitio_id, v_c.alumno_id, 'suscripcion'
+    where not exists (select 1 from public.miembros m where m.sitio_id = v_c.sitio_id and m.usuario_id = v_c.alumno_id);
+  end if;
+  if v_c.documento_id is not null then
+    insert into public.accesos_documentos (sitio_id, alumno_id, documento_id, estado)
+    values (v_c.sitio_id, v_c.alumno_id, v_c.documento_id, 'activa')
+    on conflict (alumno_id, documento_id) do update set estado = 'activa';
+  end if;
+  if v_c.producto_id is not null and v_c.turno_id is null then
+    insert into public.accesos_productos (sitio_id, alumno_id, producto_id, estado)
+    values (v_c.sitio_id, v_c.alumno_id, v_c.producto_id, 'activa')
+    on conflict (alumno_id, producto_id) do update set estado = 'activa';
+  end if;
+  if v_c.turno_id is not null then
+    select * into v_t from public.turnos where id = v_c.turno_id;
+    if found and v_t.estado = 'disponible' then
+      select nombre into v_nombre from public.perfiles where id = v_c.alumno_id;
+      update public.turnos set estado = 'confirmado',
+        cliente_nombre = coalesce(nullif(v_nombre, ''), 'Cliente'),
+        cliente_whatsapp = v_c.whatsapp,
+        nota = 'Reserva con pago aprobado (Mercado Pago)'
+        where id = v_c.turno_id;
+    elsif found then
+      select dueno_id into v_dueno from public.sitios where id = v_c.sitio_id;
+      if v_dueno is not null and v_dueno <> v_c.alumno_id then
+        insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+          v_dueno, 'solicitud', 'Turno ocupado por otra reserva',
+          'Se acreditó un pago con Mercado Pago, pero el turno elegido ya estaba ocupado por otra reserva aprobada antes. Escribile al cliente para ofrecerle otro horario.',
+          'panel.html#turnos');
+      end if;
+    end if;
+  end if;
+  -- Aprobar: dispara notificar_comprobante (comprador) y la
+  -- comision del afiliado (trg_comision_comprobante).
+  update public.comprobantes set estado = 'aprobado' where id = p_id;
+  select dueno_id into v_dueno from public.sitios where id = v_c.sitio_id;
+  if v_dueno is not null and v_dueno <> v_c.alumno_id then
+    insert into public.notificaciones (usuario_id, tipo, titulo, texto, url) values (
+      v_dueno, 'acceso', 'Venta automática por Mercado Pago',
+      'Se acreditó un pago en tu tienda y el acceso se activó solo. No tenés que hacer nada.',
+      'panel.html');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke execute on function public.resolver_comprobante_mp(uuid, text, numeric) from public, anon, authenticated;
+grant execute on function public.resolver_comprobante_mp(uuid, text, numeric) to service_role;
+
+select 'mp_fase2_ok' as resultado;

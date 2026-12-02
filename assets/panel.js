@@ -1665,7 +1665,9 @@
         "<div class='detalle'>" + esc(que + " — " + new Date(c.creado).toLocaleDateString("es")) + (c.nota ? " — «" + esc(c.nota) + "»" : "") +
         (c.turnos ? " · <strong>Turno: " + esc(new Date(c.turnos.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })) + " " + esc(String(c.turnos.hora).slice(0, 5)) + "</strong>" : "") +
         (c.whatsapp ? " · WhatsApp: " + esc(c.whatsapp) : "") + "</div></div>" +
-        "<a class='btn btn-fantasma' href='" + esc(c.archivo_url) + "' target='_blank' rel='noopener'>Ver</a>" +
+        (c.origen === "mercadopago"
+          ? "<span class='p-pill'>Mercado Pago" + (c.mp_estado ? " · " + esc(c.mp_estado) : "") + "</span>"
+          : "<a class='btn btn-fantasma' href='" + esc(c.archivo_url || "") + "' target='_blank' rel='noopener'>Ver</a>") +
         (c.estado === "pendiente" ? "<button class='btn btn-primario' data-cp-aprobar='" + c.id + "'>Aprobar</button><button class='btn btn-fantasma' data-cp-rechazar='" + c.id + "'>Rechazar</button>" : "") +
         "<button class='btn btn-fantasma' data-cp-quitar='" + c.id + "'>Quitar</button></div>";
     }).join("") + "</div></div>";
@@ -3582,6 +3584,9 @@
       "<div id='c-cotizaciones'></div>" +
       "<div class='mt-editor' id='c-metodos'><div class='mt-cards'></div>" +
       "<button type='button' class='btn btn-fantasma' id='c-metodo-agregar' data-mt-add>+ Agregar método</button></div></div>" +
+      "<div class='p-bloque'><h3>Mercado Pago automático</h3>" +
+      "<p class='p-ayuda'>Conectá tu cuenta de Mercado Pago y los pagos de tus productos digitales, cursos, documentos y turnos en modo pago se acreditan y se activan solos, sin revisar comprobantes. La plata entra directo a tu cuenta de Mercado Pago: Emprendika nunca toca tu dinero ni cobra comisión por tus ventas.</p>" +
+      "<div id='c-mp-estado'><p class='p-ayuda'>Cargando…</p></div></div>" +
       "</div>" +
       "<div class='c-tab-panel' data-cpanel='secciones' hidden>" +
       "<div class='p-bloque'><h3>Módulos visibles</h3><p class='p-ayuda'>Arrastrá las filas desde el agarre ⠿ para cambiar el orden en que las secciones aparecen en tu sitio. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
@@ -3767,6 +3772,71 @@
       selMon.addEventListener("change", pintarCots);
       listaMon.addEventListener("change", pintarCots);
       pintarCots();
+    })();
+    // Mercado Pago automático (Fase 2): estado de la conexión OAuth
+    // de la tienda. Los tokens viven solo en el servidor; acá solo
+    // se muestra si está conectado y se dispara el flujo de MP.
+    (function () {
+      var caja = $("#c-mp-estado");
+      if (!caja || !sitio) return;
+      async function jwtMp() {
+        var s = await TW.sb.auth.getSession();
+        return s && s.data && s.data.session ? s.data.session.access_token : "";
+      }
+      async function llamarMp(ruta) {
+        var r = await fetch("/api/mp/" + ruta, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (await jwtMp()) },
+          body: JSON.stringify({ sitio_id: sitio.id })
+        });
+        var d = {};
+        try { d = await r.json(); } catch (e) {}
+        if (!r.ok) throw new Error(d.error || "Algo salió mal.");
+        return d;
+      }
+      async function pintarMp() {
+        var ret = "";
+        try { ret = new URLSearchParams(location.search).get("mp") || ""; } catch (e) {}
+        var aviso = ret === "conectado"
+          ? "<p class='g-aviso g-aviso-ok'>¡Tu cuenta de Mercado Pago quedó conectada! Tus cobros automáticos ya están activos.</p>"
+          : ret === "error"
+            ? "<p class='g-aviso g-aviso-mal'>La conexión con Mercado Pago no se completó. Probá de nuevo.</p>" : "";
+        try {
+          var d = await llamarMp("estado");
+          if (d.conectado) {
+            caja.innerHTML = aviso + "<p><span class='p-pill p-pill-ok'>Conectado</span> Tu tienda cobra con Mercado Pago (cuenta N.º " + esc(String(d.mp_user_id || "")) + ").</p>" +
+              (d.es_dueno
+                ? "<button type='button' class='btn btn-fantasma' id='c-mp-desconectar'>Desconectar</button>"
+                : "<p class='p-ayuda'>Solo el dueño puede desconectar la cuenta de cobro.</p>");
+            var bd = $("#c-mp-desconectar");
+            if (bd) bd.addEventListener("click", async function () {
+              if (!(await TW.confirmar({ titulo: "¿Desconectar Mercado Pago?", texto: "Tu tienda deja de cobrar automáticamente y vuelve a los medios manuales (comprobante y WhatsApp). Podés volver a conectarla cuando quieras.", botonOk: "Desconectar", peligro: true }))) return;
+              bd.disabled = true;
+              try { await llamarMp("desconectar"); pintarMp(); }
+              catch (e) { caja.insertAdjacentHTML("beforeend", "<p class='p-error'>" + esc(e.message) + "</p>"); bd.disabled = false; }
+            });
+          } else {
+            caja.innerHTML = aviso + "<p>Todavía no conectaste tu cuenta: tus clientes pagan con tus medios manuales y vos aprobás cada comprobante.</p>" +
+              (d.es_dueno
+                ? "<button type='button' class='btn btn-primario' id='c-mp-conectar'>Conectar Mercado Pago</button>"
+                : "<p class='p-ayuda'>Solo el dueño puede conectar la cuenta de cobro.</p>");
+            var bc = $("#c-mp-conectar");
+            if (bc) bc.addEventListener("click", async function () {
+              bc.disabled = true; bc.textContent = "Abriendo Mercado Pago…";
+              try {
+                var r2 = await llamarMp("conectar");
+                location.href = r2.url;
+              } catch (e) {
+                caja.insertAdjacentHTML("beforeend", "<p class='p-error'>" + esc(e.message) + "</p>");
+                bc.disabled = false; bc.textContent = "Conectar Mercado Pago";
+              }
+            });
+          }
+        } catch (e) {
+          caja.innerHTML = aviso + "<p class='p-error'>No se pudo consultar el estado de Mercado Pago: " + esc(e.message) + "</p>";
+        }
+      }
+      pintarMp();
     })();
     var fFile = $("#c-fondo-file"), fUrl = $("#c-fondo-url"), fMini = $("#c-fondo-mini"), fEst = $("#c-fondo-estado");
     if (fFile) fFile.addEventListener("change", function () {

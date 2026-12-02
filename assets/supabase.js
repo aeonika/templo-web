@@ -884,6 +884,54 @@
         (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
         "</div></div></div>";
     },
+    // Pago automático con el Mercado Pago de la tienda (Fase 2):
+    // bloque que se suma a la zona de pago de los ítems cobrables
+    // cuando la tienda conectó su cuenta. El pago lo crea el
+    // servidor con el precio real; la activación llega por webhook.
+    bloqueMP: function (sitio) {
+      if (!sitio || !sitio.mp_conectado) return "";
+      return '<div class="mp-pago"><button type="button" class="btn btn-primario mp-pagar">Pagar con Mercado Pago</button>' +
+        '<p class="mp-msg s-pagos-nota" hidden></p>' +
+        '<p class="s-pagos-nota">Pago automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+    },
+    avisoRetornoMP: function () {
+      var v = "";
+      try { v = new URLSearchParams(location.search).get("mp") || ""; } catch (e) {}
+      if (v === "success") return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de Mercado Pago. La activación es automática: en unos segundos tu acceso queda activo en esta página.</p>';
+      if (v === "pending") return '<p class="mp-aviso mp-aviso-esp">Tu pago quedó pendiente en Mercado Pago. Apenas se acredite, tu acceso se activa solo: no tenés que hacer nada más.</p>';
+      if (v === "failure") return '<p class="mp-aviso mp-aviso-mal">El pago con Mercado Pago no se completó. Podés reintentar o pagar con los métodos de la tienda y subir el comprobante.</p>';
+      return "";
+    },
+    pagarConMP: async function (datos) {
+      var ses = await TW.sb.auth.getSession();
+      var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
+      if (!jwt) throw new Error("Ingresá a tu cuenta para pagar con Mercado Pago.");
+      var r = await fetch("/api/mp/crear-pago-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+        body: JSON.stringify(datos)
+      });
+      var d = {};
+      try { d = await r.json(); } catch (e) {}
+      if (!r.ok || !d.init_point) throw new Error(d.error || "No se pudo iniciar el pago.");
+      location.href = d.init_point;
+    },
+    conectarBloqueMP: function (raiz, armarDatos) {
+      if (!raiz || !raiz.querySelector) return;
+      var btn = raiz.querySelector(".mp-pagar");
+      if (!btn) return;
+      var msg = raiz.querySelector(".mp-msg");
+      btn.addEventListener("click", async function () {
+        btn.disabled = true; btn.textContent = "Abriendo Mercado Pago…";
+        if (msg) { msg.hidden = true; msg.textContent = ""; }
+        try {
+          await TW.pagarConMP(armarDatos());
+        } catch (e) {
+          if (msg) { msg.hidden = false; msg.textContent = e.message; }
+          btn.disabled = false; btn.textContent = "Pagar con Mercado Pago";
+        }
+      });
+    },
     conectarPagosInteractivo: function (contenedor, paisSitio) {
       if (!contenedor) return;
       var abrir = contenedor.querySelector(".pg-abrir");

@@ -103,7 +103,7 @@
   } else if (accesoTotal) {
     estadoHtml = "<p>Tenés acceso completo a este curso.</p>";
   } else if (suscripcion && suscripcion.estado === "pendiente") {
-    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml + comprobanteHtml;
+    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml + TW.bloqueMP(sitio) + comprobanteHtml;
   } else if (!usuario) {
     estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
       '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '">Ingresar</a>' +
@@ -111,7 +111,7 @@
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
       (TW.linkPagoEfectivo(curso) ? '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
-      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + comprobanteHtml;
+      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + TW.bloqueMP(sitio) + comprobanteHtml;
   }
 
   main.innerHTML =
@@ -136,6 +136,14 @@
     '<div id="aula-feed"></div>' +
     "</div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  var avisoMpC = TW.avisoRetornoMP();
+  if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
+  TW.conectarBloqueMP(main, function () {
+    return {
+      sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
 
   var btnSol = document.getElementById("btn-solicitar");
   if (btnSol) {
