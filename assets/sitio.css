@@ -696,6 +696,12 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 /* Estado de sesión en la barra del sitio */
 .s-sesion { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; flex-wrap: wrap; }
 .s-sesion-datos { display: inline-flex; align-items: center; gap: 8px; padding: 0 4px; }
+/* Reserva de los huecos que se pintan tarde al entrar (red): la zona de
+   miembro del hero ya nace con su boton (lo ajusta el JS si hace falta)
+   y la sesion de la barra reserva el ancho de su estado final, asi al
+   llegar la sesion nada empuja a los enlaces ni a los botones vecinos. */
+#s-miembro { display: inline-flex; }
+.s-sesion { min-width: 158px; justify-content: flex-end; }
 .s-rol { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 9px; border: 1.5px solid var(--borde); color: var(--muted); white-space: nowrap; }
 .s-rol--master { border-color: var(--acento); color: var(--acento); }
 .s-rol--admin { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }

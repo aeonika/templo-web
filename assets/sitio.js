@@ -274,7 +274,7 @@
       '<div class="s-contacto">' +
       (wa ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
       (sitio.email ? '<a class="btn" href="mailto:' + TW.esc(sitio.email) + '">Email</a>' : "") +
-      '<span id="s-miembro"></span>' +
+      '<span id="s-miembro"><a class="btn" href="/panel.html?s=' + encodeURIComponent(slug) + '">Unirse al sitio</a></span>' +
       "</div>";
     var avatarHtml = (sitio.avatar_url && !(sitio.config && sitio.config.avatar_visible === false)) ? '<img class="s-avatar" src="' + TW.esc(TW.imgUrl(sitio.avatar_url, 200)) + '" alt="">' : "";
     if (sitio.foto_url) {
@@ -635,7 +635,7 @@
         zonaMiembro.innerHTML = '<a class="btn" href="/panel.html?s=' + encodeURIComponent(slug) + '">Unirse al sitio</a>';
         return;
       }
-      if (sitio.dueno_id && u.id === sitio.dueno_id) return;
+      if (sitio.dueno_id && u.id === sitio.dueno_id) { zonaMiembro.innerHTML = ""; return; }
       var pintarMiembro = async function () {
         var rm = await TW.sb.from("miembros").select("origen").eq("sitio_id", sitio.id).eq("usuario_id", u.id).maybeSingle();
         if (rm.data) {
