@@ -19,8 +19,13 @@
 const SUPA = "https://zmzvrtojrvgqsummglxh.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InptenZydG9qcnZncXN1bW1nbHhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0OTE1OTUsImV4cCI6MjExMTA2NzU5NX0.BA_xEO37h5LgC8hauQ0kjXTY4mocf-MuNODGj4H88SQ";
 
+// Palabras que nunca pueden ser la direccion de un sitio: rutas de la
+// plataforma y paginas futuras. La misma lista vive en la base (trigger
+// sobre sitios.slug) y en el panel (TW.SLUGS_RESERVADOS).
+var RESERVADOS = ["panel", "admin", "sitio", "producto", "curso", "documento", "articulo", "s", "api", "assets", "sitemap", "index", "inicio", "home", "ingresar", "login", "registro", "cuenta", "salir", "crear", "planes", "precios", "ayuda", "soporte", "contacto", "blog", "novedades", "afiliados", "explorar", "buscar", "directorio", "comunidad", "terminos", "privacidad", "pagos", "app", "oficial", "emprendika", "tienda", "nosotros", "www", "mail"];
+
 export const config = {
-  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*"]
+  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*", "/:slug"]
 };
 
 function esc(s) {
@@ -89,6 +94,12 @@ export default async function middleware(req) {
     });
     var seccion = partes[0], slug = partes[1], itemId = partes[2];
     var esSitio = (seccion === "sitio" || seccion === "s") && !!slug && partes.length === 2;
+    // La direccion raiz /<slug>: un solo segmento, sin punto (los
+    // archivos como panel.html o favicon.ico no son sitios) y fuera de
+    // la lista de reservados.
+    var esRaiz = partes.length === 1 && !!seccion && seccion.indexOf(".") === -1 &&
+      RESERVADOS.indexOf(seccion.toLowerCase()) === -1;
+    if (esRaiz) { slug = seccion; esSitio = true; }
     var esItem = ["producto", "curso", "documento"].indexOf(seccion) >= 0 && !!slug && !!itemId && partes.length === 3;
     if (!esSitio && !esItem) return;
 
@@ -125,7 +136,7 @@ export default async function middleware(req) {
       if (!item) return;
     }
 
-    var canon = url.origin + (esSitio ? "/sitio/" + slug
+    var canon = url.origin + (esSitio ? "/" + slug
       : "/" + seccion + "/" + slug + "/" + ((item && item.slug) || itemId));
     var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null };
     var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url

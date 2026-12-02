@@ -7,7 +7,7 @@
   var footer = document.getElementById("s-footer");
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
-  if (!slug) { var mRuta = location.pathname.match(/^\/(?:sitio|s)\/([^/?#]+)/); if (mRuta) slug = decodeURIComponent(mRuta[1]); }
+  if (!slug) { var mRuta = location.pathname.match(/^\/(?:sitio|s)\/([^/?#]+)/) || location.pathname.match(/^\/([a-z0-9][a-z0-9-]*)\/?$/i); if (mRuta) slug = decodeURIComponent(mRuta[1]); }
   var artSlug = params.get("a");
 
   function error(msg) {
@@ -21,7 +21,7 @@
   if (rs.error || !rs.data) {
     // El sitio pudo haber cambiado de dirección: la anterior redirige a la nueva.
     var ra = await TW.sb.from("sitios").select("slug").eq("slug_anterior", slug).eq("publicado", true).maybeSingle();
-    if (ra.data && ra.data.slug) { location.replace("/sitio/" + encodeURIComponent(ra.data.slug) + (artSlug ? "?a=" + encodeURIComponent(artSlug) : "")); return; }
+    if (ra.data && ra.data.slug) { location.replace("/" + encodeURIComponent(ra.data.slug) + (artSlug ? "?a=" + encodeURIComponent(artSlug) : "")); return; }
     error("Este sitio no existe o no esta publicado."); return;
   }
   var sitio = rs.data;
@@ -59,7 +59,7 @@
     document.documentElement.style.setProperty("--acento-texto", lumA > 0.6 ? "#191407" : "#ffffff");
   }
   TW.splashSitio(sitio);
-  var base = "/sitio/" + encodeURIComponent(slug);
+  var base = "/" + encodeURIComponent(slug);
   var wa = sitio.whatsapp ? "https://wa.me/" + String(sitio.whatsapp).replace(/[^0-9]/g, "") : null;
 
   // ---------- navegacion

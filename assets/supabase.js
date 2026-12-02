@@ -9,6 +9,11 @@
   window.TW = {
     cfg: cfg,
     sb: sb,
+    // Direcciones que ningun sitio puede usar: rutas de la plataforma
+    // (los sitios viven en la raiz, /<slug>) y paginas futuras. La base
+    // lo impone con un trigger; esto es el aviso amable en el panel.
+    SLUGS_RESERVADOS: ["panel", "admin", "sitio", "producto", "curso", "documento", "articulo", "s", "api", "assets", "sitemap", "index", "inicio", "home", "ingresar", "login", "registro", "cuenta", "salir", "crear", "planes", "precios", "ayuda", "soporte", "contacto", "blog", "novedades", "afiliados", "explorar", "buscar", "directorio", "comunidad", "terminos", "privacidad", "pagos", "app", "oficial", "emprendika", "tienda", "nosotros", "www", "mail"],
+    slugReservado: function (s) { return this.SLUGS_RESERVADOS.indexOf(String(s || "").toLowerCase()) !== -1; },
     // Catalogo de monedas: simbolo y formato regional de cada una.
     // El sitio elige sus monedas en config (moneda = la nativa, en la
     // que viven los precios; monedas = las que acepta; cotizaciones =

@@ -35,7 +35,7 @@
   if (window.TW && TW.splashSitio) TW.splashSitio(sitio);
   if (TW.identidadSitio) TW.identidadSitio(sitio);
   document.getElementById("s-nav").innerHTML =
-    '<div class="s-nav-in es-detalle"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
+    '<div class="s-nav-in es-detalle"><a class="s-marca" href="/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';
   var pSesionSitio = TW.pintarSesionSitio(sitio);
   document.getElementById("s-footer").innerHTML =
@@ -116,7 +116,7 @@
 
   main.innerHTML =
     '<section class="aula-cabecera"><div class="contenedor">' +
-    '<p><a href="/sitio/' + encodeURIComponent(slug) + '#cursos">← Todos los cursos</a></p>' +
+    '<p><a href="/' + encodeURIComponent(slug) + '#cursos">← Todos los cursos</a></p>' +
     (curso.imagen_url ? '<img class="aula-portada" src="' + TW.esc(TW.imgUrl(curso.imagen_url, 1100)) + '" alt="">' : "") +
     "<h1>" + TW.esc(curso.titulo) + "</h1>" +
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +

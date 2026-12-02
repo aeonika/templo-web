@@ -2168,3 +2168,23 @@ begin
 end $$;
 
 select 'ok' as resultado;
+
+-- ============================================================
+-- Direcciones raiz (/<slug>) y slugs reservados (2026-12-02)
+-- Los sitios viven en la raiz del dominio; estas palabras son
+-- rutas de la plataforma o paginas futuras y ningun sitio puede
+-- usarlas como direccion. La misma lista vive en el panel
+-- (TW.SLUGS_RESERVADOS) y en middleware.js (SEO de la raiz).
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.fn_slug_reservado() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF lower(NEW.slug) = ANY (ARRAY['panel','admin','sitio','producto','curso','documento','articulo','s','api','assets','sitemap','index','inicio','home','ingresar','login','registro','cuenta','salir','crear','planes','precios','ayuda','soporte','contacto','blog','novedades','afiliados','explorar','buscar','directorio','comunidad','terminos','privacidad','pagos','app','oficial','emprendika','tienda','nosotros','www','mail']) THEN
+    RAISE EXCEPTION 'La direccion "%" esta reservada por la plataforma', NEW.slug;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_slug_reservado ON public.sitios;
+CREATE TRIGGER trg_slug_reservado BEFORE INSERT OR UPDATE OF slug ON public.sitios
+  FOR EACH ROW EXECUTE FUNCTION public.fn_slug_reservado();

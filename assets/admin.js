@@ -302,11 +302,11 @@
       "<div class='a-grupo'><h3>Visitas por día (todos los sitios)</h3>" + grafico(d.serie) + "</div>" +
       "<h3 style='margin-top:22px'>Sitios con más visitas</h3>" +
       ((d.top_sitios_visitas || []).length ? d.top_sitios_visitas.map(function (t) {
-        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/sitio/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.visitas + "</span></div>";
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.visitas + "</span></div>";
       }).join("") : "<p class='p-vacio'>Todavía no hay visitas registradas.</p>") +
       "<h3 style='margin-top:22px'>Sitios que más venden</h3>" +
       ((d.top_sitios_ventas || []).length ? d.top_sitios_ventas.map(function (t) {
-        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/sitio/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.ventas + " · " + esc(TW.precio(t.ingresos) || "$ 0") + "</span></div>";
+        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(t.nombre) + "</span><div class='detalle'>/" + esc(t.slug) + "</div></div><span class='titulo'>" + t.ventas + " · " + esc(TW.precio(t.ingresos) || "$ 0") + "</span></div>";
       }).join("") : "<p class='p-vacio'>Todavía no hay ventas en el período.</p>");
   }
 
@@ -704,7 +704,7 @@
     if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
     lista.innerHTML = rs.data.map(function (s) {
       return "<div class='a-fila'>" +
-        "<div class='crece'><a class='titulo' href='sitio/" + esc(s.slug) + "' target='_blank' rel='noopener'>" + esc(s.nombre) + "</a>" +
+        "<div class='crece'><a class='titulo' href='/" + esc(s.slug) + "' target='_blank' rel='noopener'>" + esc(s.nombre) + "</a>" +
         "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(duenos[s.dueno_id] || "—") + " · " + fecha(s.creado) + "</div></div>" +
         "<label class='a-campo'>Plan <select data-plan='" + s.id + "'>" +
         "<option value='gratis'" + (s.plan === "gratis" ? " selected" : "") + ">Gratis</option>" +
@@ -733,7 +733,7 @@
     if (!r.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay usuarios.</p>"; return; }
     lista.innerHTML = r.data.map(function (u) {
       var sitio = u.sitio_slug
-        ? "<a href='sitio/" + esc(u.sitio_slug) + "' target='_blank' rel='noopener'>" + esc(u.sitio_nombre) + "</a> · plan " + esc(u.plan)
+        ? "<a href='/" + esc(u.sitio_slug) + "' target='_blank' rel='noopener'>" + esc(u.sitio_nombre) + "</a> · plan " + esc(u.plan)
         : "sin sitio";
       return "<div class='a-fila'>" +
         "<div class='crece'><span class='titulo'>" + esc(u.nombre || "(sin nombre)") + "</span>" +
@@ -1508,7 +1508,7 @@
         return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(s.nombre) + "</span>" +
           "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
           (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
-          "<div class='detalle'>" + esc(duenos[s.dueno_id] || "—") + " · /sitio/" + esc(s.slug) + " · " +
+          "<div class='detalle'>" + esc(duenos[s.dueno_id] || "—") + " · /" + esc(s.slug) + " · " +
           (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
           "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
           planes.map(function (p) { return "<option value='" + p[0] + "'" + (s.plan === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + "</select></label>" +

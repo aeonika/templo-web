@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
     sitios.forEach(function (s) { slugPorId[s.id] = s.slug; });
     const urls = [{ loc: base + "/", pri: "1.0", mod: null }];
     sitios.forEach(function (s) {
-      urls.push({ loc: base + "/sitio/" + s.slug, pri: "0.8", mod: s.creado });
+      urls.push({ loc: base + "/" + s.slug, pri: "0.8", mod: s.creado });
     });
     const agregar = function (lista, seccion) {
       lista.forEach(function (it) {

@@ -379,7 +379,7 @@
         { sitio_id: r.data.id, usuario_id: userId, origen: "registro" },
         { onConflict: "sitio_id,usuario_id", ignoreDuplicates: true });
     }
-    location.replace("/sitio/" + encodeURIComponent(r.data.slug));
+    location.replace("/" + encodeURIComponent(r.data.slug));
     return true;
   }
   cargarCtxSitio();
@@ -420,13 +420,13 @@
         }
       }
       var vs = $("#p-ver-sitio");
-      if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "sitio/" + sitio.slug; }
+      if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
       document.querySelectorAll(".p-solo-dueno").forEach(function (b) { b.hidden = !soyDueno; });
       aplicarCandadosPlan();
       var dn = $("#p-drawer-nombre"), dp = $("#p-drawer-plan"), dl = $("#p-drawer-logo"), da = $("#p-drawer-avatar");
       if (dn) dn.textContent = sitio ? sitio.nombre : "Todavía no creaste tu sitio";
-      if (dp) dp.textContent = sitio ? ((soyDueno ? "Plan " : "Editando · Plan ") + TW.planDe(sitio).nombre + " · /sitio/" + sitio.slug) : "";
+      if (dp) dp.textContent = sitio ? ((soyDueno ? "Plan " : "Editando · Plan ") + TW.planDe(sitio).nombre + " · /" + sitio.slug) : "";
       var selS = $("#p-sitio-sel");
       if (selS) {
         selS.hidden = candidatos.length < 2;
@@ -718,7 +718,7 @@
       $("#d-aprender").addEventListener("click", function () { irA("aprendizaje"); });
       return;
     }
-    var urlSitio = "sitio/" + sitio.slug;
+    var urlSitio = "/" + sitio.slug;
     var urlAbs = new URL(urlSitio, location.href).href;
     var stats = [
       ["productos", "Productos"], ["servicios", "Servicios"], ["cursos", "Cursos"], ["articulos", "Artículos"],
@@ -1180,7 +1180,7 @@
     function enlaceDe(a) {
       var pr = a.programas_afiliados || {};
       if (pr.scope === "plataforma") return location.origin + "/?ref=" + a.codigo;
-      return location.origin + "/sitio/" + ((pr.sitios && pr.sitios.slug) || "") + "?ref=" + a.codigo;
+      return location.origin + "/" + ((pr.sitios && pr.sitios.slug) || "") + "?ref=" + a.codigo;
     }
     var html = "";
     mis.forEach(function (a) {
@@ -1306,7 +1306,7 @@
     var bBuscar = cuerpo.querySelector("#af-buscar-sitio");
     if (bBuscar) bBuscar.addEventListener("click", async function () {
       var zona = cuerpo.querySelector("#af-form-sitio");
-      var slug = cuerpo.querySelector("#af-slug").value.trim().toLowerCase().replace(/.*sitio\//, "").replace(/[?#].*$/, "");
+      var slug = cuerpo.querySelector("#af-slug").value.trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/+$/, "").replace(/.*\//, "");
       if (!slug) { zona.innerHTML = "<p class='bajada'>Escribí la dirección del sitio.</p>"; return; }
       zona.innerHTML = "<p class='bajada'>Buscando…</p>";
       var rS = await TW.sb.from("sitios").select("id, nombre, slug").eq("slug", slug).maybeSingle();
@@ -1749,7 +1749,7 @@
     }
   }
   async function vistaQR(cont) {
-    var urlSitio = location.origin + "/sitio/" + sitio.slug;
+    var urlSitio = location.origin + "/" + sitio.slug;
     var urlWa = sitio.whatsapp ? "https://wa.me/" + String(sitio.whatsapp).replace(/\D/g, "") : "";
     cont.innerHTML = "<div class='p-encab'><div><h2>Códigos QR</h2>" +
       "<p class='p-bajada'>Generá códigos QR para tu sitio o para cualquier link, guardalos con nombre y descargalos para imprimir o compartir. También podés mandar uno directo a tus medios de cobro.</p></div></div>" +
@@ -3012,8 +3012,8 @@
   // ============================================================ mi sitio
   var TEXTOS_SLUG = {
     item: { titulo: "La dirección de esta página", texto: "El slug es la parte final del enlace público (por ejemplo …/producto/tu-tienda/lectura-de-cartas) y se genera solo desde el nombre: casi nunca hace falta tocarlo. Si lo cambiás, el enlace nuevo pasa a ser el válido y los enlaces viejos con el texto anterior que ya compartiste dejan de funcionar (los que llevan el código interno siguen andando). Google también puede tardar en mostrar la dirección nueva. Cambialo solo si estás seguro: corto, claro y sin acentos.", ok: "Entiendo, editar" },
-    nuevo: { titulo: "La dirección de tu sitio", texto: "Es la dirección pública de tu sitio (…/sitio/tu-dirección) y se arma sola desde el nombre de tu negocio. Es la que vas a compartir en WhatsApp, redes y tarjetas, y la que Google va a mostrar: elegila corta y clara. Más adelante se puede cambiar y la anterior redirige a la nueva, pero conviene no cambiarla seguido.", ok: "Entiendo, editar" },
-    sitio: { titulo: "La dirección de tu sitio", texto: "Es tu dirección pública (…/sitio/tu-dirección): la que compartís en WhatsApp y redes y la que Google indexa. Si la cambiás, la dirección anterior redirige automáticamente a la nueva, así que los enlaces viejos siguen llegando a tu sitio; aun así, cada cambio tarda en reflejarse en Google y puede confundir a clientes que la tenían guardada. Cambiala solo si estás seguro.", ok: "Entiendo, editar" }
+    nuevo: { titulo: "La dirección de tu sitio", texto: "Es la dirección pública de tu sitio (…/tu-dirección) y se arma sola desde el nombre de tu negocio. Es la que vas a compartir en WhatsApp, redes y tarjetas, y la que Google va a mostrar: elegila corta y clara. Más adelante se puede cambiar y la anterior redirige a la nueva, pero conviene no cambiarla seguido.", ok: "Entiendo, editar" },
+    sitio: { titulo: "La dirección de tu sitio", texto: "Es tu dirección pública (…/tu-dirección): la que compartís en WhatsApp y redes y la que Google indexa. Si la cambiás, la dirección anterior redirige automáticamente a la nueva, así que los enlaces viejos siguen llegando a tu sitio; aun así, cada cambio tarda en reflejarse en Google y puede confundir a clientes que la tenían guardada. Cambiala solo si estás seguro.", ok: "Entiendo, editar" }
   };
   document.addEventListener("click", async function (ev) {
     var b = ev.target.closest ? ev.target.closest("[data-slug-lapiz]") : null;
@@ -3229,6 +3229,7 @@
       $("#f-crear").addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var f = new FormData(ev.target);
+        if (TW.slugReservado && TW.slugReservado(f.get("slug"))) { $("#e-crear").textContent = "La dirección «" + f.get("slug") + "» está reservada por la plataforma. Tocá el lápiz y elegí otra."; return; }
         var r = await TW.sb.from("sitios").insert({
           dueno_id: user.id, nombre: f.get("nombre"), slug: f.get("slug"), descripcion: f.get("descripcion") || ""
         }).select().maybeSingle();
@@ -3309,7 +3310,7 @@
       ]
     };
     var maquetaSitio = ["premium", "aurora", "corporativa", "urbana", "abismo", "boutique", "editorial"].indexOf(sitio.maqueta) !== -1 ? sitio.maqueta : "corporativa";
-    var urlSitio = "sitio/" + sitio.slug;
+    var urlSitio = "/" + sitio.slug;
     var urlAbsoluta = new URL(urlSitio, location.href).href;
     var iconosPanel = [["vela", "Vela"], ["luna", "Luna"], ["estrella", "Estrella"], ["carta", "Carta de tarot"], ["libro", "Libro"], ["cristal", "Cristal"], ["ojo", "Ojo"], ["llave", "Llave"], ["pocion", "Poción"], ["planta", "Planta"], ["camion", "Envíos"], ["paquete", "Paquete"], ["remera", "Ropa"], ["comida", "Comida"], ["tarjeta", "Tarjeta / pagos"], ["billete", "Efectivo"], ["reloj", "Horario"], ["pin", "Ubicación"], ["escudo", "Garantía"], ["etiqueta", "Ofertas"], ["regalo", "Regalo"], ["calendario", "Reservas / turnos"], ["check", "Check"], ["corazon", "Corazón"], ["casa", "Local"]];
     var rasgosSitio = Array.isArray(sitio.rasgos) ? sitio.rasgos : [];
@@ -3599,13 +3600,13 @@
       if (caja) caja.innerHTML = partes.join("");
     })();
     $("#c-copiar").addEventListener("click", async function () {
-      try { await navigator.clipboard.writeText(new URL("sitio/" + sitio.slug, location.href).href); $("#c-copiar").textContent = "Copiado"; }
+      try { await navigator.clipboard.writeText(new URL("/" + sitio.slug, location.href).href); $("#c-copiar").textContent = "Copiado"; }
       catch (e) { $("#c-copiar").textContent = "Copiá la dirección de arriba"; }
       setTimeout(function () { var b = $("#c-copiar"); if (b) b.textContent = "Copiar"; }, 2000);
     });
     function recargarPrevia() {
       var ifr = $("#c-iframe");
-      if (ifr) ifr.src = "sitio/" + sitio.slug + "?t=" + Date.now();
+      if (ifr) ifr.src = "/" + sitio.slug + "?t=" + Date.now();
     }
     $("#c-recargar").addEventListener("click", recargarPrevia);
     // cambio de dirección (slug) con advertencias
@@ -3613,6 +3614,7 @@
       var nuevo = $("#c-slug-nuevo").value.trim().toLowerCase();
       var e = $("#e-slug"); e.textContent = ""; $("#ok-slug").textContent = "";
       if (!/^[a-z0-9-]{3,40}$/.test(nuevo)) { e.textContent = "La dirección solo puede tener letras minúsculas, números y guiones, entre 3 y 40 caracteres."; return; }
+      if (TW.slugReservado && TW.slugReservado(nuevo)) { e.textContent = "La dirección «" + nuevo + "» está reservada por la plataforma. Elegí otra."; return; }
       if (nuevo === sitio.slug) { e.textContent = "Esa ya es tu dirección actual: no hay nada que cambiar."; return; }
       $("#c-slug-aviso").hidden = false;
       $("#c-slug-entiendo").checked = false;
@@ -3629,12 +3631,12 @@
       if (r.error || !r.data) { e.textContent = "No se pudo cambiar: " + (r.error ? r.error.message : "error desconocido"); return; }
       var viejo = sitio.slug;
       sitio = r.data;
-      var nuevaAbs = new URL("sitio/" + nuevo, location.href).href;
+      var nuevaAbs = new URL("/" + nuevo, location.href).href;
       cont.querySelector(".c-url-texto").textContent = nuevaAbs;
       var abrir = cont.querySelector(".c-url a");
-      if (abrir) abrir.setAttribute("href", "sitio/" + nuevo);
-      cont.querySelector(".c-marco-url").textContent = "sitio/" + nuevo;
-      $("#c-iframe").src = "sitio/" + nuevo;
+      if (abrir) abrir.setAttribute("href", "/" + nuevo);
+      cont.querySelector(".c-marco-url").textContent = "/" + nuevo;
+      $("#c-iframe").src = "/" + nuevo;
       $("#c-slug-aviso").hidden = true;
       $("#ok-slug").textContent = "Dirección cambiada: ahora tu sitio es " + nuevaAbs + ". La anterior (" + viejo + ") redirige sola a la nueva.";
     });
@@ -4570,7 +4572,7 @@
       var url = c.curso_id ? "curso/" + slug + "/" + c.curso_id : c.documento_id ? "documento/" + slug + "/" + c.documento_id : "producto/" + slug + "/" + c.producto_id;
       var chip = chips[c.estado] || [c.estado, "p-chip-esp"];
       var accion = c.estado === "aprobado" ? "<a class='btn btn-primario btn-chico' href='" + url + "'>Abrir</a>"
-        : c.estado === "rechazado" ? "<a class='btn btn-fantasma btn-chico' href='sitio/" + slug + "'>Ver la tienda</a>" : "";
+        : c.estado === "rechazado" ? "<a class='btn btn-fantasma btn-chico' href='/" + slug + "'>Ver la tienda</a>" : "";
       return "<div class='mc-card'><span class='mc-tile'>" + ico + "</span><div class='crece'><span class='titulo'>" + esc(titulo) + "</span>" +
         "<div class='detalle'>" + tipo + " · " + esc((c.sitios && c.sitios.nombre) || "") + " · " +
         new Date(c.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) + "</div></div>" +

@@ -33,7 +33,7 @@
   if (window.TW && TW.splashSitio) TW.splashSitio(sitio);
   if (TW.identidadSitio) TW.identidadSitio(sitio);
   document.getElementById("s-nav").innerHTML =
-    '<div class="s-nav-in es-detalle"><a class="s-marca" href="/sitio/' + encodeURIComponent(slug) + '">' +
+    '<div class="s-nav-in es-detalle"><a class="s-marca" href="/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';
   var pSesionSitio = TW.pintarSesionSitio(sitio);
   document.getElementById("s-footer").innerHTML =
@@ -209,7 +209,7 @@
   var turnosHtml = "";
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
-    '<p><a href="/sitio/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
+    '<p><a href="/' + encodeURIComponent(slug) + '#productos">← Todos los productos</a></p>' +
     '<div class="s-detalle">' + galeriaHtml +
     '<div class="s-detalle-info"><p class="s-tipo">' + tipo + "</p><h1>" + TW.esc(p.nombre) + "</h1>" +
     (p.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(p.descripcion) + "</div>" : "") +
