@@ -61,7 +61,22 @@ async function fila(tabla, query) {
 }
 
 function inyectar(html, m) {
-  var salida = html.replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(m.titulo) + "</title>");
+  var salida = html;
+  // La plantilla trae data-tema="dorado" quemado: sin esto, todo sitio
+  // que no sea dorado pinta oscuro hasta que el JS lee la base (el
+  // parpadeo que se ve al entrar, sobre todo con paletas claras).
+  // Aca la etiqueta <html> ya sale con la paleta real del sitio y la
+  // marca data-tema-fijo, para que el script de cache del <head> no la
+  // pise con un tema viejo guardado.
+  if (m.tema) {
+    var attrs = 'data-tema="' + esc(m.tema) + '"' +
+      (m.maqueta ? ' data-maqueta="' + esc(m.maqueta) + '"' : "") + ' data-tema-fijo="1"';
+    salida = salida.replace(/<html[^>]*>/, function (tag) {
+      var t = tag.replace(/\sdata-tema="[^"]*"/, "").replace(/\sdata-maqueta="[^"]*"/, "");
+      return t.replace(/>$/, " " + attrs + ">");
+    });
+  }
+  salida = salida.replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(m.titulo) + "</title>");
   salida = salida.replace(/<meta name="description" content="[^"]*">/,
     '<meta name="description" content="' + esc(m.desc) + '">');
   var tags = [
@@ -105,7 +120,7 @@ export default async function middleware(req) {
 
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
-      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada");
+      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : "d") + "=" + encodeURIComponent(itemId);
@@ -138,7 +153,8 @@ export default async function middleware(req) {
 
     var canon = url.origin + (esSitio ? "/" + slug
       : "/" + seccion + "/" + slug + "/" + ((item && item.slug) || itemId));
-    var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null };
+    var m = { marca: marca, canon: canon, tipoOg: "website", titulo: "", desc: "", imagen: "", jsonld: null,
+      tema: sitio.tema || "", maqueta: sitio.maqueta || "" };
     var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url
       : (sitio.foto_url || sitio.avatar_url || sitio.logo_url || "");
 
