@@ -733,13 +733,14 @@
       return "<div class='a-fila'>" +
         "<div class='crece'><a class='titulo' href='/" + esc(s.slug) + "' target='_blank' rel='noopener'>" + esc(s.nombre) + "</a>" +
         "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
-        (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
-        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(u.nombre || "—") + " · " + esc(u.email) + " · " +
-        (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
+        (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : (s.plan_vence ? "<span class='a-chip'>Vence " + fecha(s.plan_vence) + "</span>" : "<span class='a-chip'>Permanente</span>")) +
+        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(u.nombre || "—") + " · " + esc(u.email) + "</div></div>" +
+        "<button class='btn btn-fantasma btn-chico' data-cambiar-sitio='" + s.id + "' type='button'>Cambiar plan</button>" +
+        "<span data-cambiar-zona='" + s.id + "' hidden>" +
         "<label class='a-campo'>Plan a aplicar <select data-plan-sitio='" + s.id + "'><option value='' selected>Elegir…</option>" +
         planes.map(function (p) { return "<option value='" + p[0] + "'>" + p[1] + "</option>"; }).join("") + "</select></label>" +
         "<label class='a-campo'>Período a aplicar <select data-periodo-sitio='" + s.id + "'><option value='' selected>Elegir…</option><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
-        "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button>" +
+        "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button></span>" +
         "<label class='check'><input type='checkbox' data-publicado='" + s.id + "'" + (s.publicado ? " checked" : "") + "> Publicado</label>" +
         "<label class='check'><input type='checkbox' data-admin='" + s.dueno_id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
         "<button class='btn btn-fantasma' data-restablecer='" + s.dueno_id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
@@ -775,6 +776,12 @@
       else aviso(true, "Guardado.");
     });
     zona.addEventListener("click", async function (ev) {
+      var bCam = ev.target.closest("[data-cambiar-sitio]");
+      if (bCam) {
+        var zCam = zona.querySelector("[data-cambiar-zona='" + bCam.dataset.cambiarSitio + "']");
+        if (zCam) zCam.hidden = !zCam.hidden;
+        return;
+      }
       var bApl = ev.target.closest("[data-aplicar-sitio]");
       if (bApl) {
         var idS = bApl.dataset.aplicarSitio;
