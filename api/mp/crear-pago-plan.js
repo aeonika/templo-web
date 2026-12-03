@@ -25,6 +25,15 @@ module.exports = async function (req, res) {
   if (eUser || !ud.user) return res.status(401).json({ error: "Sesion invalida" });
   const uid = ud.user.id;
 
+  // Interruptor del admin (config_plataforma mp_planes_activo):
+  // apagado, el botón no aparece en el panel y acá se rechaza igual.
+  try {
+    const { data: cfgMp } = await admin.from("config_plataforma").select("valor").eq("clave", "mp_planes_activo").maybeSingle();
+    if (cfgMp && String(cfgMp.valor).trim() === "false") {
+      return res.status(403).json({ error: "El pago automático con Mercado Pago está desactivado en este momento." });
+    }
+  } catch (e) {}
+
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const plan = String(cuerpo.plan || "");
   if (!NOMBRES[plan]) return res.status(400).json({ error: "Plan invalido" });

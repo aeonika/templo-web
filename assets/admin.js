@@ -868,6 +868,7 @@
     cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Dos clases de códigos que no se pisan: <strong>Regalo</strong> — quien lo canjea activa el plan gratis, por la duración que elijas o sin vencimiento (pruebas, betatesters, amigos). <strong>Descuento</strong> — no activa nada: el cliente lo escribe al contratar o renovar y paga menos, solo el primer pago o durante unos meses. En cada pago vale un solo beneficio: el código de descuento o el de afiliado, nunca los dos.</p>" +
       "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por 30 días (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Métodos de pago de la plataforma</h3><p class='bajada'>Los datos que ve el cliente al pagar su plan (los mismos tipos que en las tiendas: link, QR o datos para transferir). Sin métodos cargados, el cliente solo puede pedir los datos por WhatsApp.</p><div id='a-pagos-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
+      "<div class='a-grupo'><h3>Mercado Pago automático — planes</h3><p class='bajada'>El botón «Pagar con Mercado Pago» de la contratación de planes: cobra a tu cuenta de Mercado Pago y el plan se activa solo cuando el pago se acredita. Las credenciales viven en la configuración del servidor, no se editan desde acá (por seguridad).</p><div id='a-mp-auto'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Planes: precio, módulos y límites</h3><p class='bajada'>Esto manda en el panel de cada cliente al instante: un módulo apagado se bloquea con su candado, el tipo Digital de los productos sigue la opción «Productos digitales» y los límites cortan la creación al llegar (lo ya creado nunca se oculta ni se borra). Límite vacío = sin límite.</p><div id='a-planes-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-cod-grid'><div><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
@@ -1223,6 +1224,7 @@
     syncPreviewCod();
     pintarSolicitudes();
     pintarPagosPlataforma();
+    pintarMpPlataforma();
     async function pintarSolicitudes() {
       var lista = $("#a-sol-lista");
       if (!lista) return;
@@ -1426,6 +1428,24 @@
         });
       }
       pintar();
+    }
+    async function pintarMpPlataforma() {
+      var zona = $("#a-mp-auto");
+      if (!zona) return;
+      var rc = await TW.sb.from("config_plataforma").select("valor").eq("clave", "mp_planes_activo").maybeSingle();
+      var activo = !(rc.data && String(rc.data.valor).trim() === "false");
+      zona.innerHTML = "<label class='a-check'><input type='checkbox' id='a-mp-activo'" + (activo ? " checked" : "") + "> Pago automático de planes con Mercado Pago — <strong>" + (activo ? "ACTIVO" : "APAGADO") + "</strong></label>" +
+        "<p class='bajada'>" + (activo
+          ? "El botón aparece al contratar o renovar un plan, y el plan se activa solo al acreditarse el pago."
+          : "El botón no aparece en la contratación y el servidor rechaza los pagos nuevos por esta vía (los ya iniciados se procesan igual). Quedan los métodos manuales de arriba y el pedido por WhatsApp.") + "</p>";
+      var chk = document.getElementById("a-mp-activo");
+      if (chk) chk.addEventListener("change", async function () {
+        chk.disabled = true;
+        var r2 = await TW.sb.from("config_plataforma").upsert({ clave: "mp_planes_activo", valor: chk.checked ? "true" : "false" }, { onConflict: "clave" });
+        if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.disabled = false; return; }
+        aviso(true, chk.checked ? "Pago automático de planes ACTIVADO." : "Pago automático de planes DESACTIVADO.");
+        pintarMpPlataforma();
+      });
     }
     var codigosCache = [];
     async function pintarCodigos() {

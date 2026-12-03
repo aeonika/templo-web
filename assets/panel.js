@@ -3154,9 +3154,10 @@
           (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
           "<div class='g-cod-af'><label>¿Tenés un código? (de descuento o de afiliado)</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>" +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
+          (TW.mpPlanesActivo === false ? "" :
           "<div class='g-mp'><p><strong>Pagá al instante con Mercado Pago</strong> — tarjeta, débito o dinero en cuenta. Tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
           "<p class='p-error' id='g-mp-msg'></p>" +
-          "<div class='p-acciones'><button class='btn btn-primario' id='g-mp-btn' type='button'>Pagar " + esc(TW.precio(precioPlanFinal)) + " con Mercado Pago</button></div></div>" +
+          "<div class='p-acciones'><button class='btn btn-primario' id='g-mp-btn' type='button'>Pagar " + esc(TW.precio(precioPlanFinal)) + " con Mercado Pago</button></div></div>") +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
