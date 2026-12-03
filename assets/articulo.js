@@ -6,7 +6,7 @@
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
   var artId = params.get("a");
-  if (!slug || !artId) { var mRuta = location.pathname.match(/^\/documento\/([^/?#]+)\/([^/?#]+)/); if (mRuta) { slug = slug || decodeURIComponent(mRuta[1]); artId = artId || decodeURIComponent(mRuta[2]); } }
+  if (!slug || !artId) { var mRuta = location.pathname.match(/^\/articulo\/([^/?#]+)\/([^/?#]+)/); if (mRuta) { slug = slug || decodeURIComponent(mRuta[1]); artId = artId || decodeURIComponent(mRuta[2]); } }
   function error(msg) { main.innerHTML = '<p class="s-error">' + TW.esc(msg) + "</p>"; if (window.__finSplash) window.__finSplash(); }
   if (!window.TW || !TW.sb) { error("La plataforma todavia no esta conectada."); return; }
   if (!slug || !artId) { error("Falta indicar el artículo."); return; }
