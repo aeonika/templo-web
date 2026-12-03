@@ -175,6 +175,18 @@ module.exports = async function (req, res) {
     return res.status(502).json({ error: "Mercado Pago no respondió. Probá de nuevo en un momento." });
   }
   await admin.from("comprobantes").update({ mp_preferencia_id: pref.id }).eq("id", comp.id);
+  // Diagnóstico: se registran SOLO los dominios que MP devolvió
+  // para esta preferencia (ningún dato sensible) — así se sabe si
+  // el checkout va al sandbox porque MP lo manda o por otra causa.
+  try {
+    const host = function (u) { try { return new URL(u).host; } catch (e) { return null; } };
+    await admin.from("mp_debug").insert({ datos: {
+      paso: "preferencia",
+      init_point_host: host(pref.init_point),
+      sandbox_init_point_host: host(pref.sandbox_init_point),
+      collector_id: pref.collector_id || null
+    } });
+  } catch (e) {}
   // Siempre init_point (dominio principal): con credenciales de
   // prueba MP abre ahí el checkout en modo Test, que es el que
   // funcionó en la Fase 1. El sandbox_init_point (subdominio
