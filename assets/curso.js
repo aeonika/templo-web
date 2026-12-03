@@ -38,9 +38,7 @@
     '<div class="s-nav-in es-detalle"><a class="s-marca" href="/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';
   var pSesionSitio = TW.pintarSesionSitio(sitio);
-  document.getElementById("s-footer").innerHTML =
-    '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
-    '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
+  document.getElementById("s-footer").innerHTML = TW.pieSitio(sitio);
 
   var rc = await TW.sb.from("cursos").select("*").eq("slug", cursoId).eq("sitio_id", sitio.id).eq("publicado", true).maybeSingle();
   if (!rc.data && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cursoId)) {

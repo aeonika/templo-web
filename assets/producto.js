@@ -36,9 +36,7 @@
     '<div class="s-nav-in es-detalle"><a class="s-marca" href="/' + encodeURIComponent(slug) + '">' +
     TW.esc(sitio.nombre) + '</a><span class="s-sesion" id="s-sesion"><a href="/panel.html">Ingresar</a></span></div>';
   var pSesionSitio = TW.pintarSesionSitio(sitio);
-  document.getElementById("s-footer").innerHTML =
-    '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + '</strong></p>' + TW.pieContacto(sitio) +
-    '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
+  document.getElementById("s-footer").innerHTML = TW.pieSitio(sitio);
 
   // La direccion puede traer el slug del item o su UUID (los enlaces
   // viejos): se busca por slug primero y por id como respaldo.

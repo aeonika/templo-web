@@ -241,6 +241,58 @@
       if (sociales) grupos.push('<div class="s-pie-grupo"><span class="s-pie-titulo">Seguinos</span><div class="s-pie-links">' + sociales + "</div></div>");
       return grupos.length ? '<div class="s-pie-bloques">' + grupos.join("") + "</div>" : "";
     },
+    // Pie completo de las tiendas (indice y paginas de detalle): el
+    // MISMO componente en todas — marca con descripcion y redes,
+    // columna de secciones del sitio, columna de contacto y barra
+    // final con legales y credito. Estandar de pie corporativo:
+    // 3 columnas maximo, grilla estricta, un solo acento.
+    pieSitio: function (sitio) {
+      if (!sitio) return "";
+      var REDES = {
+        instagram: { nombre: "Instagram", svg: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/>' },
+        facebook: { nombre: "Facebook", svg: '<path d="M15.5 3.5H14a4 4 0 0 0-4 4V10H7.5v3.5H10v7h3.5v-7h2.6l.6-3.5h-3.2V7.8c0-.7.5-1.3 1.3-1.3h1.7z"/>' },
+        tiktok: { nombre: "TikTok", svg: '<path d="M14.5 3.5v10.8a3.9 3.9 0 1 1-3.15-3.85"/><path d="M14.5 3.5c.35 2.3 1.85 3.9 4.2 4.2"/>' },
+        youtube: { nombre: "YouTube", svg: '<rect x="2.8" y="6" width="18.4" height="12.5" rx="3.5"/><path d="M10.2 9.6l4.8 2.65-4.8 2.65z" fill="currentColor" stroke="none"/>' }
+      };
+      var ICO_WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path fill="currentColor" stroke="none" transform="translate(6.4 6.4) scale(0.48)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>';
+      var ICO_MAIL = '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>';
+      function ico(svg) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + svg + "</svg>"; }
+      var base = "/" + encodeURIComponent(sitio.slug || "");
+      var redes = sitio.redes || {};
+      var social = Object.keys(REDES).filter(function (k) { return redes[k]; }).map(function (k) {
+        return '<a class="s-pie-soc" href="' + TW.esc(redes[k]) + '" target="_blank" rel="noopener" aria-label="' + REDES[k].nombre + '">' + ico(REDES[k].svg) + "</a>";
+      }).join("");
+      var desc = sitio.footer_texto || sitio.descripcion || "";
+      var marca = '<div class="s-pie-marca">' +
+        '<a class="s-pie-marca-cab" href="' + base + '">' +
+        (sitio.logo_url ? '<img src="' + TW.esc(TW.imgUrl(sitio.logo_url, 200)) + '" alt="">' : "") +
+        "<span>" + TW.esc(sitio.nombre) + "</span></a>" +
+        (desc ? '<p class="s-pie-desc">' + TW.esc(desc.length > 180 ? desc.slice(0, 177).trim() + "…" : desc) + "</p>" : "") +
+        (social ? '<div class="s-pie-social">' + social + "</div>" : "") + "</div>";
+      var mod = sitio.modulos || {};
+      var secs = [];
+      if (mod.quienes !== false) secs.push(["Quién soy", "#quienes"]);
+      if (mod.destacados) secs.push(["Destacados", "#destacados"]);
+      if (mod.productos !== false) secs.push(["Productos", "#productos"]);
+      if (mod.cursos !== false) secs.push(["Cursos", "#cursos"]);
+      if (mod.articulos !== false) secs.push(["Artículos", "#articulos"]);
+      if (mod.documentos) secs.push(["Documentos", "#documentos"]);
+      if (mod.feed) secs.push(["Novedades", "#novedades"]);
+      var testis = (Array.isArray(sitio.testimonios) ? sitio.testimonios : []).filter(function (t) { return t && t.imagen_url; });
+      if (mod.testimonios && testis.length) secs.push(["Testimonios", "#testimonios"]);
+      if (mod.contacto) secs.push(["Contacto", "#contacto"]);
+      var colSecs = secs.length ? '<nav class="s-pie-col" aria-label="Secciones del sitio"><span class="s-pie-titulo">Secciones</span>' +
+        secs.map(function (e) { return '<a href="' + base + e[1] + '">' + e[0] + "</a>"; }).join("") + "</nav>" : "";
+      var contacto = [];
+      if (sitio.whatsapp) contacto.push('<a href="https://wa.me/' + String(sitio.whatsapp).replace(/[^0-9]/g, "") + '" target="_blank" rel="noopener">' + ico(ICO_WA) + "<span>WhatsApp</span></a>");
+      if (sitio.email) contacto.push('<a href="mailto:' + TW.esc(sitio.email) + '">' + ico(ICO_MAIL) + "<span>" + TW.esc(sitio.email) + "</span></a>");
+      var colContacto = contacto.length ? '<div class="s-pie-col"><span class="s-pie-titulo">Contacto</span>' + contacto.join("") + "</div>" : "";
+      var anio = new Date().getFullYear();
+      return '<div class="contenedor"><div class="s-pie-grid">' + marca + colSecs + colContacto + "</div>" +
+        '<div class="s-pie-base"><span class="s-pie-copy">© ' + anio + " " + TW.esc(sitio.nombre) + "</span>" +
+        '<span class="s-pie-legal"><a href="/terminos.html">Condiciones</a><a href="/privacidad.html">Privacidad</a></span>' +
+        '<span class="s-pie-credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + "</a></span></div></div>";
+    },
     pintarMarca: function (nombre, logo, anterior) {
       if (nombre) {
         document.querySelectorAll(".marca-nombre").forEach(function (el) { el.textContent = nombre; });

@@ -94,18 +94,15 @@
   window.addEventListener("scroll", function () { nav.classList.toggle("con-sombra", window.scrollY > 8); }, { passive: true });
 
   // ---------- footer
-  footer.innerHTML = '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + "</strong></p>" +
-    (sitio.footer_texto ? "<p>" + TW.esc(sitio.footer_texto) + "</p>" : "") +
-    TW.pieContacto(sitio) +
-    '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a> · <a href="/terminos.html">Condiciones</a> · <a href="/privacidad.html">Privacidad</a></p></div>';
+  footer.innerHTML = TW.pieSitio(sitio);
   // Afiliados: banner si el visitante llego por un enlace de este
   // sitio, y enlace para postularse si el sitio tiene programa.
   (async function () {
     try {
       var rProgSitio = await TW.sb.from("programas_afiliados").select("id, activo, comision_pct, descuento_pct, publicitado").eq("sitio_id", sitio.id).eq("scope", "sitio").maybeSingle();
       if (rProgSitio.data && rProgSitio.data.activo && rProgSitio.data.publicitado !== false && !artSlug) {
-        var pieCont = footer.querySelector(".contenedor");
-        if (pieCont) pieCont.insertAdjacentHTML("beforeend", '<p class="credito"><a href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">¿Querés ganar vendiendo nuestros productos? Sumate como afiliado</a></p>');
+        var pieLegal = footer.querySelector(".s-pie-legal");
+        if (pieLegal) pieLegal.insertAdjacentHTML("beforeend", '<a href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">Sumate como afiliado</a>');
         footer.insertAdjacentHTML("beforebegin", '<section class="s-afiliados"><div class="contenedor"><h2>Vendé nuestros productos y ganá el ' + rProgSitio.data.comision_pct + '% de cada venta</h2><p>Recomendá esta tienda con tu enlace personal: por cada venta que traigas, te pagamos el ' + rProgSitio.data.comision_pct + '% de comisión' + (Number(rProgSitio.data.descuento_pct) > 0 ? ' y tu comprador tiene ' + rProgSitio.data.descuento_pct + '% de descuento' : '') + '. Sin stock, sin inversión.</p><a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '#afiliaciones">Quiero ser afiliado</a></div></section>');
       }
       if (TW.resolverRefActual) {

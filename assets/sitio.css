@@ -310,11 +310,33 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .s-cuerpo-articulo p, .s-cuerpo-articulo li { font-size: 17px; line-height: 1.75; }
 .s-cargando, .s-error { padding: 80px 22px; text-align: center; color: var(--muted); }
 
-.s-footer { border-top: 1px solid var(--borde); background: var(--fondo-2); padding: 40px 0 48px; margin-top: 20px; }
-.s-footer .contenedor { display: grid; gap: 6px; }
+.s-footer { border-top: 1px solid var(--borde); background: var(--fondo-2); padding: 56px 0 0; margin-top: 20px; }
+.s-footer .contenedor { display: block; }
 .s-footer p { margin: 0; color: var(--muted); font-size: 14px; }
 .s-footer .credito { font-size: 13px; }
 .s-footer a { text-decoration: none; }
+/* Pie de tienda: grilla de 3 columnas (marca, secciones, contacto)
+   y barra final con legales. Un solo componente para todas las
+   plantillas; los colores salen de los tokens del tema. */
+.s-pie-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 32px 48px; padding-bottom: 44px; text-align: left; }
+.s-pie-marca-cab { display: inline-flex; align-items: center; gap: 12px; color: inherit; font-size: 20px; font-weight: 700; }
+.s-pie-marca-cab img { height: 42px; width: auto; max-width: 120px; object-fit: contain; }
+.s-footer .s-pie-desc { margin-top: 14px; line-height: 1.55; max-width: 42ch; }
+.s-pie-social { display: flex; gap: 10px; margin-top: 18px; }
+.s-pie-soc { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); color: inherit; transition: background .15s ease, color .15s ease, transform .15s ease; }
+.s-pie-soc svg { width: 18px; height: 18px; }
+.s-pie-soc:hover { background: var(--acento); color: var(--acento-texto); transform: translateY(-2px); }
+.s-pie-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.s-pie-col .s-pie-titulo { margin-bottom: 4px; }
+.s-pie-col a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14.5px; transition: color .15s ease; }
+.s-pie-col a svg { width: 16px; height: 16px; flex: none; }
+.s-pie-col a:hover { color: var(--acento); }
+.s-pie-base { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; justify-content: space-between; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); padding: 18px 0 22px; font-size: 13px; color: var(--muted); }
+.s-pie-legal { display: inline-flex; flex-wrap: wrap; gap: 6px 20px; }
+.s-pie-base a { color: inherit; }
+.s-pie-base a:hover { color: var(--acento); }
+@media (max-width: 860px) { .s-pie-grid { grid-template-columns: 1fr 1fr; } .s-pie-marca { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .s-pie-grid { grid-template-columns: 1fr; gap: 28px; padding-bottom: 32px; } .s-pie-base { flex-direction: column; align-items: flex-start; gap: 6px; } }
 
 /* Aula del curso */
 .aula-cabecera { padding: 48px 0 8px; }
