@@ -3083,6 +3083,35 @@
             ? "<p class='g-aviso g-aviso-esp'>Tu pago quedó pendiente en Mercado Pago. Apenas se acredite, tu plan se activa solo: no tenés que hacer nada más.</p>"
             : "<p class='g-aviso g-aviso-mal'>El pago con Mercado Pago no se completó. Podés reintentar o pagar con los datos de la plataforma y subir el comprobante.</p>";
       }
+      var ppRet = "", ppSol = "";
+      try { var qsPp = new URLSearchParams(location.search); ppRet = qsPp.get("pp") || ""; ppSol = qsPp.get("sol") || ""; } catch (e) {}
+      if (ppRet === "cancelado") {
+        var zonaPp0 = document.getElementById("g-estado");
+        if (zonaPp0) zonaPp0.innerHTML = "<p class='g-aviso g-aviso-mal'>El pago con PayPal no se completó. Podés reintentar o pagar con los datos de la plataforma y subir el comprobante.</p>";
+      } else if (ppRet === "retorno" && ppSol) {
+        var zonaPp = document.getElementById("g-estado");
+        if (zonaPp) {
+          zonaPp.innerHTML = "<p class='g-aviso g-aviso-esp'>Confirmando tu pago con PayPal…</p>";
+          (async function () {
+            var avisoEsp = "<p class='g-aviso g-aviso-esp'>Tu pago de PayPal está en confirmación. Apenas se acredite, tu plan se activa solo: no tenés que hacer nada más.</p>";
+            try {
+              var sesPp = await TW.sb.auth.getSession();
+              var jwtPp = sesPp && sesPp.data && sesPp.data.session ? sesPp.data.session.access_token : "";
+              var respPp = await fetch("/api/paypal?a=capturar", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp }, body: JSON.stringify({ solicitud_id: ppSol }) });
+              var djPp = {};
+              try { djPp = await respPp.json(); } catch (e) {}
+              if (djPp.ok) {
+                zonaPp.innerHTML = "<p class='g-aviso g-aviso-ok'>Recibimos tu pago de PayPal. Tu plan ya está activo.</p>";
+                setTimeout(function () { location.reload(); }, 1600);
+              } else {
+                zonaPp.innerHTML = avisoEsp;
+              }
+            } catch (e2) {
+              zonaPp.innerHTML = avisoEsp;
+            }
+          })();
+        }
+      }
       var NOMBRES_PLAN = { basico: "Básico", premium: "Premium", pro: "Pro" };
       function gFeatures(pk) {
         var d = TW.cfgPlan(pk);
@@ -3117,9 +3146,11 @@
       TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
         var zona = document.getElementById("g-estado");
         if (!zona || !r.data) return;
-        if (mpRet) return;
+        if (mpRet || ppRet) return;
         if (r.data.estado === "pendiente") zona.innerHTML = r.data.origen === "mercadopago"
           ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con Mercado Pago está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
+          : r.data.origen === "paypal"
+            ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con PayPal está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
           : "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva por 30 días." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
         else if (r.data.estado === "rechazado") zona.innerHTML = "<p class='g-aviso g-aviso-mal'>Tu última solicitud de plan fue rechazada. Revisá los datos de pago y volvé a intentarlo, o escribinos por WhatsApp.</p>";
       });
@@ -3129,6 +3160,9 @@
         var d = TW.cfgPlan(pk);
         var dtoRefPlan = 0, precioPlanFinal = d.precio;
         var codPlat = null;
+        var precioUsdBase = (TW.planesUSD && Number(TW.planesUSD[pk])) || 0;
+        function usdDe(arsFinal) { return precioUsdBase > 0 && Number(d.precio) > 0 ? Math.round(precioUsdBase * (arsFinal / Number(d.precio)) * 100) / 100 : 0; }
+        var precioUsdFinal = usdDe(precioPlanFinal);
         try {
           if (miPerfil && miPerfil.referido_afiliado_id) {
             var rPrev = await TW.sb.from("solicitudes_planes").select("id").eq("usuario_id", user.id).eq("estado", "aprobado").limit(1);
@@ -3158,6 +3192,10 @@
           "<div class='g-mp'><p><strong>Pagá al instante con Mercado Pago</strong> — tarjeta, débito o dinero en cuenta. Tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
           "<p class='p-error' id='g-mp-msg'></p>" +
           "<div class='p-acciones'><button class='btn btn-primario' id='g-mp-btn' type='button'>Pagar " + esc(TW.precio(precioPlanFinal)) + " con Mercado Pago</button></div></div>") +
+          (TW.paypalPlanesActivo === false || !(precioUsdFinal > 0) ? "" :
+          "<div class='g-mp'><p><strong>Pagá con PayPal desde cualquier país</strong> — el cargo es en dólares y tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
+          "<p class='p-error' id='g-pp-msg'></p>" +
+          "<div class='p-acciones'><button class='btn btn-primario' id='g-pp-btn' type='button'>Pagar USD " + precioUsdFinal.toFixed(2) + " con PayPal</button></div></div>") +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
@@ -3192,6 +3230,8 @@
             if (tituloM) tituloM.textContent = "Plan " + NOMBRES_PLAN[pk] + " · " + TW.precio(precioPlanFinal) + "/mes";
             var bMpLbl = ov.querySelector("#g-mp-btn");
             if (bMpLbl) bMpLbl.textContent = "Pagar " + TW.precio(precioPlanFinal) + " con Mercado Pago";
+            var bPpLbl = ov.querySelector("#g-pp-btn");
+            if (bPpLbl) bPpLbl.textContent = "Pagar USD " + usdDe(precioPlanFinal).toFixed(2) + " con PayPal";
             var alcance = dv.meses == null ? "en todos tus pagos" : dv.meses === 1 ? "en tu primer pago" : "durante " + dv.meses + " meses";
             msgC.textContent = "Código " + codPlat.txt + " aplicado: −" + codPlat.pct + "% " + alcance + ". Pagás " + TW.precio(precioPlanFinal) + (dtoRefPlan > 0 ? " (reemplaza al descuento de afiliado: vale un solo beneficio por pago)" : "") + ".";
             btnCodPlan.disabled = false;
@@ -3225,6 +3265,28 @@
           } catch (eMp) {
             if (msgMp) msgMp.textContent = eMp.message;
             btnMp.disabled = false; btnMp.textContent = "Pagar con Mercado Pago";
+          }
+        });
+        var btnPp = ov.querySelector("#g-pp-btn");
+        if (btnPp) btnPp.addEventListener("click", async function () {
+          var msgPp = ov.querySelector("#g-pp-msg");
+          btnPp.disabled = true; btnPp.textContent = "Abriendo PayPal…";
+          if (msgPp) msgPp.textContent = "";
+          try {
+            var sesPp2 = await TW.sb.auth.getSession();
+            var jwtPp2 = sesPp2 && sesPp2.data && sesPp2.data.session ? sesPp2.data.session.access_token : "";
+            var respPp2 = await fetch("/api/paypal?a=crear-orden-plan", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp2 },
+              body: JSON.stringify({ plan: pk, codigo: codPlat ? codPlat.txt : "" })
+            });
+            var djPp2 = {};
+            try { djPp2 = await respPp2.json(); } catch (e) {}
+            if (!respPp2.ok || !djPp2.approve_url) throw new Error(djPp2.error || "No se pudo iniciar el pago.");
+            location.href = djPp2.approve_url;
+          } catch (ePp) {
+            if (msgPp) msgPp.textContent = ePp.message;
+            btnPp.disabled = false; btnPp.textContent = "Pagar con PayPal";
           }
         });
         var btnEnv = document.getElementById("g-enviar");

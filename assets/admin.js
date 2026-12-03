@@ -869,6 +869,7 @@
       "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por 30 días (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Métodos de pago de la plataforma</h3><p class='bajada'>Los datos que ve el cliente al pagar su plan (los mismos tipos que en las tiendas: link, QR o datos para transferir). Sin métodos cargados, el cliente solo puede pedir los datos por WhatsApp.</p><div id='a-pagos-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Mercado Pago automático — planes</h3><p class='bajada'>El botón «Pagar con Mercado Pago» de la contratación de planes: cobra a tu cuenta de Mercado Pago y el plan se activa solo cuando el pago se acredita. Las credenciales viven en la configuración del servidor, no se editan desde acá (por seguridad).</p><div id='a-mp-auto'><p class='p-vacio'>Cargando…</p></div></div>" +
+      "<div class='a-grupo'><h3>PayPal automático — planes</h3><p class='bajada'>El botón «Pagar con PayPal» de la contratación de planes: cobra en <strong>dólares</strong> (PayPal no procesa pesos) a tu cuenta de PayPal y el plan se activa solo al acreditarse. Es la vía para clientes de otros países. Las credenciales viven en la configuración del servidor, no se editan desde acá (por seguridad). Los precios en USD se cargan acá.</p><div id='a-pp-auto'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Planes: precio, módulos y límites</h3><p class='bajada'>Esto manda en el panel de cada cliente al instante: un módulo apagado se bloquea con su candado, el tipo Digital de los productos sigue la opción «Productos digitales» y los límites cortan la creación al llegar (lo ya creado nunca se oculta ni se borra). Límite vacío = sin límite.</p><div id='a-planes-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Nuevo código</h3><div class='a-cod-grid'><div><div class='a-campos'>" +
       "<label class='a-campo'>Código <input type='text' id='a-cod-nombre' placeholder='PRUEBA14' autocomplete='off'></label>" +
@@ -1225,6 +1226,7 @@
     pintarSolicitudes();
     pintarPagosPlataforma();
     pintarMpPlataforma();
+    pintarPpPlataforma();
     async function pintarSolicitudes() {
       var lista = $("#a-sol-lista");
       if (!lista) return;
@@ -1445,6 +1447,47 @@
         if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.disabled = false; return; }
         aviso(true, chk.checked ? "Pago automático de planes ACTIVADO." : "Pago automático de planes DESACTIVADO.");
         pintarMpPlataforma();
+      });
+    }
+    async function pintarPpPlataforma() {
+      var zona = $("#a-pp-auto");
+      if (!zona) return;
+      var rc = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["paypal_planes_activo", "planes_precios_usd"]);
+      var mapa = {};
+      (rc.data || []).forEach(function (f) { mapa[f.clave] = f.valor; });
+      var activo = String(mapa.paypal_planes_activo || "true").trim() !== "false";
+      var usd = {};
+      try { usd = JSON.parse(mapa.planes_precios_usd || "{}") || {}; } catch (e) {}
+      var nombres = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      zona.innerHTML = "<label class='a-check'><input type='checkbox' id='a-pp-activo'" + (activo ? " checked" : "") + "> Pago automático de planes con PayPal — <strong>" + (activo ? "ACTIVO" : "APAGADO") + "</strong></label>" +
+        "<p class='bajada'>" + (activo
+          ? "El botón aparece al contratar o renovar un plan (solo si el plan tiene precio en USD) y el plan se activa solo al acreditarse el pago."
+          : "El botón no aparece en la contratación y el servidor rechaza los pagos nuevos por esta vía (los ya iniciados se procesan igual).") + "</p>" +
+        "<div class='a-campos'>" + ["basico", "premium", "pro"].map(function (pk) {
+          return "<label class='a-campo'>Precio " + nombres[pk] + " (USD) <input type='number' min='0' step='0.01' id='a-pp-usd-" + pk + "' value='" + (usd[pk] != null ? usd[pk] : "") + "'></label>";
+        }).join("") + "</div>" +
+        "<div class='p-acciones'><button type='button' class='btn btn-primario btn-chico' id='a-pp-guardar'>Guardar precios USD</button></div>";
+      var chk = document.getElementById("a-pp-activo");
+      if (chk) chk.addEventListener("change", async function () {
+        chk.disabled = true;
+        var r2 = await TW.sb.from("config_plataforma").upsert({ clave: "paypal_planes_activo", valor: chk.checked ? "true" : "false" }, { onConflict: "clave" });
+        if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.disabled = false; return; }
+        aviso(true, chk.checked ? "PayPal para planes ACTIVADO." : "PayPal para planes DESACTIVADO.");
+        pintarPpPlataforma();
+      });
+      var btnG = document.getElementById("a-pp-guardar");
+      if (btnG) btnG.addEventListener("click", async function () {
+        var nuevo = {};
+        ["basico", "premium", "pro"].forEach(function (pk) {
+          var v = parseFloat((document.getElementById("a-pp-usd-" + pk) || {}).value);
+          if (v > 0) nuevo[pk] = v;
+        });
+        btnG.disabled = true;
+        var r3 = await TW.sb.from("config_plataforma").upsert({ clave: "planes_precios_usd", valor: JSON.stringify(nuevo) }, { onConflict: "clave" });
+        if (r3.error) { aviso(false, "No se pudo guardar: " + r3.error.message); btnG.disabled = false; return; }
+        TW.planesUSD = nuevo;
+        aviso(true, "Precios en USD actualizados.");
+        pintarPpPlataforma();
       });
     }
     var codigosCache = [];

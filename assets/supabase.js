@@ -725,10 +725,13 @@
       if (TW.planesCfg) return TW.planesCfg;
       var def = JSON.parse(JSON.stringify(TW.PLANES_DEF));
       try {
-        var r = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "mp_planes_activo"]);
+        var r = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "mp_planes_activo", "paypal_planes_activo", "planes_precios_usd"]);
         var filasC = {};
         (r.data || []).forEach(function (f) { filasC[f.clave] = f.valor; });
         TW.mpPlanesActivo = String(filasC.mp_planes_activo || "true").trim() !== "false";
+        TW.paypalPlanesActivo = String(filasC.paypal_planes_activo || "true").trim() !== "false";
+        TW.planesUSD = {};
+        try { TW.planesUSD = JSON.parse(filasC.planes_precios_usd || "{}") || {}; } catch (e4) {}
         var guardada = null, preciosViejos = null;
         try { guardada = JSON.parse(filasC.planes_config || "null"); } catch (e) {}
         try { preciosViejos = JSON.parse(filasC.planes_precios || "null"); } catch (e2) {}
