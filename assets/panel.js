@@ -3097,7 +3097,7 @@
             try {
               var sesPp = await TW.sb.auth.getSession();
               var jwtPp = sesPp && sesPp.data && sesPp.data.session ? sesPp.data.session.access_token : "";
-              var respPp = await fetch("/api/paypal?a=capturar", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp }, body: JSON.stringify({ solicitud_id: ppSol }) });
+              var respPp = await fetch("/api/mp/conexion?prov=paypal&a=capturar", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp }, body: JSON.stringify({ solicitud_id: ppSol }) });
               var djPp = {};
               try { djPp = await respPp.json(); } catch (e) {}
               if (djPp.ok) {
@@ -3275,7 +3275,7 @@
           try {
             var sesPp2 = await TW.sb.auth.getSession();
             var jwtPp2 = sesPp2 && sesPp2.data && sesPp2.data.session ? sesPp2.data.session.access_token : "";
-            var respPp2 = await fetch("/api/paypal?a=crear-orden-plan", {
+            var respPp2 = await fetch("/api/mp/conexion?prov=paypal&a=crear-orden-plan", {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp2 },
               body: JSON.stringify({ plan: pk, codigo: codPlat ? codPlat.txt : "" })

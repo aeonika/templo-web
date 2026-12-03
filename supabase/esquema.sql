@@ -2450,8 +2450,9 @@ alter table public.mp_debug enable row level security;
 -- equivalente ARS de lista. El resolver espeja al de MP. La
 -- función resolver_solicitud_plan_pp vive aplicada en la base
 -- (script ~/workspace/.tmp/pp_fase3a.sql) y el endpoint es
--- api/paypal.js (una sola función: ?a=crear-orden-plan |
--- capturar | webhook). Interruptor: config paypal_planes_activo.
+-- api/mp/conexion.js?prov=paypal (una función más rompería el
+-- tope de 12 del plan Hobby: ?a=crear-orden-plan | capturar |
+-- webhook). Interruptor: config paypal_planes_activo.
 alter table public.solicitudes_planes add column if not exists pp_orden_id text;
 alter table public.solicitudes_planes add column if not exists pp_estado text;
 alter table public.solicitudes_planes add column if not exists monto_usd numeric;
