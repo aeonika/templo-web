@@ -3630,7 +3630,8 @@
       "<label>Texto del botón de los productos digitales <input type='text' name='texto_boton_digital' maxlength='40' placeholder='Adquiérelo ya' value='" + esc(configSitio.texto_boton_digital || "") + "'></label>" +
       "<label>Texto del botón de los servicios <input type='text' name='texto_boton_servicio' maxlength='40' placeholder='Consultar por WhatsApp' value='" + esc(configSitio.texto_boton_servicio || "") + "'></label>" +
       "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +
-      "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label></div>" +
+      "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label>" +
+      "<label><input type='checkbox' name='confeti_compras'" + (configSitio.confeti_compras !== false ? " checked" : "") + "> Festejar con confeti cuando una compra automática (Mercado Pago o PayPal) se aprueba: una lluvia corta junto al aviso de pago aprobado, en la página del ítem</label></div>" +
       "<div class='p-bloque'><h3>Medios de cobro</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
@@ -4245,6 +4246,7 @@
           texto_boton_digital: (f.get("texto_boton_digital") || "").trim() || null,
           texto_boton_servicio: (f.get("texto_boton_servicio") || "").trim() || null,
           gestion_whatsapp: !!f.get("gestion_whatsapp"),
+          confeti_compras: !!f.get("confeti_compras"),
           pais: f.get("pais") || "AR",
           moneda: f.get("moneda") || "ARS",
           monedas: (function () { var l = f.getAll("moneda_aceptada"); var mn = f.get("moneda") || "ARS"; if (l.indexOf(mn) < 0) l.unshift(mn); return l; })(),

@@ -125,9 +125,9 @@
       : infoDoc) +
     "</div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
-  var avisoMpD = TW.avisoRetornoMP();
+  var avisoMpD = TW.avisoRetornoMP(sitio);
   if (avisoMpD) main.insertAdjacentHTML("afterbegin", avisoMpD);
-  var avisoPpD = TW.avisoRetornoPP();
+  var avisoPpD = TW.avisoRetornoPP(sitio);
   if (avisoPpD) main.insertAdjacentHTML("afterbegin", avisoPpD);
   TW.conectarBloqueMP(main, function () {
     return {

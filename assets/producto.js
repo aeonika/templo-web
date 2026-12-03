@@ -522,9 +522,9 @@
       }
     });
   }
-  var avisoMpP = TW.avisoRetornoMP();
+  var avisoMpP = TW.avisoRetornoMP(sitio);
   if (avisoMpP) main.insertAdjacentHTML("afterbegin", avisoMpP);
-  var avisoPpP = TW.avisoRetornoPP();
+  var avisoPpP = TW.avisoRetornoPP(sitio);
   if (avisoPpP) main.insertAdjacentHTML("afterbegin", avisoPpP);
   TW.conectarBloqueMP(document, function () {
     return {

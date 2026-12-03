@@ -888,6 +888,64 @@
         (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
         "</div></div></div>";
     },
+    // Festejo con confeti LOCALIZADO junto al aviso de pago
+    // aprobado (no ocupa toda la pantalla): un lienzo fijo sobre
+    // el aviso, ~80 papelitos que suben, caen y se desvanecen.
+    // Lo prende o apaga cada sitio (config.confeti_compras).
+    festejarSi: function (sitio) {
+      var cfg = (sitio && sitio.config) || {};
+      if (cfg.confeti_compras === false) return;
+      setTimeout(function () {
+        var el = document.querySelector(".mp-aviso-ok");
+        if (el) TW.festejo(el);
+      }, 450);
+    },
+    festejo: function (el) {
+      if (!el || !el.getBoundingClientRect) return;
+      try {
+        var r = el.getBoundingClientRect();
+        var W = Math.max(220, Math.min(Math.round(r.width), 560));
+        var H = 240;
+        var cv = document.createElement("canvas");
+        cv.width = W; cv.height = H;
+        cv.style.cssText = "position:fixed;left:" + Math.round(r.left + r.width / 2 - W / 2) + "px;top:" + Math.max(0, Math.round(r.top - 30)) + "px;pointer-events:none;z-index:9999";
+        document.body.appendChild(cv);
+        var ctx = cv.getContext("2d");
+        if (!ctx) { cv.remove(); return; }
+        var colores = ["#f59e0b", "#8b5cf6", "#22c55e", "#3b82f6", "#ec4899", "#f43f5e"];
+        var ps = [];
+        for (var i = 0; i < 80; i++) {
+          ps.push({
+            x: W / 2 + (Math.random() - 0.5) * W * 0.55,
+            y: H * 0.42 + (Math.random() - 0.5) * 24,
+            vx: (Math.random() - 0.5) * 5.4,
+            vy: -(2.4 + Math.random() * 4.4),
+            s: 4 + Math.random() * 5,
+            rot: Math.random() * 3.2,
+            vr: (Math.random() - 0.5) * 0.3,
+            c: colores[i % colores.length],
+            circ: Math.random() < 0.35
+          });
+        }
+        var cuadros = 0;
+        (function paso() {
+          cuadros++;
+          ctx.clearRect(0, 0, W, H);
+          var vida = 1 - cuadros / 115;
+          if (vida <= 0) { cv.remove(); return; }
+          ctx.globalAlpha = Math.max(0, Math.min(1, vida * 1.7));
+          for (var j = 0; j < ps.length; j++) {
+            var p = ps[j];
+            p.vy += 0.12; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+            if (p.circ) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 7); ctx.fill(); }
+            else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66);
+            ctx.restore();
+          }
+          requestAnimationFrame(paso);
+        })();
+      } catch (e) {}
+    },
     // Pago automático con el Mercado Pago de la tienda (Fase 2):
     // bloque que se suma a la zona de pago de los ítems cobrables
     // cuando la tienda conectó su cuenta. El pago lo crea el
@@ -898,10 +956,10 @@
         '<p class="mp-msg s-pagos-nota" hidden></p>' +
         '<p class="s-pagos-nota">Pago automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
     },
-    avisoRetornoMP: function () {
+    avisoRetornoMP: function (sitio) {
       var v = "";
       try { v = new URLSearchParams(location.search).get("mp") || ""; } catch (e) {}
-      if (v === "success") return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de Mercado Pago. La activación es automática: en unos segundos tu acceso queda activo en esta página.</p>';
+      if (v === "success") { TW.festejarSi(sitio); return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de Mercado Pago. La activación es automática: en unos segundos tu acceso queda activo en esta página.</p>'; }
       if (v === "pending") return '<p class="mp-aviso mp-aviso-esp">Tu pago quedó pendiente en Mercado Pago. Apenas se acredite, tu acceso se activa solo: no tenés que hacer nada más.</p>';
       if (v === "failure") return '<p class="mp-aviso mp-aviso-mal">El pago con Mercado Pago no se completó. Podés reintentar o pagar con los métodos de la tienda y subir el comprobante.</p>';
       return "";
@@ -971,11 +1029,11 @@
         '<p class="pp-msg s-pagos-nota" hidden></p>' +
         '<p class="s-pagos-nota">Pago internacional automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
     },
-    avisoRetornoPP: function () {
+    avisoRetornoPP: function (sitio) {
       var q = null;
       try { q = new URLSearchParams(location.search); } catch (e) { return ""; }
       var v = q.get("pp") || "";
-      if (v === "ok") return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de PayPal. Tu acceso ya está activo en esta página.</p>';
+      if (v === "ok") { TW.festejarSi(sitio); return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de PayPal. Tu acceso ya está activo en esta página.</p>'; }
       if (v === "cancelado") return '<p class="mp-aviso mp-aviso-mal">El pago con PayPal no se completó. Podés reintentar o pagar con los métodos de la tienda y subir el comprobante.</p>';
       if (v !== "retorno") return "";
       var comp = q.get("comp") || "";

@@ -136,9 +136,9 @@
     '<div id="aula-feed"></div>' +
     "</div></section>";
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
-  var avisoMpC = TW.avisoRetornoMP();
+  var avisoMpC = TW.avisoRetornoMP(sitio);
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
-  var avisoPpC = TW.avisoRetornoPP();
+  var avisoPpC = TW.avisoRetornoPP(sitio);
   if (avisoPpC) main.insertAdjacentHTML("afterbegin", avisoPpC);
   TW.conectarBloqueMP(main, function () {
     return {
