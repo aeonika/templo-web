@@ -378,7 +378,13 @@ async function ppConectarTienda(req, res, admin, cred) {
         return_url_description: "Volver a Emprendika"
       }
     });
-    if (!r.ok) throw new Error("PayPal respondio " + r.status + (r.data && r.data.message ? ": " + r.data.message : ""));
+    if (!r.ok) {
+      try {
+        await admin.from("mp_debug").insert({ datos: { paso: "pp_referral_error", estado_http: r.status, detalle: r.data } });
+      } catch (e) {}
+      const det = (r.data && r.data.details && r.data.details[0]) || {};
+      throw new Error("PayPal respondio " + r.status + (det.issue ? ": " + det.issue : "") + (r.data && r.data.message ? " (" + r.data.message + ")" : ""));
+    }
     const link = (r.data.links || []).find(function (l) { return l.rel === "action_url"; });
     if (!link) throw new Error("PayPal no devolvió el enlace de conexión");
     return res.status(200).json({ ok: true, url: link.href });
