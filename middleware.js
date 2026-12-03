@@ -25,7 +25,7 @@ const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 var RESERVADOS = ["panel", "admin", "sitio", "producto", "curso", "documento", "articulo", "s", "api", "assets", "sitemap", "index", "inicio", "home", "ingresar", "login", "registro", "cuenta", "salir", "crear", "planes", "precios", "ayuda", "soporte", "contacto", "blog", "novedades", "afiliados", "explorar", "buscar", "directorio", "comunidad", "terminos", "privacidad", "pagos", "app", "oficial", "emprendika", "tienda", "nosotros", "www", "mail"];
 
 export const config = {
-  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*", "/:slug"]
+  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*", "/articulo/:path*", "/:slug"]
 };
 
 function esc(s) {

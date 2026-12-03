@@ -1,1 +1,72 @@
-{"headers":[{"headers":[{"key":"X-Frame-Options","value":"DENY"},{"key":"Content-Security-Policy","value":"frame-ancestors 'none'"},{"key":"X-Content-Type-Options","value":"nosniff"}],"source":"/panel.html"},{"headers":[{"key":"X-Frame-Options","value":"DENY"},{"key":"Content-Security-Policy","value":"frame-ancestors 'none'"},{"key":"X-Content-Type-Options","value":"nosniff"}],"source":"/admin.html"}],"rewrites":[{"destination":"/api/sitemap","source":"/sitemap.xml"},{"destination":"/sitio.html?s=:slug","source":"/sitio/:slug"},{"destination":"/sitio.html?s=:slug","source":"/s/:slug"},{"destination":"/curso.html?s=:slug&c=:curso","source":"/curso/:slug/:curso"},{"destination":"/producto.html?s=:slug&p=:producto","source":"/producto/:slug/:producto"},{"destination":"/documento.html?s=:slug&d=:documento","source":"/documento/:slug/:documento"},{"destination":"/sitio.html?s=:slug","source":"/:slug"}]}
+{
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ],
+      "source": "/panel.html"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ],
+      "source": "/admin.html"
+    }
+  ],
+  "rewrites": [
+    {
+      "destination": "/api/sitemap",
+      "source": "/sitemap.xml"
+    },
+    {
+      "destination": "/sitio.html?s=:slug",
+      "source": "/sitio/:slug"
+    },
+    {
+      "destination": "/sitio.html?s=:slug",
+      "source": "/s/:slug"
+    },
+    {
+      "destination": "/curso.html?s=:slug&c=:curso",
+      "source": "/curso/:slug/:curso"
+    },
+    {
+      "destination": "/producto.html?s=:slug&p=:producto",
+      "source": "/producto/:slug/:producto"
+    },
+    {
+      "destination": "/documento.html?s=:slug&d=:documento",
+      "source": "/documento/:slug/:documento"
+    },
+    {
+      "destination": "/articulo.html?s=:slug&a=:articulo",
+      "source": "/articulo/:slug/:articulo"
+    },
+    {
+      "destination": "/sitio.html?s=:slug",
+      "source": "/:slug"
+    }
+  ]
+}
