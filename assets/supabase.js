@@ -902,6 +902,22 @@
       if (v === "failure") return '<p class="mp-aviso mp-aviso-mal">El pago con Mercado Pago no se completó. Podés reintentar o pagar con los métodos de la tienda y subir el comprobante.</p>';
       return "";
     },
+    abrirPagoMP: function (url) {
+      // En Android se intenta abrir el pago en la app de Mercado
+      // Pago (donde la sesión ya está iniciada); si la app no está
+      // instalada, el navegador sigue solo con el checkout web. En
+      // PC y en iPhone se abre el checkout web de siempre.
+      try {
+        if (/Android/i.test(navigator.userAgent || "")) {
+          var u = new URL(url);
+          location.href = "intent://" + u.host + u.pathname + u.search +
+            "#Intent;scheme=https;package=com.mercadopago.wallet;S.browser_fallback_url=" +
+            encodeURIComponent(url) + ";end";
+          return;
+        }
+      } catch (e) {}
+      location.href = url;
+    },
     pagarConMP: async function (datos) {
       var ses = await TW.sb.auth.getSession();
       var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
@@ -914,7 +930,7 @@
       var d = {};
       try { d = await r.json(); } catch (e) {}
       if (!r.ok || !d.init_point) throw new Error(d.error || "No se pudo iniciar el pago.");
-      location.href = d.init_point;
+      TW.abrirPagoMP(d.init_point);
     },
     conectarBloqueMP: function (raiz, armarDatos) {
       if (!raiz || !raiz.querySelector) return;

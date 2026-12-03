@@ -3220,7 +3220,7 @@
             var djMp = {};
             try { djMp = await respMp.json(); } catch (e) {}
             if (!respMp.ok || !djMp.init_point) throw new Error(djMp.error || "No se pudo iniciar el pago.");
-            location.href = djMp.init_point;
+            if (window.TW && window.TW.abrirPagoMP) window.TW.abrirPagoMP(djMp.init_point); else location.href = djMp.init_point;
           } catch (eMp) {
             if (msgMp) msgMp.textContent = eMp.message;
             btnMp.disabled = false; btnMp.textContent = "Pagar con Mercado Pago";
