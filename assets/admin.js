@@ -738,7 +738,7 @@
         (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
         "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
         planes.map(function (p) { return "<option value='" + p[0] + "'" + (s.plan === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + "</select></label>" +
-        "<label class='a-campo'>Período <select data-periodo-sitio='" + s.id + "'><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
+        "<label class='a-campo'>Período a aplicar <select data-periodo-sitio='" + s.id + "'><option value='' selected>Elegir…</option><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
         "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button>" +
         "<label class='check'><input type='checkbox' data-publicado='" + s.id + "'" + (s.publicado ? " checked" : "") + "> Publicado</label>" +
         "<label class='check'><input type='checkbox' data-admin='" + s.dueno_id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
@@ -779,7 +779,9 @@
       if (bApl) {
         var idS = bApl.dataset.aplicarSitio;
         var planS = zona.querySelector("[data-plan-sitio='" + idS + "']").value;
-        var mesesS = Number(zona.querySelector("[data-periodo-sitio='" + idS + "']").value);
+        var perS = zona.querySelector("[data-periodo-sitio='" + idS + "']").value;
+        if (perS === "") { aviso(false, "Elegí el período a aplicar (o Permanente)."); return; }
+        var mesesS = Number(perS);
         var venceS = null;
         if (mesesS > 0) {
           var sAct = sitios.filter(function (x) { return x.id === idS; })[0];
