@@ -3892,7 +3892,7 @@
               bc.disabled = true; bc.textContent = "Abriendo Mercado Pago…";
               try {
                 var r2 = await llamarMp("conectar");
-                location.href = r2.url;
+                TW.abrirPagoMP(r2.url);
               } catch (e) {
                 caja.insertAdjacentHTML("beforeend", "<p class='p-error'>" + esc(e.message) + "</p>");
                 bc.disabled = false; bc.textContent = "Conectar Mercado Pago";
