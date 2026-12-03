@@ -3926,11 +3926,21 @@
         return d;
       }
       async function pintarPp() {
-        var qs = null, aviso = "";
-        try { qs = new URLSearchParams(location.search); } catch (e) {}
-        if (qs && qs.get("ppx") === "retorno") {
-          var mid = qs.get("merchantIdInPayPal") || "";
-          var trk = qs.get("trk") || "";
+        // PayPal agrega sus parámetros DESPUÉS del # de la URL de
+        // retorno: merchantIdInPayPal puede venir en el fragmento.
+        function paramPp(nombre) {
+          try { var v = new URLSearchParams(location.search).get(nombre); if (v) return v; } catch (e) {}
+          try {
+            var frag = (location.hash || "").replace(/^#/, "");
+            var i = frag.indexOf("&");
+            if (i >= 0) { var v2 = new URLSearchParams(frag.slice(i + 1)).get(nombre); if (v2) return v2; }
+          } catch (e) {}
+          return "";
+        }
+        var aviso = "";
+        if (paramPp("ppx") === "retorno") {
+          var mid = paramPp("merchantIdInPayPal");
+          var trk = paramPp("trk");
           if (mid && trk) {
             try {
               await llamarPp("confirmar-conexion", { tracking_id: trk, merchant_id: mid });
