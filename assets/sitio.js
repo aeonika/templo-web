@@ -97,7 +97,7 @@
   footer.innerHTML = '<div class="contenedor"><p><strong>' + TW.esc(sitio.nombre) + "</strong></p>" +
     (sitio.footer_texto ? "<p>" + TW.esc(sitio.footer_texto) + "</p>" : "") +
     TW.pieContacto(sitio) +
-    '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a></p></div>';
+    '<p class="credito">Sitio creado con <a href="/index.html">' + TW.esc((TW.marcaNombre && TW.marcaNombre()) || "esta plataforma") + '</a> · <a href="/terminos.html">Condiciones</a> · <a href="/privacidad.html">Privacidad</a></p></div>';
   // Afiliados: banner si el visitante llego por un enlace de este
   // sitio, y enlace para postularse si el sitio tiene programa.
   (async function () {
