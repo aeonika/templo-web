@@ -717,6 +717,10 @@
     lista.addEventListener("change", async function (ev) {
       var chk = ev.target.closest("[data-publicado]");
       if (!chk) return;
+      if (!chk.checked) {
+        var okP = await TW.confirmar({ titulo: "Despublicar sitio", texto: "El sitio deja de ser visible para el público hasta que lo vuelvas a publicar. ¿Seguir?", botonOk: "Despublicar", peligro: true });
+        if (!okP) { chk.checked = true; return; }
+      }
       var r = await TW.sb.from("sitios").update({ publicado: chk.checked }).eq("id", chk.dataset.publicado);
       if (r.error) aviso(false, "No se pudo guardar: " + r.error.message);
       else aviso(true, "Guardado.");
@@ -738,8 +742,12 @@
         "<div class='crece'><span class='titulo'>" + esc(u.nombre || "(sin nombre)") + "</span>" +
         "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
         (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
-        (!u.sitio_slug ? "<button class='btn " + (u.puede_crear_sitio ? "btn-primario" : "btn-fantasma") + "' data-autorizar='" + u.id + "' data-valor='" + (u.puede_crear_sitio ? "false" : "true") + "'>" + (u.puede_crear_sitio ? "Sitio autorizado" : "Autorizar sitio") + "</button>" : "") +
-        "<label class='check'><input type='checkbox' data-admin='" + u.id + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
+        (!u.sitio_slug
+          ? (u.puede_crear_sitio
+            ? "<span class='a-chip es-plan'>Sitio autorizado</span><button class='btn btn-fantasma' data-desautorizar='" + u.id + "' data-email='" + esc(u.email) + "'>Quitar</button>"
+            : "<button class='btn btn-fantasma' data-autorizar='" + u.id + "'>Autorizar sitio</button>")
+          : "") +
+        "<label class='check'><input type='checkbox' data-admin='" + u.id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
         "<button class='btn btn-fantasma' data-restablecer='" + u.id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
         (u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
         "</div>";
@@ -750,6 +758,9 @@
       if (chk.dataset.admin === user.id && !chk.checked) {
         var okQ = await TW.confirmar({ titulo: "Quitarte el rol de admin", texto: "Vas a quitarte el rol de administrador a vos mismo. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
         if (!okQ) { chk.checked = true; return; }
+      } else if (!chk.checked) {
+        var okQ2 = await TW.confirmar({ titulo: "Quitar rol de admin", texto: "Vas a quitarle el rol de administrador a " + (chk.dataset.email || "este usuario") + ". Deja de ver y tocar el panel de administración. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
+        if (!okQ2) { chk.checked = true; return; }
       }
       var r2 = await TW.sb.from("perfiles").update({ es_admin: chk.checked }).eq("id", chk.dataset.admin);
       if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.checked = !chk.checked; }
@@ -759,9 +770,19 @@
       var ba = ev.target.closest("[data-autorizar]");
       if (ba) {
         ba.disabled = true;
-        var ra = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: ba.dataset.autorizar, p_valor: ba.dataset.valor === "true" });
+        var ra = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: ba.dataset.autorizar, p_valor: true });
         if (ra.error) { aviso(false, "No se pudo guardar: " + ra.error.message); ba.disabled = false; }
-        else { aviso(true, ba.dataset.valor === "true" ? "Sitio autorizado: ya puede crearlo desde su panel." : "Autorización quitada."); vistaUsuarios(cont); }
+        else { aviso(true, "Sitio autorizado: ya puede crearlo desde su panel."); vistaUsuarios(cont); }
+        return;
+      }
+      var bd = ev.target.closest("[data-desautorizar]");
+      if (bd) {
+        var okD = await TW.confirmar({ titulo: "Quitar autorización", texto: "Vas a quitarle a " + (bd.dataset.email || "este usuario") + " la autorización para crear su sitio.\n\nSi todavía no lo creó, no va a poder crearlo hasta que lo autorices de nuevo o canjee un código.", botonOk: "Quitar autorización", peligro: true });
+        if (!okD) return;
+        bd.disabled = true;
+        var rd = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: bd.dataset.desautorizar, p_valor: false });
+        if (rd.error) { aviso(false, "No se pudo guardar: " + rd.error.message); bd.disabled = false; }
+        else { aviso(true, "Autorización quitada."); vistaUsuarios(cont); }
         return;
       }
       var br = ev.target.closest("[data-restablecer]");
