@@ -423,6 +423,11 @@
       if (vs) { vs.hidden = !sitio; if (sitio) vs.href = "/" + sitio.slug; }
       document.querySelectorAll(".p-tab-sitio").forEach(function (b) { b.hidden = !sitio; });
       document.querySelectorAll(".p-solo-dueno").forEach(function (b) { b.hidden = !soyDueno; });
+      document.querySelectorAll(".p-grupo").forEach(function (g) {
+        var vis = false, nx = g.nextElementSibling;
+        while (nx && !nx.classList.contains("p-grupo")) { if (nx.tagName === "BUTTON" && !nx.hidden) vis = true; nx = nx.nextElementSibling; }
+        g.hidden = !vis;
+      });
       aplicarCandadosPlan();
       var dn = $("#p-drawer-nombre"), dp = $("#p-drawer-plan"), dl = $("#p-drawer-logo"), da = $("#p-drawer-avatar");
       if (dn) dn.textContent = sitio ? sitio.nombre : "Todavía no creaste tu sitio";
@@ -685,7 +690,7 @@
           "<h2>" + (nombre1 ? "Hola, " + esc(nombre1) : "Bienvenido a tu panel") + "</h2>" +
           "<p class='bajada'>Tu actividad en las tiendas de la plataforma, de un vistazo: solicitudes, accesos y tu biblioteca.</p>" +
           "<div class='p-acciones'><button class='btn btn-primario' id='d-compras'>Mis compras</button>" +
-          "<button class='btn btn-fantasma' id='d-aprender'>Mi aprendizaje</button>" +
+          "<button class='btn btn-fantasma' id='d-aprender'>Mis cursos</button>" +
           "<button class='btn btn-fantasma' id='d-perfil'>Mi perfil</button></div></div>" +
           "<div class='d-stats'>" +
           "<button type='button' class='d-stat d-anim' style='--i:1' data-ir='compras'>" + icoStatSpan('clock') + "<span class='d-stat-num'>" + (nPend.count || 0) + "</span><span class='d-stat-et'>En espera</span></button>" +
@@ -722,7 +727,7 @@
     var urlAbs = new URL(urlSitio, location.href).href;
     var stats = [
       ["productos", "Productos"], ["servicios", "Servicios"], ["cursos", "Cursos"], ["articulos", "Artículos"],
-      ["documentos", "Documentos"], ["miembros", "Miembros"], ["suscripciones", "Suscripciones activas"]
+      ["documentos", "Documentos"], ["alumnos", "Alumnos"]
     ];
     cont.innerHTML =
       "<div class='d-cab d-anim' style='--i:0'><div>" +
@@ -730,8 +735,9 @@
       "<p class='bajada'>Plan " + TW.planDe(sitio).nombre + " · Así va tu sitio hoy.</p></div>" +
       (sitio.avatar_url || sitio.logo_url ? "<img class='d-cab-img' src='" + esc(sitio.avatar_url || sitio.logo_url) + "' alt=''>" : "") +
       "</div>" +
-      "<div class='d-stats'>" + stats.map(function (s, i) {
-        var P_ICO_D = { productos: "box", servicios: "calendar", cursos: "monitor", articulos: "doc", documentos: "folder", miembros: "user", suscripciones: "refresh" };
+      "<div id='d-hoy'></div>" +
+      "<div class='d-stats d-stats--fina'>" + stats.map(function (s, i) {
+        var P_ICO_D = { productos: "box", servicios: "calendar", cursos: "monitor", articulos: "doc", documentos: "folder", alumnos: "user" };
         return "<button type='button' class='d-stat d-anim' style='--i:" + (i + 1) + "' data-ir='" + (s[0] === "suscripciones" ? "alumnos" : s[0] === "miembros" ? "alumnos" : s[0]) + "'>" + icoStatSpan(P_ICO_D[s[0]] || "globe") + "<span class='d-stat-num' id='d-n-" + s[0] + "'>…</span><span class='d-stat-et'>" + s[1] + "</span></button>";
       }).join("") + "</div>" +
       "<div class='d-cols'>" +
@@ -748,12 +754,7 @@
       "<button class='btn btn-fantasma' data-ir='feed'>Publicar una novedad</button>" +
       "<button class='btn btn-fantasma' data-ir='estadisticas'>Ver estadísticas</button>" +
       "</div></div>" +
-      "<div id='d-pagos-aviso'></div>" +
       "<div id='d-plan'></div>" +
-      "<div class='p-bloque an-invita d-anim' style='--i:9'><div class='crece'><h3>Analíticas avanzadas</h3>" +
-      "<p class='bajada'>El detalle fino de tu tienda: visitas, ventas, ingresos y conversión de <strong>cada</strong> producto, servicio, curso y documento.</p></div>" +
-      "<button class='btn btn-primario' data-ir='analiticas'>Ver analíticas avanzadas</button></div>" +
-      "<div class='p-bloque d-anim' style='--i:8'><h3>Actividad reciente</h3><div id='d-actividad'><p class='p-vacio'>Cargando…</p></div></div>" +
       "</div>";
     cont.querySelectorAll("[data-ir]").forEach(function (b) {
       b.addEventListener("click", function () { b.blur(); irA(b.getAttribute("data-ir")); });
@@ -768,51 +769,36 @@
       productos: contar("productos", function (q) { return q.in("tipo", ["fisico", "digital"]); }),
       servicios: contar("productos", function (q) { return q.eq("tipo", "servicio"); }),
       cursos: contar("cursos"), articulos: contar("articulos"),
-      documentos: contar("documentos"), miembros: contar("miembros")
+      documentos: contar("documentos"), alumnos: contar("miembros")
     };
-    promesas.suscripciones = (async function () {
-      var rc = await TW.sb.from("cursos").select("id").eq("sitio_id", sitio.id);
-      var ids = (rc.data || []).map(function (c) { return c.id; });
-      if (!ids.length) return 0;
-      var rs = await TW.sb.from("suscripciones").select("id", { count: "exact", head: true }).in("curso_id", ids).eq("estado", "activa");
-      return rs.count || 0;
-    })();
     Object.keys(promesas).forEach(function (k) {
       promesas[k].then(function (n) { animarNumero(document.getElementById("d-n-" + k), n); });
     });
-    var eventos = [];
-    var rf = await TW.sb.from("publicaciones").select("texto, creada").eq("sitio_id", sitio.id).order("creada", { ascending: false }).limit(3);
-    (rf.data || []).forEach(function (f) { eventos.push({ cuando: f.creada, tipo: "Novedad", texto: f.texto }); });
-    var rm = await TW.sb.from("miembros").select("creado, origen, perfiles(nombre)").eq("sitio_id", sitio.id).order("creado", { ascending: false }).limit(3);
-    (rm.data || []).forEach(function (m) {
-      eventos.push({ cuando: m.creado, tipo: "Miembro", texto: ((m.perfiles && m.perfiles.nombre) || "Alguien") + " se sumó a tu sitio" });
-    });
-    var rcp = await TW.sb.from("comprobantes").select("creado, estado, perfiles:alumno_id(nombre)").eq("sitio_id", sitio.id).order("creado", { ascending: false }).limit(3);
-    (rcp.data || []).forEach(function (c) {
-      eventos.push({ cuando: c.creado, tipo: "Comprobante", texto: ((c.perfiles && c.perfiles.nombre) || "Un alumno") + " envió un comprobante (" + c.estado + ")" });
-    });
-    var rpend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente");
-    var aviso = document.getElementById("d-pagos-aviso");
-    if (aviso && (rpend.count || 0) > 0) {
-      aviso.innerHTML = "<button type='button' class='p-aviso-pagos d-anim' style='--i:7' id='d-ir-pagos'>Tenés " + rpend.count + " comprobante" + (rpend.count === 1 ? "" : "s") + " de pago esperando revisión. Tocá para verlos.</button>";
-      document.getElementById("d-ir-pagos").addEventListener("click", function () { irA("pagos"); });
-    }
-    var rn2 = await TW.sb.from("notificaciones").select("*").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(3);
-    var notifHtml = (rn2.data || []).map(function (n) {
-      return "<div class='p-fila-lista nt-fila' data-ir='notificaciones'><span class='nt-punto " + ntClase(n.tipo) + "'></span>" +
-        "<div class='crece'><span class='titulo'>" + esc(n.titulo) + "</span>" +
-        "<div class='detalle'>" + new Date(n.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + " · " + esc(n.texto) + "</div></div></div>";
-    }).join("");
-    eventos.sort(function (a, b) { return new Date(b.cuando) - new Date(a.cuando); });
-    var zona = document.getElementById("d-actividad");
-    if (zona) {
-      zona.innerHTML = (notifHtml + (eventos.length ? eventos.slice(0, 5).map(function (e) {
-        return "<div class='p-fila-lista'><div class='crece'><span class='titulo'>" + esc(e.tipo) + "</span>" +
-          "<div class='detalle'>" + new Date(e.cuando).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + " · " + esc(String(e.texto || "").slice(0, 90)) + "</div></div></div>";
-      }).join("") : "")) || "<p class='p-vacio'>Todavía no hay actividad. Publicá una novedad o compartí tu sitio para empezar.</p>";
-      zona.querySelectorAll("[data-ir]").forEach(function (f) {
-        f.addEventListener("click", function () { irA("notificaciones"); });
-      });
+    // Fila «Hoy»: lo que espera accion del dueno, con los mismos
+    // conteos que usan los badges del menu. El historial completo
+    // vive en Notificaciones, su unica casa.
+    var hoy = document.getElementById("d-hoy");
+    if (hoy) {
+      var hHoy = new Date();
+      var isoHoy2 = hHoy.getFullYear() + "-" + String(hHoy.getMonth() + 1).padStart(2, "0") + "-" + String(hHoy.getDate()).padStart(2, "0");
+      var rPend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente");
+      var rTur = await TW.sb.from("turnos").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente").gte("fecha", isoHoy2);
+      var rMen = await TW.sb.from("mensajes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("leido", false);
+      var itemsHoy = [
+        { n: rPend.count || 0, et: "comprobante(s) por revisar", ir: "pagos" },
+        { n: rTur.count || 0, et: "turno(s) por confirmar", ir: "turnos" },
+        { n: rMen.count || 0, et: "mensaje(s) sin leer", ir: "mensajes" }
+      ].filter(function (x) { return x.n > 0; });
+      if (itemsHoy.length) {
+        hoy.innerHTML = "<div class='d-hoy'>" + itemsHoy.map(function (x) {
+          return "<button type='button' class='d-hoy-btn' data-hoy='" + x.ir + "'><span class='d-hoy-num'>" + x.n + "</span> " + x.et + "</button>";
+        }).join("") + "</div>";
+        hoy.querySelectorAll("[data-hoy]").forEach(function (b) {
+          b.addEventListener("click", function () { irA(b.getAttribute("data-hoy")); });
+        });
+      } else {
+        hoy.innerHTML = "<p class='d-hoy-ok'>Hoy estás al día: no tenés comprobantes, turnos ni mensajes pendientes.</p>";
+      }
     }
   }
 
@@ -987,6 +973,7 @@
   async function vistaEstadisticas(cont) {
     var diasSel = 30;
     cont.innerHTML = "<h2>Estadísticas</h2>" +
+      "<div class='p-subnav'><button type='button' class='activa' data-ss='estadisticas'>Resumen</button><button type='button' data-ss='analiticas'>Detalle por ítem</button></div>" +
       "<p class='bajada'>Se cuenta una visita por persona y por página en cada sesión, sin guardar datos del visitante. Las ventas son los comprobantes aprobados y los ingresos se estiman al precio actual de cada ítem.</p>" +
       "<div class='p-acciones e-periodos'>" +
       [7, 30, 90].map(function (n) { return "<button type='button' class='btn " + (n === 30 ? "btn-primario" : "btn-fantasma") + "' data-dias='" + n + "'>Últimos " + n + " días</button>"; }).join("") +
@@ -999,6 +986,9 @@
         });
         cargarStats();
       });
+    });
+    cont.querySelectorAll("[data-ss]").forEach(function (b) {
+      b.addEventListener("click", function () { if (b.dataset.ss !== "estadisticas") irA(b.dataset.ss); });
     });
     async function cargarStats() {
       var cuerpo = document.getElementById("e-cuerpo");
@@ -1023,7 +1013,7 @@
         "<div class='d-stat'>" + icoStatSpan('cart') + "<span class='d-stat-num'>" + d.ventas_cantidad + "</span><span class='d-stat-et'>Ventas</span></div>" +
         "<div class='d-stat'>" + icoStatSpan('trend') + "<span class='d-stat-num'>" + esc(TW.precio(d.ingresos) || "$ 0") + "</span><span class='d-stat-et'>Ingresos estimados</span></div>" +
         "</div>" +
-        (d.ventas_pendientes > 0 ? "<p class='bajada'>Tenés <strong>" + d.ventas_pendientes + "</strong> comprobante(s) esperando revisión en la pestaña Comprobantes.</p>" : "") +
+        (d.ventas_pendientes > 0 ? "<p class='bajada'>Tenés <strong>" + d.ventas_pendientes + "</strong> comprobante(s) esperando revisión en Ventas y comprobantes.</p>" : "") +
         "<div class='p-bloque'><h3>Visitas por día</h3>" + graficoBarras(d.serie) + "</div>" +
         "<div class='p-bloque'><h3>Visitas por sección</h3>" +
         secciones.map(function (s2) {
@@ -1037,11 +1027,7 @@
         "<div class='p-bloque'><h3>Lo más vendido</h3>" +
         ((d.top_vendidos || []).length ? d.top_vendidos.map(function (t) { return filaTop(t, t.cantidad + " venta(s) · " + (TW.precio(t.ingresos) || "$ 0")); }).join("") : "<p class='p-vacio'>Todavía no hay ventas en este período.</p>") +
         "</div></div>" +
-        "<div class='p-bloque an-invita'><div class='crece'><h3>¿Querés el detalle completo?</h3>" +
-        "<p class='bajada'>En las analíticas avanzadas ves cada ítem de tu tienda con sus visitas, ventas, ingresos y conversión.</p></div>" +
-        "<button class='btn btn-primario' id='e-ir-analiticas'>Ver analíticas avanzadas</button></div>";
-      var bAn = document.getElementById("e-ir-analiticas");
-      if (bAn) bAn.addEventListener("click", function () { irA("analiticas"); });
+        "";
     }
     cargarStats();
   }
@@ -1052,6 +1038,7 @@
     var TIPOS = [["todos", "Todos"], ["producto", "Productos"], ["servicio", "Servicios"], ["curso", "Cursos"], ["documento", "Documentos"], ["articulo", "Artículos"]];
     var tipoNom = { producto: "Producto", servicio: "Servicio", curso: "Curso", documento: "Documento", articulo: "Artículo" };
     cont.innerHTML = "<h2>Analíticas avanzadas</h2>" +
+      "<div class='p-subnav'><button type='button' data-ss='estadisticas'>Resumen</button><button type='button' class='activa' data-ss='analiticas'>Detalle por ítem</button></div>" +
       "<p class='bajada'>El detalle por ítem de tu tienda. Las visitas cuentan una por persona y página en cada sesión; las ventas son comprobantes aprobados y los ingresos usan el monto registrado en cada venta. La conversión es ventas ÷ visitas a la ficha.</p>" +
       "<div class='p-acciones e-periodos'>" +
       [7, 30, 90].map(function (n) { return "<button type='button' class='btn " + (n === 30 ? "btn-primario" : "btn-fantasma") + "' data-dias='" + n + "'>Últimos " + n + " días</button>"; }).join("") +
@@ -1064,6 +1051,9 @@
         cont.querySelectorAll("[data-dias]").forEach(function (x) { x.className = "btn " + (Number(x.dataset.dias) === diasSel ? "btn-primario" : "btn-fantasma"); });
         cargarAn();
       });
+    });
+    cont.querySelectorAll("[data-ss]").forEach(function (b) {
+      b.addEventListener("click", function () { if (b.dataset.ss !== "analiticas") irA(b.dataset.ss); });
     });
     cont.querySelectorAll("[data-filtro]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -1155,7 +1145,7 @@
 
   // ---------- El afiliado: sus programas, enlaces, ventas y saldos ----------
   async function vistaAfiliaciones(cont) {
-    cont.innerHTML = "<h2>Mis afiliaciones</h2><p class='bajada'>Tus programas de afiliado: enlaces para compartir, lo que vendiste, lo que te corresponde y lo que ya te pagaron.</p><div id='af-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    cont.innerHTML = "<h2>Programas que promociono</h2><p class='bajada'>Tus programas de afiliado: enlaces para compartir, lo que vendiste, lo que te corresponde y lo que ya te pagaron.</p><div id='af-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
     var cuerpo = cont.querySelector("#af-cuerpo");
     var rA = await TW.sb.from("afiliados").select("*, programas_afiliados(*, sitios:sitio_id(nombre, slug))").eq("usuario_id", user.id).order("creado", { ascending: false });
     var mis = rA.data || [];
@@ -1383,7 +1373,7 @@
   }
 
   async function vistaAfiliados(cont) {
-    cont.innerHTML = "<h2>Afiliados</h2><p class='bajada'>Tu programa de afiliados: terceros venden tus productos con su enlace y ganan una comisión por cada venta aprobada. Vos elegís los porcentajes.</p><div id='afo-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
+    cont.innerHTML = "<h2>Mi programa de afiliados</h2><p class='bajada'>Tu programa de afiliados: terceros venden tus productos con su enlace y ganan una comisión por cada venta aprobada. Vos elegís los porcentajes.</p><div id='afo-cuerpo'><p class='p-vacio'>Cargando…</p></div>";
     var cuerpo = cont.querySelector("#afo-cuerpo");
     var rP = await TW.sb.from("programas_afiliados").select("*").eq("sitio_id", sitio.id).maybeSingle();
     var prog = rP.data;
@@ -1642,7 +1632,7 @@
 
   // ============================================================ comprobantes
   async function vistaComprobantes(cont) {
-    cont.innerHTML = "<div class='p-encab'><div><h2>Comprobantes de pago</h2>" +
+    cont.innerHTML = "<div class='p-encab'><div><h2>Ventas y comprobantes</h2>" +
       "<p class='p-bajada'>Los comprobantes que te envían tus alumnos desde el aula y desde los documentos. Al aprobar uno de un curso o un documento, el acceso se activa solo.</p></div></div>" +
       "<div id='cp-lista'><p class='p-vacio'>Cargando…</p></div>";
     var lista = document.getElementById("cp-lista");
@@ -4914,7 +4904,7 @@
   async function vistaAprendizaje(cont) {
     var rpCod = await TW.sb.from("perfiles").select("codigo").eq("id", user.id).maybeSingle();
     var miCodigo = (rpCod.data && rpCod.data.codigo) || "";
-    cont.innerHTML = "<h2>Mi aprendizaje</h2><p class='bajada'>Tus cursos y documentos como alumno, en todos los sitios de la plataforma." +
+    cont.innerHTML = "<h2>Mis cursos</h2><p class='bajada'>Tus cursos y documentos como alumno, en todos los sitios de la plataforma." +
       (miCodigo ? " Tu código de alumno es <strong>" + esc(miCodigo) + "</strong>: pasáselo al maestro si necesita darte un acceso a mano." : "") +
       "</p><div id='ap-lista'></div>";
     var r = await TW.sb.from("suscripciones").select("*, cursos(titulo), sitios(slug, nombre)")
