@@ -328,6 +328,10 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .s-pie-soc:hover { background: var(--acento); color: var(--acento-texto); transform: translateY(-2px); }
 .s-pie-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .s-pie-col .s-pie-titulo { margin-bottom: 4px; }
+/* Los enlaces de secciones van en una columna; si son muchos
+   (mas de 5) se reparten en dos para que el pie no se alargue. */
+.s-pie-sec-links { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.s-pie-sec-links.es-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
 .s-pie-col a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14.5px; transition: color .15s ease; }
 .s-pie-col a svg { width: 16px; height: 16px; flex: none; }
 .s-pie-col a:hover { color: var(--acento); }

@@ -282,7 +282,8 @@
       if (mod.testimonios && testis.length) secs.push(["Testimonios", "#testimonios"]);
       if (mod.contacto) secs.push(["Contacto", "#contacto"]);
       var colSecs = secs.length ? '<nav class="s-pie-col" aria-label="Secciones del sitio"><span class="s-pie-titulo">Secciones</span>' +
-        secs.map(function (e) { return '<a href="' + base + e[1] + '">' + e[0] + "</a>"; }).join("") + "</nav>" : "";
+        '<div class="s-pie-sec-links' + (secs.length > 5 ? " es-doble" : "") + '">' +
+        secs.map(function (e) { return '<a href="' + base + e[1] + '">' + e[0] + "</a>"; }).join("") + "</div></nav>" : "";
       var contacto = [];
       if (sitio.whatsapp) contacto.push('<a href="https://wa.me/' + String(sitio.whatsapp).replace(/[^0-9]/g, "") + '" target="_blank" rel="noopener">' + ico(ICO_WA) + "<span>WhatsApp</span></a>");
       if (sitio.email) contacto.push('<a href="mailto:' + TW.esc(sitio.email) + '">' + ico(ICO_MAIL) + "<span>" + TW.esc(sitio.email) + "</span></a>");
