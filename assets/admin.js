@@ -695,7 +695,7 @@
 
   // ============================================================ sitios
   async function vistaSitios(cont) {
-    cont.innerHTML = "<h2>Sitios</h2><p class='bajada'>Todos los sitios de la plataforma: plan, publicación y tema.</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
+    cont.innerHTML = "<h2>Sitios</h2><p class='bajada'>Todos los sitios de la plataforma. El plan de cada sitio se cambia en Planes y códigos → «Plan de cada sitio».</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
     var rs = await TW.sb.from("sitios").select("*").order("creado", { ascending: false });
     var rp = await TW.sb.from("perfiles").select("id, nombre");
     var duenos = {};
@@ -703,22 +703,21 @@
     var lista = $("#a-lista");
     if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
     lista.innerHTML = rs.data.map(function (s) {
+      var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var vencido = s.plan_vence && new Date(s.plan_vence).getTime() < Date.now();
       return "<div class='a-fila'>" +
         "<div class='crece'><a class='titulo' href='/" + esc(s.slug) + "' target='_blank' rel='noopener'>" + esc(s.nombre) + "</a>" +
-        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(duenos[s.dueno_id] || "—") + " · " + fecha(s.creado) + "</div></div>" +
-        "<label class='a-campo'>Plan <select data-plan='" + s.id + "'>" +
-        "<option value='gratis'" + (s.plan === "gratis" ? " selected" : "") + ">Gratis</option>" +
-        "<option value='premium'" + (s.plan === "premium" ? " selected" : "") + ">Premium</option></select></label>" +
+        "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
+        (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
+        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(duenos[s.dueno_id] || "—") + " · " + fecha(s.creado) + " · " +
+        (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
         "<label class='check'><input type='checkbox' data-publicado='" + s.id + "'" + (s.publicado ? " checked" : "") + "> Publicado</label>" +
         "</div>";
     }).join("");
     lista.addEventListener("change", async function (ev) {
-      var sel = ev.target.closest("[data-plan]");
       var chk = ev.target.closest("[data-publicado]");
-      var r;
-      if (sel) r = await TW.sb.from("sitios").update({ plan: sel.value }).eq("id", sel.dataset.plan);
-      else if (chk) r = await TW.sb.from("sitios").update({ publicado: chk.checked }).eq("id", chk.dataset.publicado);
-      else return;
+      if (!chk) return;
+      var r = await TW.sb.from("sitios").update({ publicado: chk.checked }).eq("id", chk.dataset.publicado);
       if (r.error) aviso(false, "No se pudo guardar: " + r.error.message);
       else aviso(true, "Guardado.");
     });
