@@ -961,6 +961,72 @@
         }
       });
     },
+    // Pago automático con el PayPal de la tienda (Fase 3b): mismo
+    // patrón que Mercado Pago. La orden la crea el servidor con el
+    // precio real y la plata va directo al PayPal de la tienda; la
+    // activación llega por la captura al volver (o por webhook).
+    bloquePP: function (sitio) {
+      if (!sitio || !sitio.pp_conectado) return "";
+      return '<div class="mp-pago"><button type="button" class="btn btn-primario pp-pagar">Pagar con PayPal</button>' +
+        '<p class="pp-msg s-pagos-nota" hidden></p>' +
+        '<p class="s-pagos-nota">Pago internacional automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+    },
+    avisoRetornoPP: function () {
+      var q = null;
+      try { q = new URLSearchParams(location.search); } catch (e) { return ""; }
+      var v = q.get("pp") || "";
+      if (v === "ok") return '<p class="mp-aviso mp-aviso-ok">Recibimos tu pago de PayPal. Tu acceso ya está activo en esta página.</p>';
+      if (v === "cancelado") return '<p class="mp-aviso mp-aviso-mal">El pago con PayPal no se completó. Podés reintentar o pagar con los métodos de la tienda y subir el comprobante.</p>';
+      if (v !== "retorno") return "";
+      var comp = q.get("comp") || "";
+      if (!comp) return '<p class="mp-aviso mp-aviso-esp">Tu pago de PayPal está en confirmación. Apenas se acredite, tu acceso se activa solo: no tenés que hacer nada más.</p>';
+      setTimeout(async function () {
+        try {
+          var ses = await TW.sb.auth.getSession();
+          var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
+          if (!jwt) return;
+          var r = await fetch("/api/mp/conexion?prov=paypal&a=capturar-item", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+            body: JSON.stringify({ comprobante_id: comp })
+          });
+          var d = {};
+          try { d = await r.json(); } catch (e) {}
+          if (d.ok) location.href = location.pathname + "?pp=ok";
+        } catch (e) {}
+      }, 300);
+      return '<p class="mp-aviso mp-aviso-esp">Confirmando tu pago con PayPal…</p>';
+    },
+    pagarConPP: async function (datos) {
+      var ses = await TW.sb.auth.getSession();
+      var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
+      if (!jwt) throw new Error("Ingresá a tu cuenta para pagar con PayPal.");
+      var r = await fetch("/api/mp/conexion?prov=paypal&a=crear-pago-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+        body: JSON.stringify(datos)
+      });
+      var d = {};
+      try { d = await r.json(); } catch (e) {}
+      if (!r.ok || !d.approve_url) throw new Error(d.error || "No se pudo iniciar el pago.");
+      location.href = d.approve_url;
+    },
+    conectarBloquePP: function (raiz, armarDatos) {
+      if (!raiz || !raiz.querySelector) return;
+      var btn = raiz.querySelector(".pp-pagar");
+      if (!btn) return;
+      var msg = raiz.querySelector(".pp-msg");
+      btn.addEventListener("click", async function () {
+        btn.disabled = true; btn.textContent = "Abriendo PayPal…";
+        if (msg) { msg.hidden = true; msg.textContent = ""; }
+        try {
+          await TW.pagarConPP(armarDatos());
+        } catch (e) {
+          if (msg) { msg.hidden = false; msg.textContent = e.message; }
+          btn.disabled = false; btn.textContent = "Pagar con PayPal";
+        }
+      });
+    },
     conectarPagosInteractivo: function (contenedor, paisSitio) {
       if (!contenedor) return;
       var abrir = contenedor.querySelector(".pg-abrir");

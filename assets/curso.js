@@ -103,7 +103,7 @@
   } else if (accesoTotal) {
     estadoHtml = "<p>Tenés acceso completo a este curso.</p>";
   } else if (suscripcion && suscripcion.estado === "pendiente") {
-    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml + TW.bloqueMP(sitio) + comprobanteHtml;
+    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml + TW.bloqueMP(sitio) + TW.bloquePP(sitio) + comprobanteHtml;
   } else if (!usuario) {
     estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
       '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '">Ingresar</a>' +
@@ -111,7 +111,7 @@
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
       (TW.linkPagoEfectivo(curso) ? '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
-      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + TW.bloqueMP(sitio) + comprobanteHtml;
+      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + TW.bloqueMP(sitio) + TW.bloquePP(sitio) + comprobanteHtml;
   }
 
   main.innerHTML =
@@ -138,7 +138,15 @@
   TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
   var avisoMpC = TW.avisoRetornoMP();
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
+  var avisoPpC = TW.avisoRetornoPP();
+  if (avisoPpC) main.insertAdjacentHTML("afterbegin", avisoPpC);
   TW.conectarBloqueMP(main, function () {
+    return {
+      sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
+  TW.conectarBloquePP(main, function () {
     return {
       sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
       codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""

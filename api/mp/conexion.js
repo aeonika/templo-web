@@ -264,12 +264,358 @@ async function ppWebhook(req, res, admin, cred) {
     const { data } = await admin.from("solicitudes_planes").select("*").eq("id", solId).maybeSingle();
     if (data && data.origen === "paypal") sol = data;
   }
-  if (!sol || sol.estado !== "pendiente" || !sol.pp_orden_id) return res.status(200).json({ ok: true, sin_solicitud: true });
+  if (!sol) {
+    // Puede ser una venta de tienda (Fase 3b): se busca el
+    // comprobante por la orden o por el custom_id.
+    let comp = null;
+    if (ordenId) {
+      const { data } = await admin.from("comprobantes").select("*").eq("pp_orden_id", ordenId).maybeSingle();
+      comp = data || null;
+    }
+    if (!comp && solId) {
+      const { data } = await admin.from("comprobantes").select("*").eq("id", solId).maybeSingle();
+      if (data && data.origen === "paypal") comp = data;
+    }
+    if (comp && comp.estado === "pendiente" && comp.pp_orden_id) {
+      if (tipo === "CHECKOUT.ORDER.APPROVED") {
+        try { await ppFetch(cred, "POST", "/v2/checkout/orders/" + encodeURIComponent(comp.pp_orden_id) + "/capture", {}); } catch (e) {}
+      }
+      const ri = await ppResolverItemSiCompleta(admin, cred, comp);
+      return res.status(200).json({ ok: !!(ri && ri.ok) });
+    }
+    return res.status(200).json({ ok: true, sin_solicitud: true });
+  }
+  if (sol.estado !== "pendiente" || !sol.pp_orden_id) return res.status(200).json({ ok: true, sin_solicitud: true });
   if (tipo === "CHECKOUT.ORDER.APPROVED") {
     try { await ppFetch(cred, "POST", "/v2/checkout/orders/" + encodeURIComponent(sol.pp_orden_id) + "/capture", {}); } catch (e) {}
   }
   const r = await ppResolverSiCompleta(admin, cred, sol);
   return res.status(200).json({ ok: !!(r && r.ok) });
+}
+
+// ============================================================
+// Fase 3b: PayPal para TIENDAS. La tienda conecta su cuenta
+// (partner referrals; el retorno trae merchantIdInPayPal) o la
+// vincula a mano con su ID de comerciante. Las ventas crean
+// comprobantes origen 'paypal' que se aprueban solos; la orden
+// se crea con las credenciales de la PLATAFORMA y payee = la
+// tienda (la plata va directo a su PayPal, sin comisión).
+// PayPal no procesa ARS: si la moneda del sitio no está
+// soportada, el cobro sale en USD según la cotización cargada.
+const PP_MONEDAS_SOPORTADAS = ["USD", "EUR", "GBP", "MXN", "CAD", "AUD", "BRL", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "ILS", "PHP", "THB", "SGD", "HKD", "NZD", "TWD"];
+
+function ppMonedaCobro(cfg, montoNativo) {
+  cfg = cfg || {};
+  const nat = String(cfg.moneda || "ARS").toUpperCase();
+  if (PP_MONEDAS_SOPORTADAS.indexOf(nat) >= 0) {
+    return { moneda: nat, monto: Math.round(Number(montoNativo) * 100) / 100 };
+  }
+  const aceptadas = Array.isArray(cfg.monedas) && cfg.monedas.length ? cfg.monedas : [nat];
+  const cot = cfg.cotizaciones ? Number(cfg.cotizaciones.USD) : 0;
+  if (aceptadas.indexOf("USD") >= 0 && cot > 0) {
+    return { moneda: "USD", monto: Math.round((Number(montoNativo) / cot) * 100) / 100 };
+  }
+  return null;
+}
+
+function ppPrecioVigente(p) {
+  if (p.precio_oferta != null && Number(p.precio_oferta) > 0) {
+    if (!p.oferta_hasta || new Date(p.oferta_hasta).getTime() >= Date.now()) {
+      return Number(p.precio_oferta);
+    }
+  }
+  return p.precio != null ? Number(p.precio) : 0;
+}
+
+function ppEsCobrable(p, cfg) {
+  if (!p) return false;
+  if (p.tipo === "servicio") return (p.turnos_modo || "pago") === "pago";
+  if (p.pago_anticipado) return true;
+  if (p.tipo === "fisico") return !!(cfg && cfg.pago_anticipado_fisicos);
+  return true;
+}
+
+async function ppSitioYPermiso(admin, uid, sitioId, soloDueno) {
+  const { data: sitio } = await admin.from("sitios").select("id, dueno_id").eq("id", sitioId).maybeSingle();
+  if (!sitio) return { error: 404, msg: "Sitio inexistente" };
+  const esDueno = sitio.dueno_id === uid;
+  if (esDueno) return { sitio: sitio, esDueno: true };
+  if (soloDueno) return { error: 403, msg: "Solo el dueño del sitio puede gestionar la cuenta de cobro." };
+  const { data: ed } = await admin.from("sitio_editores").select("id")
+    .eq("sitio_id", sitioId).eq("usuario_id", uid).eq("estado", "activo").maybeSingle();
+  if (!ed) return { error: 403, msg: "Sin permiso sobre este sitio" };
+  return { sitio: sitio, esDueno: false };
+}
+
+async function ppConectarTienda(req, res, admin, cred) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const sitioId = String(cuerpo.sitio_id || "");
+  const perm = await ppSitioYPermiso(admin, uid, sitioId, true);
+  if (perm.error) return res.status(perm.error).json({ error: perm.msg });
+  const tracking = crypto.randomBytes(18).toString("hex");
+  await admin.from("pp_referidos").delete().eq("sitio_id", sitioId);
+  const { error: eRef } = await admin.from("pp_referidos").insert({ tracking_id: tracking, sitio_id: sitioId, usuario_id: uid });
+  if (eRef) return res.status(500).json({ error: "No se pudo iniciar la conexión" });
+  try {
+    const r = await ppFetch(cred, "POST", "/v2/customer/partner-referrals", {
+      tracking_id: tracking,
+      operations: [{
+        operation: "API_INTEGRATION",
+        api_integration_preference: {
+          rest_api_integration: {
+            integration_method: "THIRD_PARTY",
+            integration_type: "OAUTH",
+            third_party_details: { features: ["PAYMENT", "REFUND"] }
+          }
+        }
+      }],
+      products: ["EXPRESS_CHECKOUT"],
+      legal_consents: [{ type: "SHARE_DATA_CONSENT", granted: true }],
+      partner_config_override: {
+        return_url: lib.BASE + "/panel.html?ppx=retorno&trk=" + tracking + "#sitio",
+        return_url_description: "Volver a Emprendika"
+      }
+    });
+    if (!r.ok) throw new Error("PayPal respondio " + r.status + (r.data && r.data.message ? ": " + r.data.message : ""));
+    const link = (r.data.links || []).find(function (l) { return l.rel === "action_url"; });
+    if (!link) throw new Error("PayPal no devolvió el enlace de conexión");
+    return res.status(200).json({ ok: true, url: link.href });
+  } catch (e) {
+    await admin.from("pp_referidos").delete().eq("tracking_id", tracking);
+    return res.status(502).json({ error: "PayPal no pudo iniciar la conexión (" + e.message + "). Podés vincular tu cuenta con tu ID de comerciante." });
+  }
+}
+
+async function ppConfirmarConexion(req, res, admin) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const merchantId = String(cuerpo.merchant_id || "").trim();
+  if (!/^[A-Za-z0-9]{8,32}$/.test(merchantId)) {
+    return res.status(400).json({ error: "El ID de comerciante no tiene un formato válido." });
+  }
+  let sitioId = String(cuerpo.sitio_id || "");
+  const tracking = String(cuerpo.tracking_id || "");
+  if (tracking) {
+    const { data: ref } = await admin.from("pp_referidos").select("*").eq("tracking_id", tracking).maybeSingle();
+    if (!ref || ref.usuario_id !== uid) return res.status(404).json({ error: "La conexión no se encontró o ya venció." });
+    sitioId = ref.sitio_id;
+  }
+  if (!sitioId) return res.status(400).json({ error: "Falta el sitio" });
+  const perm = await ppSitioYPermiso(admin, uid, sitioId, true);
+  if (perm.error) return res.status(perm.error).json({ error: perm.msg });
+  const { error } = await admin.from("pp_conexiones")
+    .upsert({ sitio_id: sitioId, merchant_id: merchantId, actualizado: new Date().toISOString() }, { onConflict: "sitio_id" });
+  if (error) return res.status(500).json({ error: "No se pudo guardar la conexión" });
+  await admin.from("sitios").update({ pp_conectado: true }).eq("id", sitioId);
+  await admin.from("pp_referidos").delete().eq("sitio_id", sitioId);
+  return res.status(200).json({ ok: true });
+}
+
+async function ppEstadoConexion(req, res, admin) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const sitioId = String(cuerpo.sitio_id || "");
+  const perm = await ppSitioYPermiso(admin, uid, sitioId, false);
+  if (perm.error) return res.status(perm.error).json({ error: perm.msg });
+  const { data: con } = await admin.from("pp_conexiones").select("merchant_id").eq("sitio_id", sitioId).maybeSingle();
+  return res.status(200).json({ ok: true, conectado: !!con, merchant_id: con ? con.merchant_id : null, es_dueno: perm.esDueno });
+}
+
+async function ppDesconectarTienda(req, res, admin) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const sitioId = String(cuerpo.sitio_id || "");
+  const perm = await ppSitioYPermiso(admin, uid, sitioId, true);
+  if (perm.error) return res.status(perm.error).json({ error: perm.msg });
+  await admin.from("pp_conexiones").delete().eq("sitio_id", sitioId);
+  await admin.from("sitios").update({ pp_conectado: false }).eq("id", sitioId);
+  return res.status(200).json({ ok: true });
+}
+
+async function ppResolverItemSiCompleta(admin, cred, comp) {
+  const o = await ppFetch(cred, "GET", "/v2/checkout/orders/" + encodeURIComponent(comp.pp_orden_id));
+  if (!o.ok) return { ok: false, error: "No se pudo consultar la orden en PayPal" };
+  const cap = ppLeerCaptura(o.data);
+  if (!cap.completa) {
+    await admin.from("comprobantes").update({ pp_estado: String(cap.estado || "").toLowerCase() }).eq("id", comp.id);
+    return { ok: false, estado: cap.estado };
+  }
+  const { data, error } = await admin.rpc("resolver_comprobante_pp", {
+    p_id: comp.id, p_orden_id: comp.pp_orden_id, p_monto: cap.monto
+  });
+  if (error) return { ok: false, error: error.message };
+  return data || { ok: true };
+}
+
+async function ppCrearPagoItem(req, res, admin, cred) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const sitioId = String(cuerpo.sitio_id || "");
+  const tipo = String(cuerpo.tipo || "");
+  const itemId = String(cuerpo.item_id || "");
+  const turnoId = cuerpo.turno_id ? String(cuerpo.turno_id) : null;
+  const whatsapp = (cuerpo.whatsapp || "").toString().trim();
+  const codigoTxt = (cuerpo.codigo || "").toString().trim();
+  if (["producto", "curso", "documento"].indexOf(tipo) < 0 || !itemId) {
+    return res.status(400).json({ error: "Pedido invalido" });
+  }
+  const { data: sitio } = await admin.from("sitios")
+    .select("id, nombre, slug, dueno_id, config, pp_conectado")
+    .eq("id", sitioId).maybeSingle();
+  if (!sitio) return res.status(404).json({ error: "Sitio inexistente" });
+  if (sitio.dueno_id === uid) return res.status(400).json({ error: "Es tu propia tienda" });
+  if (!sitio.pp_conectado) {
+    return res.status(400).json({ error: "Esta tienda todavía no acepta PayPal." });
+  }
+  const { data: con } = await admin.from("pp_conexiones").select("merchant_id").eq("sitio_id", sitioId).maybeSingle();
+  if (!con || !con.merchant_id) {
+    return res.status(400).json({ error: "Esta tienda todavía no acepta PayPal." });
+  }
+
+  const cfg = sitio.config || {};
+  let precio = 0, titulo = "", itemSlug = itemId, columna = null;
+  if (tipo === "producto") {
+    const { data: p } = await admin.from("productos").select("*")
+      .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
+    if (!p) return res.status(404).json({ error: "Producto inexistente" });
+    if (!ppEsCobrable(p, cfg)) {
+      return res.status(400).json({ error: "Este ítem no se paga por anticipado." });
+    }
+    if (turnoId) {
+      if (p.tipo !== "servicio") return res.status(400).json({ error: "Este ítem no usa turnos" });
+      const { data: t } = await admin.from("turnos").select("id, estado")
+        .eq("id", turnoId).eq("producto_id", itemId).maybeSingle();
+      if (!t) return res.status(404).json({ error: "Turno inexistente" });
+      if (t.estado !== "disponible") {
+        return res.status(400).json({ error: "Ese turno ya no está disponible. Elegí otro." });
+      }
+      if (whatsapp.replace(/\D/g, "").length < 8) {
+        return res.status(400).json({ error: "Dejá un WhatsApp válido para que te confirmen el turno." });
+      }
+    }
+    precio = ppPrecioVigente(p);
+    titulo = p.nombre || "Producto";
+    itemSlug = p.slug || p.id;
+    columna = "producto_id";
+  } else if (tipo === "curso") {
+    const { data: c } = await admin.from("cursos").select("id, titulo, precio, slug")
+      .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
+    if (!c) return res.status(404).json({ error: "Curso inexistente" });
+    precio = c.precio != null ? Number(c.precio) : 0;
+    titulo = c.titulo || "Curso";
+    itemSlug = c.slug || c.id;
+    columna = "curso_id";
+  } else {
+    const { data: d } = await admin.from("documentos").select("id, titulo, precio, slug")
+      .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
+    if (!d) return res.status(404).json({ error: "Documento inexistente" });
+    precio = d.precio != null ? Number(d.precio) : 0;
+    titulo = d.titulo || "Documento";
+    itemSlug = d.slug || d.id;
+    columna = "documento_id";
+  }
+  if (!(precio > 0)) return res.status(400).json({ error: "Este ítem no tiene precio de pago anticipado" });
+
+  // Un solo beneficio: el descuento de afiliado de ESTA tienda.
+  let monto = precio, afiliadoId = null, afiliadoDescuento = null;
+  if (codigoTxt) {
+    const { data: prog } = await admin.from("programas_afiliados")
+      .select("id, descuento_pct").eq("sitio_id", sitioId).eq("activo", true).maybeSingle();
+    let af = null;
+    if (prog) {
+      const r = await admin.from("afiliados").select("id, usuario_id")
+        .eq("programa_id", prog.id).eq("codigo", codigoTxt).eq("estado", "aprobado").maybeSingle();
+      af = r.data;
+    }
+    if (!af) return res.status(400).json({ error: "Ese código de afiliado no es válido para esta tienda." });
+    if (af.usuario_id && af.usuario_id === uid) {
+      return res.status(400).json({ error: "No podés usar tu propio código de afiliado." });
+    }
+    const pct = prog ? (Number(prog.descuento_pct) || 0) : 0;
+    if (pct > 0) {
+      monto = Math.round(precio * (1 - pct / 100));
+      afiliadoDescuento = precio - monto;
+    }
+    afiliadoId = af.id;
+  }
+  if (!(monto > 0)) return res.status(400).json({ error: "El monto a pagar no es válido" });
+
+  const cobro = ppMonedaCobro(cfg, monto);
+  if (!cobro || !(cobro.monto > 0)) {
+    return res.status(400).json({ error: "Esta tienda todavía no puede cobrar con PayPal: su moneda no es compatible y no tiene cotización en dólares cargada." });
+  }
+
+  await admin.from("comprobantes").delete()
+    .eq("alumno_id", uid).eq("origen", "paypal").eq("estado", "pendiente")
+    .eq(columna, itemId);
+
+  const fila = {
+    sitio_id: sitioId, alumno_id: uid, archivo_url: null,
+    nota: turnoId ? "Turno — pago con PayPal" : "Pago con PayPal",
+    estado: "pendiente", monto: monto, origen: "paypal",
+    monto_moneda: cobro.monto, moneda_cobro: cobro.moneda,
+    afiliado_id: afiliadoId, afiliado_descuento: afiliadoDescuento
+  };
+  fila[columna] = itemId;
+  if (turnoId) { fila.turno_id = turnoId; fila.whatsapp = whatsapp; }
+  const { data: comp, error: eComp } = await admin.from("comprobantes")
+    .insert(fila).select("id").single();
+  if (eComp || !comp) return res.status(500).json({ error: "No se pudo crear la orden de pago" });
+
+  const ruta = tipo + "/" + sitio.slug + "/" + itemSlug;
+  let orden = null;
+  try {
+    const r = await ppFetch(cred, "POST", "/v2/checkout/orders", {
+      intent: "CAPTURE",
+      purchase_units: [{
+        reference_id: comp.id,
+        custom_id: comp.id,
+        description: (titulo + " — " + (sitio.nombre || "Tienda")).slice(0, 127),
+        amount: { currency_code: cobro.moneda, value: cobro.monto.toFixed(2) },
+        payee: { merchant_id: con.merchant_id }
+      }],
+      application_context: {
+        brand_name: "Emprendika",
+        landing_page: "LOGIN",
+        user_action: "PAY_NOW",
+        return_url: lib.BASE + "/" + ruta + "?pp=retorno&comp=" + comp.id,
+        cancel_url: lib.BASE + "/" + ruta + "?pp=cancelado"
+      }
+    });
+    if (!r.ok || !r.data.id) throw new Error("PayPal respondio " + r.status + (r.data && r.data.message ? ": " + r.data.message : ""));
+    orden = r.data;
+  } catch (e) {
+    await admin.from("comprobantes").delete().eq("id", comp.id);
+    return res.status(502).json({ error: "PayPal no respondió. Probá de nuevo en un momento." });
+  }
+  await admin.from("comprobantes").update({ pp_orden_id: orden.id, pp_estado: "created" }).eq("id", comp.id);
+  const link = (orden.links || []).find(function (l) { return l.rel === "approve" || l.rel === "payer-action"; });
+  if (!link) return res.status(502).json({ error: "PayPal no devolvió el enlace de pago." });
+  return res.status(200).json({ ok: true, approve_url: link.href, comprobante_id: comp.id, monto_moneda: cobro.monto, moneda: cobro.moneda, modo: cred.modo });
+}
+
+async function ppCapturarItem(req, res, admin, cred) {
+  const uid = await lib.usuarioDesdeJWT(req);
+  if (!uid) return res.status(401).json({ error: "Sin sesion" });
+  const cuerpo = lib.cuerpoJSON(req);
+  const compId = String(cuerpo.comprobante_id || "");
+  if (!compId) return res.status(400).json({ error: "Falta el comprobante" });
+  const { data: comp } = await admin.from("comprobantes").select("*").eq("id", compId).maybeSingle();
+  if (!comp || comp.alumno_id !== uid || comp.origen !== "paypal") return res.status(404).json({ error: "Comprobante no encontrado" });
+  if (comp.estado === "aprobado") return res.status(200).json({ ok: true, ya: true });
+  if (comp.estado !== "pendiente" || !comp.pp_orden_id) return res.status(400).json({ error: "El comprobante no está pendiente de pago" });
+  try {
+    await ppFetch(cred, "POST", "/v2/checkout/orders/" + encodeURIComponent(comp.pp_orden_id) + "/capture", {});
+  } catch (e) {}
+  const r = await ppResolverItemSiCompleta(admin, cred, comp);
+  if (r && r.ok) return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: false, estado: (r && r.estado) || null, error: (r && r.error) || "El pago todavía no figura acreditado." });
 }
 
 async function manejarPayPal(req, res) {
@@ -282,6 +628,12 @@ async function manejarPayPal(req, res) {
     if (accion === "crear-orden-plan") return await ppCrearOrdenPlan(req, res, admin, cred);
     if (accion === "capturar") return await ppCapturar(req, res, admin, cred);
     if (accion === "webhook") return await ppWebhook(req, res, admin, cred);
+    if (accion === "conectar-tienda") return await ppConectarTienda(req, res, admin, cred);
+    if (accion === "confirmar-conexion") return await ppConfirmarConexion(req, res, admin);
+    if (accion === "estado-conexion") return await ppEstadoConexion(req, res, admin);
+    if (accion === "desconectar-tienda") return await ppDesconectarTienda(req, res, admin);
+    if (accion === "crear-pago-item") return await ppCrearPagoItem(req, res, admin, cred);
+    if (accion === "capturar-item") return await ppCapturarItem(req, res, admin, cred);
     return res.status(404).json({ error: "Accion invalida" });
   } catch (e) {
     return res.status(500).json({ error: "Error interno" });

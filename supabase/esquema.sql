@@ -2444,6 +2444,18 @@ create table if not exists public.mp_debug (
 alter table public.mp_debug enable row level security;
 
 -- ============================================================
+-- Fase 3b: PayPal para tiendas (2026-12-03). Tablas pp_conexiones
+-- (merchant_id de la tienda; solo service_role) y pp_referidos
+-- (tracking del alta por partner referrals); sitios.pp_conectado;
+-- comprobantes + pp_orden_id/pp_estado/monto_moneda/moneda_cobro
+-- (índice único parcial sobre pp_orden_id); notificar_solicitud
+-- también salta origen 'paypal'; función resolver_comprobante_pp
+-- (espejo de la de MP; EXECUTE solo service_role). SQL aplicado:
+-- ~/workspace/.tmp/pp_fase3b.sql. Todo el código vive en
+-- api/mp/conexion.js (?prov=paypal&a=conectar-tienda|
+-- confirmar-conexion|estado-conexion|desconectar-tienda|
+-- crear-pago-item|capturar-item) por el tope de 12 funciones.
+-- =====================================================================
 -- Fase 3a: PayPal para planes (2026-12-03). Columnas propias en
 -- solicitudes_planes (origen 'paypal'); PayPal no procesa ARS, el
 -- cobro va en USD (config planes_precios_usd) y monto guarda el

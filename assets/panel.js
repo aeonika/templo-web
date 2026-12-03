@@ -3650,6 +3650,9 @@
       "<div class='p-bloque'><h3>Mercado Pago automático</h3>" +
       "<p class='p-ayuda'>Conectá tu cuenta de Mercado Pago y los pagos de tus productos digitales, cursos, documentos y turnos en modo pago se acreditan y se activan solos, sin revisar comprobantes. La plata entra directo a tu cuenta de Mercado Pago: Emprendika nunca toca tu dinero ni cobra comisión por tus ventas.</p>" +
       "<div id='c-mp-estado'><p class='p-ayuda'>Cargando…</p></div></div>" +
+      "<div class='p-bloque'><h3>PayPal automático</h3>" +
+      "<p class='p-ayuda'>Conectá tu cuenta de PayPal y cobrale a clientes de otros países: los pagos se acreditan y se activan solos, igual que con Mercado Pago, y la plata entra directo a tu PayPal. PayPal no cobra en pesos argentinos: si tus precios están en pesos, el cobro sale en dólares según la cotización que cargues arriba, en «Monedas que aceptás».</p>" +
+      "<div id='c-pp-estado'><p class='p-ayuda'>Cargando…</p></div></div>" +
       "</div>" +
       "<div class='c-tab-panel' data-cpanel='secciones' hidden>" +
       "<div class='p-bloque'><h3>Módulos visibles</h3><p class='p-ayuda'>Arrastrá las filas desde el agarre ⠿ para cambiar el orden en que las secciones aparecen en tu sitio. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
@@ -3900,6 +3903,97 @@
         }
       }
       pintarMp();
+    })();
+    // PayPal automático (Fase 3b): conexión de la tienda. El
+    // retorno del alta trae merchantIdInPayPal en la URL: se
+    // confirma contra el servidor con el tracking guardado.
+    (function () {
+      var caja = $("#c-pp-estado");
+      if (!caja || !sitio) return;
+      async function jwtPp() {
+        var s = await TW.sb.auth.getSession();
+        return s && s.data && s.data.session ? s.data.session.access_token : "";
+      }
+      async function llamarPp(accion, extra) {
+        var r = await fetch("/api/mp/conexion?prov=paypal&a=" + accion, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (await jwtPp()) },
+          body: JSON.stringify(Object.assign({ sitio_id: sitio.id }, extra || {}))
+        });
+        var d = {};
+        try { d = await r.json(); } catch (e) {}
+        if (!r.ok) throw new Error(d.error || "Algo salió mal.");
+        return d;
+      }
+      async function pintarPp() {
+        var qs = null, aviso = "";
+        try { qs = new URLSearchParams(location.search); } catch (e) {}
+        if (qs && qs.get("ppx") === "retorno") {
+          var mid = qs.get("merchantIdInPayPal") || "";
+          var trk = qs.get("trk") || "";
+          if (mid && trk) {
+            try {
+              await llamarPp("confirmar-conexion", { tracking_id: trk, merchant_id: mid });
+              aviso = "<p class='g-aviso g-aviso-ok'>¡Tu cuenta de PayPal quedó conectada! Tus cobros internacionales ya están activos.</p>";
+            } catch (e) {
+              aviso = "<p class='g-aviso g-aviso-mal'>La conexión con PayPal no se pudo confirmar: " + esc(e.message) + "</p>";
+            }
+          } else {
+            aviso = "<p class='g-aviso g-aviso-mal'>La conexión con PayPal no se completó. Probá de nuevo.</p>";
+          }
+        }
+        try {
+          var d = await llamarPp("estado-conexion");
+          if (d.conectado) {
+            caja.innerHTML = aviso + "<p><span class='p-pill p-pill-ok'>Conectado</span> Tu tienda cobra con PayPal (cuenta " + esc(String(d.merchant_id || "")) + ").</p>" +
+              (d.es_dueno
+                ? "<button type='button' class='btn btn-fantasma' id='c-pp-desconectar'>Desconectar</button>"
+                : "<p class='p-ayuda'>Solo el dueño puede desconectar la cuenta de cobro.</p>");
+            var bd = $("#c-pp-desconectar");
+            if (bd) bd.addEventListener("click", async function () {
+              if (!(await TW.confirmar({ titulo: "¿Desconectar PayPal?", texto: "Tu tienda deja de cobrar automáticamente con PayPal y vuelve a los medios manuales (comprobante y WhatsApp). Podés volver a conectarla cuando quieras.", botonOk: "Desconectar", peligro: true }))) return;
+              bd.disabled = true;
+              try { await llamarPp("desconectar-tienda"); pintarPp(); }
+              catch (e) { caja.insertAdjacentHTML("beforeend", "<p class='p-error'>" + esc(e.message) + "</p>"); bd.disabled = false; }
+            });
+          } else {
+            caja.innerHTML = aviso + "<p>Todavía no conectaste tu cuenta: tus clientes de otros países pagan con tus medios manuales y vos aprobás cada comprobante.</p>" +
+              (d.es_dueno
+                ? "<button type='button' class='btn btn-primario' id='c-pp-conectar'>Conectar PayPal</button>" +
+                  "<p class='p-ayuda'>¿El botón no te funciona? Vinculá tu cuenta con tu <strong>ID de comerciante</strong> de PayPal (está en tu PayPal, en Configuración → datos de la cuenta):</p>" +
+                  "<div class='p-acciones'><input type='text' id='c-pp-mid' placeholder='Tu ID de comerciante' autocomplete='off' style='flex:1;min-width:180px'><button type='button' class='btn btn-fantasma' id='c-pp-vincular'>Vincular con mi ID</button></div><p class='p-error' id='c-pp-msg'></p>"
+                : "<p class='p-ayuda'>Solo el dueño puede conectar la cuenta de cobro.</p>");
+            var bc = $("#c-pp-conectar");
+            if (bc) bc.addEventListener("click", async function () {
+              bc.disabled = true; bc.textContent = "Abriendo PayPal…";
+              try {
+                var r2 = await llamarPp("conectar-tienda");
+                location.href = r2.url;
+              } catch (e) {
+                caja.insertAdjacentHTML("beforeend", "<p class='p-error'>" + esc(e.message) + "</p>");
+                bc.disabled = false; bc.textContent = "Conectar PayPal";
+              }
+            });
+            var bv = $("#c-pp-vincular");
+            if (bv) bv.addEventListener("click", async function () {
+              var msgV = $("#c-pp-msg");
+              var midV = ($("#c-pp-mid").value || "").trim();
+              if (!midV) { if (msgV) msgV.textContent = "Pegá tu ID de comerciante primero."; return; }
+              bv.disabled = true;
+              try {
+                await llamarPp("confirmar-conexion", { merchant_id: midV });
+                pintarPp();
+              } catch (e) {
+                if (msgV) msgV.textContent = e.message;
+                bv.disabled = false;
+              }
+            });
+          }
+        } catch (e) {
+          caja.innerHTML = aviso + "<p class='p-error'>No se pudo consultar el estado de PayPal: " + esc(e.message) + "</p>";
+        }
+      }
+      pintarPp();
     })();
     var fFile = $("#c-fondo-file"), fUrl = $("#c-fondo-url"), fMini = $("#c-fondo-mini"), fEst = $("#c-fondo-estado");
     if (fFile) fFile.addEventListener("change", function () {
