@@ -906,13 +906,22 @@
       // En Android se intenta abrir el pago en la app de Mercado
       // Pago (donde la sesión ya está iniciada); si la app no está
       // instalada, el navegador sigue solo con el checkout web. En
-      // PC y en iPhone se abre el checkout web de siempre.
+      // PC y en iPhone se abre el checkout web de siempre. El
+      // lanzamiento se hace con un clic programático en un enlace:
+      // así Chrome lo trata como gesto directo del usuario y suele
+      // abrir la app sin la pregunta intermedia del navegador.
       try {
         if (/Android/i.test(navigator.userAgent || "")) {
           var u = new URL(url);
-          location.href = "intent://" + u.host + u.pathname + u.search +
+          var intent = "intent://" + u.host + u.pathname + u.search +
             "#Intent;scheme=https;package=com.mercadopago.wallet;S.browser_fallback_url=" +
             encodeURIComponent(url) + ";end";
+          var a = document.createElement("a");
+          a.href = intent;
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { try { a.remove(); } catch (e) {} }, 1000);
           return;
         }
       } catch (e) {}
