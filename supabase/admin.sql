@@ -45,12 +45,12 @@ create policy admin_total on public.publicaciones for all to authenticated
 -- Usuarios con su email (auth.users no se expone por la API: sale por esta función)
 create or replace function public.admin_usuarios()
 returns table (id uuid, nombre text, email text, es_admin boolean, creado timestamptz,
-               sitio_slug text, sitio_nombre text, plan text)
+               sitio_slug text, sitio_nombre text, plan text, puede_crear_sitio boolean)
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.es_admin_actual() then return; end if;
   return query
-    select p.id, p.nombre, u.email::text, p.es_admin, p.creado, s.slug, s.nombre, s.plan
+    select p.id, p.nombre, u.email::text, p.es_admin, p.creado, s.slug, s.nombre, s.plan, p.puede_crear_sitio
     from public.perfiles p
     join auth.users u on u.id = p.id
     left join public.sitios s on s.dueno_id = p.id

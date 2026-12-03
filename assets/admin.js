@@ -123,7 +123,6 @@
     if (tab === "resumen") return vistaResumen(cont);
     if (tab === "portada") return vistaPortada(cont);
     if (tab === "sitios") return vistaSitios(cont);
-    if (tab === "usuarios") return vistaUsuarios(cont);
     if (tab === "suscripciones") return vistaSuscripciones(cont);
     if (tab === "planes") return vistaPlanes(cont);
     if (tab === "afiliados") return vistaAfiliadosAdmin(cont);
@@ -694,85 +693,113 @@
   }
 
   // ============================================================ sitios
+  // ============================================================ sitios y cuentas (vista unificada)
+  // Cada sitio con su dueño, su plan y sus acciones en un solo
+  // lugar; abajo, las cuentas que todavía no tienen sitio.
   async function vistaSitios(cont) {
-    cont.innerHTML = "<h2>Sitios</h2><p class='bajada'>Todos los sitios de la plataforma. El plan de cada sitio se cambia en Planes y códigos → «Plan de cada sitio».</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
+    cont.innerHTML = "<h2>Sitios y cuentas</h2><p class='bajada'>Cada sitio con su dueño y su plan: acá se cambia el plan (el período se suma al vencimiento si sigue activo; si ya venció, cuenta desde hoy; cuando el vencimiento pasa, el sitio se pausa solo). Abajo, las cuentas que todavía no crearon su sitio.</p><div id='a-unificada'><p class='p-vacio'>Cargando…</p></div>";
     var rs = await TW.sb.from("sitios").select("*").order("creado", { ascending: false });
-    var rp = await TW.sb.from("perfiles").select("id, nombre");
-    var duenos = {};
-    (rp.data || []).forEach(function (p) { duenos[p.id] = p.nombre; });
-    var lista = $("#a-lista");
-    if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
-    lista.innerHTML = rs.data.map(function (s) {
-      var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
+    var ru = await TW.sb.rpc("admin_usuarios");
+    var rp = await TW.sb.from("perfiles").select("id, plan_pendiente");
+    var usuarios = {}, pendientes = {};
+    (ru.data || []).forEach(function (u) { usuarios[u.id] = u; });
+    (rp.data || []).forEach(function (p) { pendientes[p.id] = p.plan_pendiente; });
+    var sitios = rs.data || [];
+    var conSitio = {};
+    sitios.forEach(function (s) { conSitio[s.dueno_id] = true; });
+    var cuentasSin = (ru.data || []).filter(function (u) { return !conSitio[u.id]; });
+    var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
+    var planes = [["basico", "Básico"], ["premium", "Premium"], ["pro", "Pro"]];
+    var zona = $("#a-unificada");
+    function filaCuenta(u, conAccionesSitio) {
+      var pend = pendientes[u.id];
+      var chip = pend
+        ? "<span class='a-chip es-plan'>Plan " + (nombresPS[pend] || pend) + " pendiente de crear</span>"
+        : (u.puede_crear_sitio ? "<span class='a-chip'>Autorizado para crear</span>" : "<span class='a-chip'>Sin plan</span>");
+      return "<div class='crece'><span class='titulo'>" + esc(u.nombre || "(sin nombre)") + "</span> " + chip +
+        "<div class='detalle'>" + esc(u.email) + " · desde " + fecha(u.creado) + "</div></div>" +
+        (!conAccionesSitio
+          ? (u.puede_crear_sitio
+            ? "<button class='btn btn-fantasma' data-desautorizar='" + u.id + "' data-email='" + esc(u.email) + "'>Quitar autorización</button>"
+            : "<button class='btn btn-fantasma' data-autorizar='" + u.id + "'>Autorizar sitio</button>")
+          : "") +
+        "<label class='check'><input type='checkbox' data-admin='" + u.id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
+        "<button class='btn btn-fantasma' data-restablecer='" + u.id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
+        (!conAccionesSitio && u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "");
+    }
+    var html = sitios.map(function (s) {
+      var u = usuarios[s.dueno_id] || { nombre: "—", email: "", creado: s.creado, es_admin: false };
       var vencido = s.plan_vence && new Date(s.plan_vence).getTime() < Date.now();
       return "<div class='a-fila'>" +
         "<div class='crece'><a class='titulo' href='/" + esc(s.slug) + "' target='_blank' rel='noopener'>" + esc(s.nombre) + "</a>" +
         "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
         (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
-        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(duenos[s.dueno_id] || "—") + " · " + fecha(s.creado) + " · " +
+        "<div class='detalle'>/" + esc(s.slug) + " · de " + esc(u.nombre || "—") + " · " + esc(u.email) + " · " +
         (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
+        "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
+        planes.map(function (p) { return "<option value='" + p[0] + "'" + (s.plan === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + "</select></label>" +
+        "<label class='a-campo'>Período <select data-periodo-sitio='" + s.id + "'><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
+        "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button>" +
         "<label class='check'><input type='checkbox' data-publicado='" + s.id + "'" + (s.publicado ? " checked" : "") + "> Publicado</label>" +
+        "<label class='check'><input type='checkbox' data-admin='" + s.dueno_id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
+        "<button class='btn btn-fantasma' data-restablecer='" + s.dueno_id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
         "</div>";
     }).join("");
-    lista.addEventListener("change", async function (ev) {
-      var chk = ev.target.closest("[data-publicado]");
-      if (!chk) return;
-      if (!chk.checked) {
-        var okP = await TW.confirmar({ titulo: "Despublicar sitio", texto: "El sitio deja de ser visible para el público hasta que lo vuelvas a publicar. ¿Seguir?", botonOk: "Despublicar", peligro: true });
-        if (!okP) { chk.checked = true; return; }
+    if (!sitios.length) html = "<p class='p-vacio'>Todavía no hay sitios.</p>";
+    html += "<h3 style='margin-top:30px'>Cuentas sin sitio</h3>" +
+      (cuentasSin.length
+        ? cuentasSin.map(function (u) { return "<div class='a-fila'>" + filaCuenta(u, false) + "</div>"; }).join("")
+        : "<p class='p-vacio'>Todas las cuentas tienen su sitio.</p>");
+    zona.innerHTML = html;
+    zona.addEventListener("change", async function (ev) {
+      var chkP = ev.target.closest("[data-publicado]");
+      if (chkP) {
+        if (!chkP.checked) {
+          var okP = await TW.confirmar({ titulo: "Despublicar sitio", texto: "El sitio deja de ser visible para el público hasta que lo vuelvas a publicar. ¿Seguir?", botonOk: "Despublicar", peligro: true });
+          if (!okP) { chkP.checked = true; return; }
+        }
+        var rP = await TW.sb.from("sitios").update({ publicado: chkP.checked }).eq("id", chkP.dataset.publicado);
+        if (rP.error) aviso(false, "No se pudo guardar: " + rP.error.message);
+        else aviso(true, "Guardado.");
+        return;
       }
-      var r = await TW.sb.from("sitios").update({ publicado: chk.checked }).eq("id", chk.dataset.publicado);
-      if (r.error) aviso(false, "No se pudo guardar: " + r.error.message);
-      else aviso(true, "Guardado.");
-    });
-  }
-
-  // ============================================================ usuarios
-  async function vistaUsuarios(cont) {
-    cont.innerHTML = "<h2>Usuarios</h2><p class='bajada'>Cuentas registradas, su sitio y su rol. Borrar elimina la cuenta con su perfil y sus accesos; no se puede borrar a quien tenga sitios.</p><div id='a-lista'><p class='p-vacio'>Cargando…</p></div>";
-    var r = await TW.sb.rpc("admin_usuarios");
-    var lista = $("#a-lista");
-    if (r.error || !r.data) { lista.innerHTML = "<p class='p-error'>No se pudieron cargar los usuarios.</p>"; return; }
-    if (!r.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay usuarios.</p>"; return; }
-    lista.innerHTML = r.data.map(function (u) {
-      var sitio = u.sitio_slug
-        ? "<a href='/" + esc(u.sitio_slug) + "' target='_blank' rel='noopener'>" + esc(u.sitio_nombre) + "</a> · plan " + esc(u.plan)
-        : "sin sitio";
-      return "<div class='a-fila'>" +
-        "<div class='crece'><span class='titulo'>" + esc(u.nombre || "(sin nombre)") + "</span>" +
-        "<div class='detalle'>" + esc(u.email) + " · " + sitio + " · desde " + fecha(u.creado) + "</div></div>" +
-        (u.plan === "premium" ? "<span class='a-badge'>Premium</span>" : "") +
-        (!u.sitio_slug
-          ? (u.puede_crear_sitio
-            ? "<span class='a-chip es-plan'>Sitio autorizado</span><button class='btn btn-fantasma' data-desautorizar='" + u.id + "' data-email='" + esc(u.email) + "'>Quitar</button>"
-            : "<button class='btn btn-fantasma' data-autorizar='" + u.id + "'>Autorizar sitio</button>")
-          : "") +
-        "<label class='check'><input type='checkbox' data-admin='" + u.id + "' data-email='" + esc(u.email) + "'" + (u.es_admin ? " checked" : "") + "> Admin</label>" +
-        "<button class='btn btn-fantasma' data-restablecer='" + u.id + "' data-email='" + esc(u.email) + "'>Restablecer</button>" +
-        (u.id !== user.id ? "<button class='btn btn-peligro' data-borrar='" + u.id + "' data-email='" + esc(u.email) + "'>Borrar</button>" : "") +
-        "</div>";
-    }).join("");
-    lista.addEventListener("change", async function (ev) {
       var chk = ev.target.closest("[data-admin]");
       if (!chk) return;
-      if (chk.dataset.admin === user.id && !chk.checked) {
-        var okQ = await TW.confirmar({ titulo: "Quitarte el rol de admin", texto: "Vas a quitarte el rol de administrador a vos mismo. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
+      if (!chk.checked) {
+        var esYo = chk.dataset.admin === user.id;
+        var okQ = await TW.confirmar({ titulo: esYo ? "Quitarte el rol de admin" : "Quitar rol de admin", texto: esYo ? "Vas a quitarte el rol de administrador a vos mismo. ¿Seguir?" : "Vas a quitarle el rol de administrador a " + (chk.dataset.email || "este usuario") + ". Deja de ver y tocar el panel de administración. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
         if (!okQ) { chk.checked = true; return; }
-      } else if (!chk.checked) {
-        var okQ2 = await TW.confirmar({ titulo: "Quitar rol de admin", texto: "Vas a quitarle el rol de administrador a " + (chk.dataset.email || "este usuario") + ". Deja de ver y tocar el panel de administración. ¿Seguir?", botonOk: "Quitar admin", peligro: true });
-        if (!okQ2) { chk.checked = true; return; }
       }
       var r2 = await TW.sb.from("perfiles").update({ es_admin: chk.checked }).eq("id", chk.dataset.admin);
       if (r2.error) { aviso(false, "No se pudo guardar: " + r2.error.message); chk.checked = !chk.checked; }
       else aviso(true, "Guardado.");
     });
-    lista.addEventListener("click", async function (ev) {
+    zona.addEventListener("click", async function (ev) {
+      var bApl = ev.target.closest("[data-aplicar-sitio]");
+      if (bApl) {
+        var idS = bApl.dataset.aplicarSitio;
+        var planS = zona.querySelector("[data-plan-sitio='" + idS + "']").value;
+        var mesesS = Number(zona.querySelector("[data-periodo-sitio='" + idS + "']").value);
+        var venceS = null;
+        if (mesesS > 0) {
+          var sAct = sitios.filter(function (x) { return x.id === idS; })[0];
+          var baseS = new Date();
+          if (sAct && sAct.plan_vence && new Date(sAct.plan_vence) > baseS) baseS = new Date(sAct.plan_vence);
+          baseS.setMonth(baseS.getMonth() + mesesS);
+          venceS = baseS.toISOString();
+        }
+        var rS = await TW.sb.from("sitios").update({ plan: planS, plan_vence: venceS }).eq("id", idS);
+        if (rS.error) { aviso(false, "No se pudo guardar: " + rS.error.message); return; }
+        aviso(true, "Plan actualizado.");
+        vistaSitios(cont);
+        return;
+      }
       var ba = ev.target.closest("[data-autorizar]");
       if (ba) {
         ba.disabled = true;
         var ra = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: ba.dataset.autorizar, p_valor: true });
         if (ra.error) { aviso(false, "No se pudo guardar: " + ra.error.message); ba.disabled = false; }
-        else { aviso(true, "Sitio autorizado: ya puede crearlo desde su panel."); vistaUsuarios(cont); }
+        else { aviso(true, "Sitio autorizado: ya puede crearlo desde su panel."); vistaSitios(cont); }
         return;
       }
       var bd = ev.target.closest("[data-desautorizar]");
@@ -782,7 +809,7 @@
         bd.disabled = true;
         var rd = await TW.sb.rpc("admin_autorizar_sitio", { p_usuario: bd.dataset.desautorizar, p_valor: false });
         if (rd.error) { aviso(false, "No se pudo guardar: " + rd.error.message); bd.disabled = false; }
-        else { aviso(true, "Autorización quitada."); vistaUsuarios(cont); }
+        else { aviso(true, "Autorización quitada."); vistaSitios(cont); }
         return;
       }
       var br = ev.target.closest("[data-restablecer]");
@@ -820,7 +847,7 @@
         var json = await resp.json().catch(function () { return {}; });
         if (!resp.ok) { aviso(false, json.error || "No se pudo borrar."); btn.disabled = false; btn.textContent = "Borrar"; return; }
         aviso(true, "Cuenta borrada.");
-        vistaUsuarios(cont);
+        vistaSitios(cont);
       } catch (e) { aviso(false, "No se pudo borrar."); btn.disabled = false; btn.textContent = "Borrar"; }
     });
   }
@@ -918,7 +945,7 @@
       "<div class='a-portada-form'><button class='btn btn-primario' id='a-cup-descargar' type='button'>Descargar imagen (PNG)</button><span class='bajada'>Tamaño 1200 × 630, ideal para WhatsApp y redes.</span></div></div>" +
       "</div>" +
       "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
-      "<h3 style='margin-top:30px'>Plan de cada sitio</h3><p class='bajada'>Asigná plan y período (1 mes, 6 meses, 1 año o permanente). El período se suma al vencimiento actual si el plan sigue activo; si ya venció, cuenta desde hoy. Cuando el vencimiento pasa, el sitio se pausa solo y el dueño lo ve en su panel.</p><div id='a-plan-lista'><p class='p-vacio'>Cargando…</p></div>";
+      "";
     await TW.cargarPlanes();
     pintarEditorPlanes();
     function pintarEditorPlanes() {
@@ -1575,51 +1602,7 @@
       var r = await TW.sb.from("codigos_plataforma").update({ activo: chk.checked }).eq("id", chk.dataset.codActivo);
       if (r.error) aviso(false, "No se pudo guardar: " + r.error.message); else aviso(true, "Guardado.");
     });
-    var planesSitiosCache = [];
-    async function pintarPlanesSitios() {
-      var rs = await TW.sb.from("sitios").select("id, nombre, slug, plan, plan_vence, dueno_id").order("nombre");
-      planesSitiosCache = rs.data || [];
-      var rp = await TW.sb.from("perfiles").select("id, nombre");
-      var duenos = {};
-      (rp.data || []).forEach(function (p) { duenos[p.id] = p.nombre; });
-      var lista = $("#a-plan-lista");
-      if (!rs.data || !rs.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay sitios.</p>"; return; }
-      var planes = [["basico", "Básico"], ["premium", "Premium"], ["pro", "Pro"]];
-      var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
-      lista.innerHTML = rs.data.map(function (s) {
-        var vencido = s.plan_vence && new Date(s.plan_vence).getTime() < Date.now();
-        return "<div class='a-fila'><div class='crece'><span class='titulo'>" + esc(s.nombre) + "</span>" +
-          "<span class='a-chip es-plan'>" + (nombresPS[s.plan] || s.plan) + "</span>" +
-          (vencido ? "<span class='a-chip es-pausa'>En pausa</span>" : "") +
-          "<div class='detalle'>" + esc(duenos[s.dueno_id] || "—") + " · /" + esc(s.slug) + " · " +
-          (s.plan_vence ? "vence " + fecha(s.plan_vence) : "permanente") + "</div></div>" +
-          "<label class='a-campo'>Plan <select data-plan-sitio='" + s.id + "'>" +
-          planes.map(function (p) { return "<option value='" + p[0] + "'" + (s.plan === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + "</select></label>" +
-          "<label class='a-campo'>Período <select data-periodo-sitio='" + s.id + "'><option value='1'>1 mes</option><option value='6'>6 meses</option><option value='12'>1 año</option><option value='0'>Permanente</option></select></label>" +
-          "<button class='btn btn-fantasma btn-chico' data-aplicar-sitio='" + s.id + "' type='button'>Aplicar</button></div>";
-      }).join("");
-    }
-    $("#a-plan-lista").addEventListener("click", async function (ev) {
-      var btn = ev.target.closest("[data-aplicar-sitio]");
-      if (!btn) return;
-      var id = btn.dataset.aplicarSitio;
-      var plan = $("#a-plan-lista").querySelector("[data-plan-sitio='" + id + "']").value;
-      var meses = Number($("#a-plan-lista").querySelector("[data-periodo-sitio='" + id + "']").value);
-      var vence = null;
-      if (meses > 0) {
-        var sActual = planesSitiosCache.filter(function (x) { return x.id === id; })[0];
-        var base = new Date();
-        if (sActual && sActual.plan_vence && new Date(sActual.plan_vence) > base) base = new Date(sActual.plan_vence);
-        base.setMonth(base.getMonth() + meses);
-        vence = base.toISOString();
-      }
-      var r = await TW.sb.from("sitios").update({ plan: plan, plan_vence: vence }).eq("id", id);
-      if (r.error) { aviso(false, "No se pudo guardar: " + r.error.message); return; }
-      aviso(true, "Plan actualizado.");
-      pintarPlanesSitios();
-    });
     await pintarCodigos();
-    await pintarPlanesSitios();
   }
 
   iniciar();
