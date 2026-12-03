@@ -505,6 +505,13 @@ html[data-maqueta="premium"] .s-links a:hover { background: linear-gradient(180d
 html[data-maqueta="premium"] .s-links a.activo { border-color: var(--acento); color: var(--acento); }
 html[data-maqueta="premium"] .s-hero--portada .s-hero-in { align-items: center; text-align: center; }
 html[data-maqueta="premium"] .s-hero-texto h1 { font-size: clamp(46px, 7.2vw, 84px); letter-spacing: 0.05em; }
+/* En pantallas chicas el titulo del hero escala con el ancho de la
+   pantalla: con el minimo fijo de 46px, una palabra larga como
+   INDUMENTARIA no entraba en su renglon y se partia en dos. */
+@media (max-width: 640px) {
+  html[data-maqueta="premium"] .s-hero-texto h1 { font-size: clamp(30px, 9.2vw, 44px); letter-spacing: 0.03em; text-wrap: balance; }
+  .s-hero--portada h1 { font-size: clamp(30px, 9.2vw, 44px); text-wrap: balance; }
+}
 html[data-maqueta="premium"] .s-hero-texto h1::after { margin-inline: auto; }
 html[data-maqueta="premium"] .s-hero-texto p { margin-inline: auto; }
 html[data-maqueta="premium"] .s-contacto { justify-content: center; }
