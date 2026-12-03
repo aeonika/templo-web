@@ -1,6 +1,6 @@
 // ============================================================
 // Sitemap dinamico de Emprendika: la portada, cada sitio
-// publicado y cada producto, curso y documento publicado, con
+// publicado y cada producto, curso, documento y articulo publicado, con
 // sus direcciones lindas. Se sirve como /sitemap.xml gracias al
 // rewrite de vercel.json. Solo datos publicos (clave anon).
 // ============================================================
@@ -24,11 +24,12 @@ function escXml(s) {
 module.exports = async (req, res) => {
   try {
     const base = "https://" + (req.headers.host || "emprendika.vercel.app");
-    const [sitios, productos, cursos, documentos] = await Promise.all([
+    const [sitios, productos, cursos, documentos, articulos] = await Promise.all([
       filas("sitios", "select=id,slug,creado&publicado=eq.true&order=creado.asc&limit=5000"),
       filas("productos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
       filas("cursos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
-      filas("documentos_indice", "select=id,slug,sitio_id,creado&limit=5000")
+      filas("documentos_indice", "select=id,slug,sitio_id,creado&limit=5000"),
+      filas("articulos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000")
     ]);
     const slugPorId = {};
     sitios.forEach(function (s) { slugPorId[s.id] = s.slug; });
@@ -45,6 +46,7 @@ module.exports = async (req, res) => {
     agregar(productos, "producto");
     agregar(cursos, "curso");
     agregar(documentos, "documento");
+    agregar(articulos, "articulo");
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(function (u) {

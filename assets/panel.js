@@ -1914,6 +1914,7 @@
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
+        { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen principal del ítem. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
       ],
       resumen: function (x) {
@@ -1949,6 +1950,7 @@
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
+        { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen principal del ítem. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "publicado", et: "Publicado", tipo: "switch", def: true, seccion: "Estado", desc: "Visible en tu sitio. Apagado, queda como borrador y solo lo ves vos." }
       ],
       resumen: function (x) {
@@ -1967,6 +1969,9 @@
         { k: "extracto", et: "Extracto", tipo: "textarea", md: true },
         { k: "cuerpo", et: "Cuerpo", tipo: "textarea-grande", md: true },
         { k: "imagen_url", et: "Imagen", tipo: "imagen", max: 1600, ayuda: "Tamaño sugerido: 1600 × 900 px. Subila y se comprime sola (buena calidad, poco peso)." },
+        { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el título + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
+        { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el extracto", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se usa el extracto." },
+        { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen del artículo. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
       resumen: function (x) { return x.publicado ? "Publicado" : "Borrador"; }
@@ -2000,6 +2005,7 @@
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
+        { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen principal del ítem. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "url_publica", et: "URL pública (solo documentos gratis)", tipo: "text" },
         { k: "cloudinary_id", et: "ID de Cloudinary (documentos pagos)", tipo: "text" },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
@@ -2021,6 +2027,7 @@
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
+        { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen principal del ítem. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
       resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, monSitio()) : "Gratis") + (x.publicado ? "" : " · borrador"); }

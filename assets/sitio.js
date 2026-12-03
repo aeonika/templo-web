@@ -425,7 +425,7 @@
           (a2.imagen_url ? '<img class="s-articulo-img" src="' + TW.esc(TW.imgUrl(a2.imagen_url, 600)) + '" alt="">' : "") +
           '<div class="s-articulo-cuerpo"><p class="fecha">' +
           new Date(a2.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) + "</p>" +
-          '<h3><a href="' + base + "?a=" + encodeURIComponent(a2.slug) + '">' + TW.esc(a2.titulo) + "</a></h3>" +
+          '<h3><a href="/articulo/' + encodeURIComponent(slug) + "/" + encodeURIComponent(a2.slug) + '">' + TW.esc(a2.titulo) + "</a></h3>" +
           "<p>" + TW.esc(TW.textoPlano(a2.extracto)) + "</p></div></article>";
       }).join("") + "</div>");
   }

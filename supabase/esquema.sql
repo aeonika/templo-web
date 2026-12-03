@@ -2470,3 +2470,9 @@ alter table public.solicitudes_planes add column if not exists pp_estado text;
 alter table public.solicitudes_planes add column if not exists monto_usd numeric;
 create unique index if not exists solicitudes_planes_pp_orden_uniq
   on public.solicitudes_planes (pp_orden_id) where pp_orden_id is not null;
+
+-- 2026-12-03: SEO personalizado en articulos (titulo, descripcion e imagen para compartir),
+-- con pagina propia /articulo/<sitio>/<slug> indexable y presente en el sitemap.
+alter table public.articulos add column if not exists seo_titulo text;
+alter table public.articulos add column if not exists seo_descripcion text;
+alter table public.articulos add column if not exists og_imagen_url text;

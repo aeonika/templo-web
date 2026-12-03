@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dorado">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artículo</title>
+<meta name="description" content="Artículo de un sitio en Emprendika.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://zmzvrtojrvgqsummglxh.supabase.co">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Marcellus&family=Playfair+Display:ital,wght@0,600;0,800;0,900;1,600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sitio.css">
+<script>
+window.__finSplash = function () {
+  if (window.__splashListo) return; window.__splashListo = true;
+  var s = document.getElementById("splash"); if (!s) return;
+  var espera = Math.max(0, 200 - performance.now());
+  setTimeout(function () { s.classList.add("fuera"); setTimeout(function () { s.remove(); }, 650); }, espera);
+};
+setTimeout(window.__finSplash, 8000);
+</script>
+<script>
+try { var _ps = location.pathname.split("/").filter(Boolean); var _sl = _ps[1] || new URLSearchParams(location.search).get("s") || ""; var _tm = JSON.parse(localStorage.getItem("tw_tema_" + _sl) || "null"); if (_tm && _tm.tema && !document.documentElement.hasAttribute("data-tema-fijo")) { document.documentElement.dataset.tema = _tm.tema; if (_tm.maqueta) document.documentElement.dataset.maqueta = _tm.maqueta; } } catch (e) {}
+</script>
+<noscript><style>#splash{display:none}</style></noscript>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img class="splash-logo" id="splash-logo" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><p class="splash-nombre" id="splash-nombre"></p><div class="splash-giro"></div></div>
+<script>try { var _pp = location.pathname.split("/").filter(Boolean); var _psl = _pp[1] || new URLSearchParams(location.search).get("s") || ""; var _pt = JSON.parse(localStorage.getItem("tw_tema_" + _psl) || "null"); if (_pt) { var _li = document.getElementById("splash-logo"); if (_li && _pt.logo) { _li.src = _pt.logo; if (_li.complete && _li.naturalWidth > 0) _li.classList.add("listo"); else _li.onload = function () { _li.classList.add("listo"); }; } var _ln = document.getElementById("splash-nombre"); if (_ln && _pt.nombre) _ln.textContent = _pt.nombre; } } catch (e) {}</script>
+<header class="s-nav" id="s-nav"></header>
+<main id="s-main">
+  <p class="s-cargando">Cargando el artículo…</p>
+</main>
+<footer class="s-footer" id="s-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<script src="/assets/supabase.js"></script>
+<script src="/assets/articulo.js"></script>
+</body>
+</html>
