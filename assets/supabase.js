@@ -944,6 +944,7 @@
         (paises.length > 1 ? '<p class="pg-modal-sub">Elegí desde dónde pagás:</p><div class="pg-paises">' +
           paises.map(function (p) { return '<button class="pg-pais" type="button" data-pais="' + TW.esc(p) + '">' + TW.esc(TW.nombrePais(p)) + "</button>"; }).join("") + "</div>"
           : (paises.length === 1 ? '<p class="pg-modal-sub">Pagás desde ' + TW.esc(TW.nombrePais(paises[0])) + ":</p>" : "")) +
+        (ctx && Number(ctx.monto) > 0 ? '<p class="pg-total"><span>Total a pagar</span><strong>' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + "</strong></p>" : "") +
         '<div class="pg-metodos"></div>' +
         (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
         (ctx && ctx.comprobante ? '<div class="pg-comp">' + ctx.comprobante + "</div>" : "") +
