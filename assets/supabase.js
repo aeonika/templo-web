@@ -411,7 +411,12 @@
       // dispositivo, en cambio, sigue al pais real de la persona.
       try {
         var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-        if (tz.indexOf("America/Argentina") === 0 || tz === "America/Buenos_Aires" || tz === "America/Cordoba" || tz === "America/Mendoza") return "AR";
+        // Argentina tiene DOCE zonas canonicas (America/Argentina/*:
+        // Buenos Aires, Cordoba, Mendoza, Salta, Tucuman, Ushuaia,
+        // Rio Gallegos...) y nombres heredados (America/Buenos_Aires,
+        // America/Cordoba, America/Mendoza, America/Rosario): se
+        // cubren todos buscando "Argentina" en el nombre + la lista.
+        if (tz.indexOf("Argentina") >= 0 || tz === "America/Buenos_Aires" || tz === "America/Cordoba" || tz === "America/Mendoza" || tz === "America/Rosario") return "AR";
         var mapa = { "America/Mexico_City": "MX", "America/Bogota": "CO", "America/Santiago": "CL", "America/Lima": "PE", "America/La_Paz": "BO", "America/Asuncion": "PY", "America/Montevideo": "UY", "America/Caracas": "VE", "America/Guayaquil": "EC", "America/Panama": "PA", "America/Guatemala": "GT", "America/Tegucigalpa": "HN", "America/Managua": "NI", "America/Havana": "CU", "America/Santo_Domingo": "DO", "America/Puerto_Rico": "PR", "Europe/Madrid": "ES", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Sao_Paulo": "BR" };
         if (mapa[tz]) return mapa[tz];
         var l = (navigator.language || "").toUpperCase().replace("_", "-");
