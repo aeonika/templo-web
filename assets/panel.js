@@ -2730,7 +2730,9 @@
       } else {
         partesForm = bloques.map(bloqueHtml);
       }
-      caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3><form id='cr-f'>" +
+      caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3>" +
+        (cfg.formAccion && editando ? '<p class="p-form-accion"><button type="button" class="btn btn-primario" id="cr-form-accion">' + cfg.formAccion.texto + "</button></p>" : "") +
+        "<form id='cr-f'>" +
         partesForm.join("") +
         (cfg.archivo ? '<div class="p-archivo" id="cr-archivo-card"><h4 class="p-seccion-t">' + (cfg.archivo.titulo || "Archivo para entregar") + '</h4>' +
           '<p class="p-archivo-estado" id="cr-archivo-estado"></p>' +
@@ -2824,6 +2826,8 @@
       // Los editores de metodos de pago y de galeria existen en
       // productos, cursos y documentos: se conectan para todo CRUD
       // (cada preparar* no hace nada si su editor no esta en el form).
+      var bFA = caja.querySelector("#cr-form-accion");
+      if (bFA && cfg.formAccion && editando) bFA.addEventListener("click", function () { cfg.formAccion.al(editando.id); });
       prepararMetodos(caja, editando && Array.isArray(editando.metodos_pago) ? editando.metodos_pago : []);
       prepararGaleria(caja, editando && Array.isArray(editando.galeria) ? editando.galeria : []);
       iniciarQuillEn(caja);
@@ -4321,7 +4325,17 @@
   async function vistaTurnosServicio(cont, servId) {
     cont.innerHTML = "<p class='bajada'>Cargando…</p>";
     var r = await TW.sb.from("productos").select("*").eq("id", servId).maybeSingle();
-    if (!r.data) { cont.innerHTML = "<p class='bajada'>No se encontró el servicio.</p>"; return; }
+    if (r.error || !r.data) {
+      cont.innerHTML = "<p><a href='#' id='ts-error-volver'>← Volver a Servicios</a></p>" +
+        "<h2>Turnos del servicio</h2>" +
+        "<p class='bajada'>" + (r.error ? "Hubo un problema al cargar el servicio (puede ser la conexión). Probá de nuevo." : "No se encontró el servicio: puede haberse borrado o la lista quedó desactualizada.") + "</p>" +
+        "<p><button type='button' class='btn btn-primario' id='ts-error-reintentar'>Reintentar</button></p>";
+      var bVol = document.getElementById("ts-error-volver");
+      if (bVol) bVol.addEventListener("click", function (ev) { ev.preventDefault(); vistaServicios(cont); });
+      var bRei = document.getElementById("ts-error-reintentar");
+      if (bRei) bRei.addEventListener("click", function () { vistaTurnosServicio(cont, servId); });
+      return;
+    }
     var sv = r.data;
     var cfgT = (sv.turnos_cfg && typeof sv.turnos_cfg === "object") ? sv.turnos_cfg : {};
     var DIAS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
@@ -4532,19 +4546,21 @@
 
   // ============================================================ cursos y lecciones
   function vistaCursos(cont) {
+    var irALecciones = function (cursoId) {
+      var cfgLec = Object.assign({}, CFG.lecciones, {});
+      cont.innerHTML = "";
+      var volver = document.createElement("p");
+      volver.innerHTML = "<a href='#' id='v-volver'>← Volver a los cursos</a>";
+      cont.appendChild(volver);
+      var caja = document.createElement("div");
+      cont.appendChild(caja);
+      crud(caja, cfgLec, { curso_id: cursoId });
+      $("#v-volver").addEventListener("click", function (ev) { ev.preventDefault(); vistaCursos(cont); });
+    };
     var cfg = Object.assign({}, CFG.cursos, {
       extraBoton: "Lecciones",
-      alExtra: function (cursoId) {
-        var cfgLec = Object.assign({}, CFG.lecciones, {});
-        cont.innerHTML = "";
-        var volver = document.createElement("p");
-        volver.innerHTML = "<a href='#' id='v-volver'>← Volver a los cursos</a>";
-        cont.appendChild(volver);
-        var caja = document.createElement("div");
-        cont.appendChild(caja);
-        crud(caja, cfgLec, { curso_id: cursoId });
-        $("#v-volver").addEventListener("click", function (ev) { ev.preventDefault(); vistaCursos(cont); });
-      }
+      alExtra: irALecciones,
+      formAccion: { texto: "📚 Editar las lecciones de este curso", al: irALecciones }
     });
     crud(cont, cfg);
   }
