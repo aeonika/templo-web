@@ -1863,6 +1863,8 @@ button.t-cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento, #b98a1e); }
 .t-horas-zona h3 { text-transform: capitalize; margin: 14px 0 6px; }
 
 /* Modal de reserva de turnos */
+.t-modal-precio { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 2px; }
+.t-leyenda { opacity: .72; font-size: .86rem; }
 .t-modal { position: fixed; inset: 0; z-index: 200; background: rgba(10, 10, 15, .55); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
 .t-modal-caja { background: var(--fondo, #fff); color: var(--texto, #1a1a1a); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 22px 20px 26px; position: relative; }
 .t-modal-caja h3 { margin: 0 40px 8px 0; text-transform: capitalize; }

@@ -247,6 +247,17 @@
   // ---------- turnos: el boton principal abre un modal con el calendario
   var btnReservar = document.getElementById("p-reservar");
   if (btnReservar) btnReservar.addEventListener("click", abrirModalTurnos);
+  if (btnReservar && conTurnos) {
+    var barraR = document.createElement("div");
+    barraR.className = "pg-sticky";
+    barraR.innerHTML = (Number(p.precio) > 0 ? '<span class="pg-sticky-precio">' + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</span>" : "") +
+      '<button class="btn btn-acento pg-sticky-btn" type="button">' + TW.esc(btnReservar.textContent.trim() || "Reservar") + "</button>";
+    document.body.appendChild(barraR);
+    barraR.querySelector(".pg-sticky-btn").addEventListener("click", abrirModalTurnos);
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (en) { barraR.classList.toggle("visible", !en[0].isIntersecting); }, { rootMargin: "-70px 0px 0px 0px" }).observe(btnReservar);
+    }
+  }
 
   async function abrirModalTurnos() {
     var viejo = document.getElementById("t-modal");
@@ -276,8 +287,15 @@
     var selTurno = null, selFecha = null;
     var mesVista = fechas[0].slice(0, 7);
     var mesMin = isoF(hoy).slice(0, 7), mesMax = fechas[fechas.length - 1].slice(0, 7);
+    var flujoTxt = modoTurnos === "whatsapp"
+      ? "Elegís el día y la hora y lo terminás de coordinar por WhatsApp."
+      : (pagoEnModal
+        ? "Elegís el día y la hora, pagás y enviás el comprobante: el turno se confirma cuando el dueño aprueba tu pago."
+        : "Elegís el día y la hora y el dueño confirma tu reserva.");
     cuerpo.innerHTML =
-      "<p class='t-nota'>Elegí el día y la hora.</p>" +
+      (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</p>" : "") +
+      "<p class='t-nota'>" + flujoTxt + "</p>" +
+      "<p class='t-nota t-leyenda'>Los días con contorno tienen horarios disponibles.</p>" +
       "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='m-cal-prev' aria-label='Mes anterior'>‹</button><strong id='m-cal-mes'></strong><button type='button' class='t-cal-nav' id='m-cal-next' aria-label='Mes siguiente'>›</button></div>" +
       "<div class='t-cal-sem'><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>" +
       "<div class='t-cal-dias' id='m-cal-dias'></div></div>" +
