@@ -2549,5 +2549,6 @@ alter table cursos add column if not exists aprendizajes text;
 -- no afecta a Mercado Pago ni a los metodos manuales.
 alter table productos add column if not exists precio_usd numeric;
 alter table productos add column if not exists pp_activo boolean not null default true;
+alter table productos add column if not exists mp_activo boolean not null default true;
 alter table cursos add column if not exists precio_usd numeric;
 alter table documentos add column if not exists precio_usd numeric;

@@ -68,6 +68,9 @@ module.exports = async function (req, res) {
     if (p.pago_auto === false) {
       return res.status(400).json({ error: "Este ítem no acepta pago automático: pagalo con los métodos de la tienda." });
     }
+    if (p.mp_activo === false) {
+      return res.status(400).json({ error: "Este ítem no acepta Mercado Pago." });
+    }
     
     if (turnoId) {
       if (p.tipo !== "servicio") return res.status(400).json({ error: "Este ítem no usa turnos" });

@@ -182,7 +182,7 @@
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
       monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config, precioUsd: precioUsdP,
       auto: {
-        mp: !!sitio.mp_conectado && p.pago_auto !== false,
+        mp: !!sitio.mp_conectado && p.pago_auto !== false && p.mp_activo !== false,
         pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,
         pais: (sitio.config && sitio.config.pais) || "AR"
       },
@@ -316,7 +316,7 @@
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
           monto: Number(p.precio), cfg: sitio.config, precioUsd: Number(p.precio_usd) > 0 ? Number(p.precio_usd) : null,
           auto: {
-            mp: !!sitio.mp_conectado && p.pago_auto !== false,
+            mp: !!sitio.mp_conectado && p.pago_auto !== false && p.mp_activo !== false,
             pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,
             pais: (sitio.config && sitio.config.pais) || "AR"
           }
