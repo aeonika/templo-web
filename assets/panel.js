@@ -3246,6 +3246,8 @@
           { ok: !!d.modulos.cursos, t: lim("manuales", "Accesos manuales") + " de cortesía" }
         ];
       }
+      TW._paisTienda = "AR";
+      TW._consultarPaisIp();
       TW.cargarPlanes().then(function () {
         var caja = document.getElementById("g-planes");
         if (!caja) return;
@@ -3255,6 +3257,7 @@
             (pk === "premium" ? "<span class='g-pop-badge'>El más elegido</span>" : "") +
             "<h3 class='g-plan-nombre'>" + NOMBRES_PLAN[pk] + "</h3>" +
             "<div class='g-plan-precio'>" + esc(TW.precio(d.precio)) + "<span class='g-plan-por'>/mes</span></div>" +
+            ((TW.planesUSD && Number(TW.planesUSD[pk]) > 0) ? "<p class='s-precio-usd' style='display:none'>≈ " + esc(TW.precio(Number(TW.planesUSD[pk]), "USD")) + "/mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal</p>" : "") +
             "<ul class='g-feats'>" + gFeatures(pk).map(function (f) {
               return "<li class='" + (f.ok ? "ok" : "no") + "'>" + (f.ok ? "✓ " : "— ") + esc(f.t) + "</li>";
             }).join("") + "</ul>" +
@@ -3301,27 +3304,47 @@
         if (rc.data && rc.data.valor) {
           try { metodos = JSON.parse(rc.data.valor).map(function (m) { return TW.normalizarMetodo(m, "AR"); }).filter(Boolean); } catch (e) { metodos = []; }
         }
+        // Zona de pago de planes con el mismo estandar CRO que la de
+        // las tiendas (auditoria 2026-12-04): total prominente, codigo
+        // colapsado, pasarelas encapsuladas con boton de marca, nota
+        // dorada y linea de seguridad; para el visitante extranjero
+        // PayPal va primero.
+        var pvPlan = TW.paisActual();
+        var esExtranjeroPlan = !!pvPlan && pvPlan !== "AR";
+        TW._consultarPaisIp();
+        var notaPlan = "<div class='nota-premium'><span class='nota-dorada'>⚡ Tu pago se acredita en el momento y tu plan se activa al instante: sin esperas y sin enviar comprobantes.</span></div>";
+        var bloqueMpPlan = (TW.mpPlanesActivo === false ? "" :
+          "<div class='g-pasarela'>" +
+          "<button class='btn g-btn-mp' id='g-mp-btn' type='button'>" + TW.logoMetodoHtml("Mercado Pago") + "<span>Pagar <strong class='g-mp-monto'>" + esc(TW.precio(precioPlanFinal)) + "</strong> con Mercado Pago</span></button>" +
+          notaPlan +
+          "<p class='g-seg'>🔒 Pago seguro procesado por Mercado Pago: no vemos ni guardamos los datos de tu tarjeta.</p>" +
+          "<p class='p-error' id='g-mp-msg'></p></div>");
+        var bloquePpPlan = (TW.paypalPlanesActivo === false || !(precioUsdFinal > 0) ? "" :
+          "<div class='g-pasarela'>" +
+          "<button class='btn g-btn-pp' id='g-pp-btn' type='button'>" + TW.logoMetodoHtml("PayPal") + "<span>Pagar <strong class='g-pp-monto'>" + esc(TW.precio(precioUsdFinal, "USD")) + "</strong> con PayPal</span></button>" +
+          "<p class='g-pp-usd'>💵 PayPal cobra en dólares: el cargo será de <strong class='g-pp-usd-monto'>" + esc(TW.precio(precioUsdFinal, "USD")) + "</strong>.</p>" +
+          notaPlan +
+          "<p class='g-seg'>🔒 Pago seguro procesado por PayPal: no vemos ni guardamos los datos de tu tarjeta.</p>" +
+          "<p class='p-error' id='g-pp-msg'></p></div>");
+        var bloquesAutoPlan = esExtranjeroPlan ? bloquePpPlan + bloqueMpPlan : bloqueMpPlan + bloquePpPlan;
         var ov = document.createElement("div");
         ov.className = "g-modal-fondo";
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
-          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + " · " + esc(TW.precio(precioPlanFinal)) + "/mes</h3>" +
+          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + "</h3>" +
           (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
-          "<div class='g-cod-af'><label>¿Tenés un código? (de descuento o de afiliado)</label><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div>" +
+          "<div class='g-total'><span>Total a pagar</span><strong><span id='g-total-monto'>" + esc(TW.precio(precioPlanFinal)) + "</span><span class='g-total-por'>/mes</span></strong></div>" +
+          "<div class='g-cod-af'><button type='button' class='g-cod-toggle' id='g-cod-toggle'>¿Tenés un código? (de descuento o de afiliado)</button><div class='g-cod-cuerpo' id='g-cod-cuerpo' hidden><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div></div>" +
           "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
-          (TW.mpPlanesActivo === false ? "" :
-          "<div class='g-mp'><p><strong>Pagá al instante con Mercado Pago</strong> — tarjeta, débito o dinero en cuenta. Tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
-          "<p class='p-error' id='g-mp-msg'></p>" +
-          "<div class='p-acciones'><button class='btn btn-primario' id='g-mp-btn' type='button'>Pagar " + esc(TW.precio(precioPlanFinal)) + " con Mercado Pago</button></div></div>") +
-          (TW.paypalPlanesActivo === false || !(precioUsdFinal > 0) ? "" :
-          "<div class='g-mp'><p><strong>Pagá con PayPal desde cualquier país</strong> — el cargo es en dólares y tu plan se activa solo apenas se acredita el pago, sin esperar revisión.</p>" +
-          "<p class='p-error' id='g-pp-msg'></p>" +
-          "<div class='p-acciones'><button class='btn btn-primario' id='g-pp-btn' type='button'>Pagar USD " + precioUsdFinal.toFixed(2) + " con PayPal</button></div></div>") +
+          bloquesAutoPlan +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
               var notaG = m.nota ? "<span class='g-metodo-nota'>" + esc(m.nota) + "</span>" : "";
               var cabG = "<span class='g-metodo-t'>" + TW.logoMetodoHtml(m.servicio || "") + "<strong>" + esc(m.servicio) + "</strong>" + (m.moneda && m.moneda !== "ARS" ? " <span class='g-metodo-mon'>" + esc(m.moneda) + "</span>" : "") + "</span>";
-              if (m.tipo === "datos") return "<div class='g-metodo'>" + cabG + m.datos.map(function (x) { return "<span>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong></span>"; }).join("") + notaG + "</div>";
+              if (m.tipo === "datos") return "<div class='g-metodo es-datos'><button type='button' class='g-datos-abrir'>" + cabG + "<span class='g-datos-flecha' aria-hidden='true'>▾</span></button>" +
+                "<div class='g-datos-detalle' hidden>" +
+                "<div class='g-datos-pasos'><strong>Cómo pagar con " + esc(m.servicio) + ":</strong><ol><li>Transferí <strong>" + esc(TW.precio(precioPlanFinal)) + "</strong> a estos datos.</li><li>Guardá el comprobante.</li><li>Subilo acá abajo con «Ya pagué: enviar comprobante» y tu plan se activa al aprobarlo.</li></ol></div>" +
+                m.datos.map(function (x) { return "<span class='g-dato-fila'>" + esc(x.etiqueta) + ": <strong>" + esc(x.valor) + "</strong><button type='button' class='g-datos-copiar' data-copiar='" + esc(x.valor) + "'>Copiar</button></span>"; }).join("") + notaG + "</div></div>";
               if (m.tipo === "qr") return "<div class='g-metodo'>" + cabG + "<img class='g-metodo-qr' src='" + esc(m.url) + "' alt='QR de pago'>" + notaG + "</div>";
               return "<div class='g-metodo'>" + cabG + "<a class='btn btn-primario btn-chico' href='" + esc(m.url) + "' target='_blank' rel='noopener'>Ir a pagar</a>" + notaG + "</div>";
             }).join("") +
@@ -3333,6 +3356,31 @@
             "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20el%20plan%20" + NOMBRES_PLAN[pk] + "%20de%20Emprendika.' target='_blank' rel='noopener'>Pedir los datos por WhatsApp</a></div>") +
           "</div>";
         document.body.appendChild(ov);
+        ov.addEventListener("click", function (e) {
+          if (e.target.closest("#g-cod-toggle")) {
+            var cc = document.getElementById("g-cod-cuerpo");
+            if (cc) cc.hidden = !cc.hidden;
+            return;
+          }
+          var ab = e.target.closest(".g-datos-abrir");
+          if (ab) {
+            var det = ab.parentElement.querySelector(".g-datos-detalle");
+            if (det) det.hidden = !det.hidden;
+            return;
+          }
+          var cp = e.target.closest(".g-datos-copiar");
+          if (cp) {
+            var txtC = cp.getAttribute("data-copiar") || "";
+            var hechoC = function () { var t0 = cp.textContent; cp.textContent = "¡Copiado!"; setTimeout(function () { cp.textContent = t0; }, 1600); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txtC).then(hechoC).catch(function () {});
+            else {
+              var taC = document.createElement("textarea");
+              taC.value = txtC; document.body.appendChild(taC); taC.select();
+              try { document.execCommand("copy"); hechoC(); } catch (e3) {}
+              taC.remove();
+            }
+          }
+        });
         function cerrar() { ov.remove(); }
         ov.addEventListener("click", function (e) { if (e.target === ov) cerrar(); });
         ov.querySelector(".g-modal-x").addEventListener("click", cerrar);
@@ -3347,12 +3395,14 @@
           if (dv && dv.ok) {
             codPlat = { id: dv.codigo_id, txt: dv.codigo, pct: Number(dv.pct) || 0 };
             precioPlanFinal = Math.round(Number(d.precio) * (1 - codPlat.pct / 100));
-            var tituloM = ov.querySelector(".g-modal-cab h3");
-            if (tituloM) tituloM.textContent = "Plan " + NOMBRES_PLAN[pk] + " · " + TW.precio(precioPlanFinal) + "/mes";
-            var bMpLbl = ov.querySelector("#g-mp-btn");
-            if (bMpLbl) bMpLbl.textContent = "Pagar " + TW.precio(precioPlanFinal) + " con Mercado Pago";
-            var bPpLbl = ov.querySelector("#g-pp-btn");
-            if (bPpLbl) bPpLbl.textContent = "Pagar USD " + usdDe(precioPlanFinal).toFixed(2) + " con PayPal";
+            var totM = ov.querySelector("#g-total-monto");
+            if (totM) totM.textContent = TW.precio(precioPlanFinal);
+            var bMpLbl = ov.querySelector(".g-mp-monto");
+            if (bMpLbl) bMpLbl.textContent = TW.precio(precioPlanFinal);
+            var bPpLbl = ov.querySelector(".g-pp-monto");
+            if (bPpLbl) bPpLbl.textContent = TW.precio(usdDe(precioPlanFinal), "USD");
+            var bPpUsd = ov.querySelector(".g-pp-usd-monto");
+            if (bPpUsd) bPpUsd.textContent = TW.precio(usdDe(precioPlanFinal), "USD");
             var alcance = dv.meses == null ? "en todos tus pagos" : dv.meses === 1 ? "en tu primer pago" : "durante " + dv.meses + " meses";
             msgC.textContent = "Código " + codPlat.txt + " aplicado: −" + codPlat.pct + "% " + alcance + ". Pagás " + TW.precio(precioPlanFinal) + (dtoRefPlan > 0 ? " (reemplaza al descuento de afiliado: vale un solo beneficio por pago)" : "") + ".";
             btnCodPlan.disabled = false;
@@ -3369,6 +3419,7 @@
         var btnMp = ov.querySelector("#g-mp-btn");
         if (btnMp) btnMp.addEventListener("click", async function () {
           var msgMp = ov.querySelector("#g-mp-msg");
+          var htmlMp0 = btnMp.innerHTML;
           btnMp.disabled = true; btnMp.textContent = "Abriendo Mercado Pago…";
           if (msgMp) msgMp.textContent = "";
           try {
@@ -3385,12 +3436,13 @@
             if (window.TW && window.TW.abrirPagoMP) window.TW.abrirPagoMP(djMp.init_point); else location.href = djMp.init_point;
           } catch (eMp) {
             if (msgMp) msgMp.textContent = eMp.message;
-            btnMp.disabled = false; btnMp.textContent = "Pagar con Mercado Pago";
+            btnMp.disabled = false; btnMp.innerHTML = htmlMp0;
           }
         });
         var btnPp = ov.querySelector("#g-pp-btn");
         if (btnPp) btnPp.addEventListener("click", async function () {
           var msgPp = ov.querySelector("#g-pp-msg");
+          var htmlPp0 = btnPp.innerHTML;
           btnPp.disabled = true; btnPp.textContent = "Abriendo PayPal…";
           if (msgPp) msgPp.textContent = "";
           try {
@@ -3407,7 +3459,7 @@
             location.href = djPp2.approve_url;
           } catch (ePp) {
             if (msgPp) msgPp.textContent = ePp.message;
-            btnPp.disabled = false; btnPp.textContent = "Pagar con PayPal";
+            btnPp.disabled = false; btnPp.innerHTML = htmlPp0;
           }
         });
         var btnEnv = document.getElementById("g-enviar");

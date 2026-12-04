@@ -190,7 +190,7 @@ setTimeout(window.__finSplash, 8000);
       <div class="planes">
         <div class="plan">
           <h3>Básico</h3>
-          <p class="plan-precio">$ 8.000 / mes</p>
+          <p class="plan-precio">$ 10.000 ARS / mes</p>
           <ul>
             <li>Landing completa con todas las plantillas</li>
             <li>Tienda de WhatsApp con carrito de pedidos</li>
@@ -202,7 +202,7 @@ setTimeout(window.__finSplash, 8000);
         </div>
         <div class="plan plan-premium">
           <h3>Premium</h3>
-          <p class="plan-precio">$ 16.000 / mes</p>
+          <p class="plan-precio">$ 20.000 ARS / mes</p>
           <ul>
             <li>Todo lo del plan Básico</li>
             <li>Cursos con lecciones protegidas por suscripción</li>
@@ -214,7 +214,7 @@ setTimeout(window.__finSplash, 8000);
         </div>
         <div class="plan">
           <h3>Pro</h3>
-          <p class="plan-precio">$ 40.000 / mes</p>
+          <p class="plan-precio">$ 40.000 ARS / mes</p>
           <ul>
             <li>Todo lo del plan Premium</li>
             <li>Soporte prioritario</li>
@@ -261,7 +261,7 @@ setTimeout(window.__finSplash, 8000);
   await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
   if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
-  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios"]);
+  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios", "planes_precios_usd"]);
   var cfgT = {};
   (rt.data || []).forEach(function (f) { cfgT[f.clave] = f.valor; });
   var itemsT = [];
@@ -389,14 +389,26 @@ setTimeout(window.__finSplash, 8000);
   // estatico de las tarjetas y el de los textos de «contenido».
   try {
     var PP = JSON.parse(cfgT.planes_precios || "null");
+    var PPU = null;
+    try { PPU = JSON.parse(cfgT.planes_precios_usd || "null"); } catch (e) {}
+    if (window.TW) { TW._paisTienda = "AR"; TW._consultarPaisIp(); }
     if (PP) [["basico", 0], ["premium", 1], ["pro", 2]].forEach(function (par) {
       var elP = document.querySelectorAll("#planes .plan")[par[1]];
       var nP = Number(PP[par[0]]);
       if (elP && isFinite(nP) && nP > 0) {
         var prP = elP.querySelector(".plan-precio");
-        if (prP) prP.textContent = "$ " + nP.toLocaleString("es-AR") + " / mes";
+        if (prP) prP.textContent = "$ " + nP.toLocaleString("es-AR") + " ARS / mes";
+        var nU = PPU ? Number(PPU[par[0]]) : 0;
+        if (prP && isFinite(nU) && nU > 0 && !elP.querySelector(".s-precio-usd")) {
+          var lu = document.createElement("p");
+          lu.className = "s-precio-usd";
+          lu.style.display = "none";
+          lu.innerHTML = "≈ US$ " + nU.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " / mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal";
+          prP.insertAdjacentElement("afterend", lu);
+        }
       }
     });
+    if (window.TW) TW._reconciliarLineasUsd();
   } catch (e) {}
   if (C.cierre) {
     poner(".cierre h2", C.cierre.titulo);

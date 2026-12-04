@@ -75,6 +75,7 @@
       if (isNaN(n)) return "";
       if (n === 0) return "Gratis";
       var info = TW.MONEDAS[moneda] || TW.MONEDAS.ARS;
+      if (!TW.MONEDAS[moneda]) moneda = "ARS";
       var dec = Number.isInteger(n) ? 0 : 2;
       var txt = n.toLocaleString(info.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
       // Prueba pedida por Cristian (2026-12-04): las monedas cuyo
