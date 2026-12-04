@@ -932,11 +932,12 @@ body.con-drawer { overflow: hidden; }
 .s-precio-usd { color: var(--color-muted); font-weight: 500; font-size: .9rem; margin: 3px 0 0; }
 .s-precio-usd-logo { width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
 
-/* La nota dorada en el modal de planes: el fondo del panel es claro y
-   el texto dorado claro se lavaba, sin contraste (correccion de
-   Cristian, 2026-12-04). Caja oscura calida, como se ve en los temas
-   oscuros de las tiendas: el degradado oro, su brillo animado y el
-   destello que cruza se aprecian igual y el texto se lee. */
-.g-modal .nota-premium { background: linear-gradient(135deg, #241a10, #3a2a16); border-color: rgb(212 175 55 / .65); box-shadow: 0 6px 22px rgb(58 42 22 / .35); }
-.g-modal .nota-premium::after { background: linear-gradient(100deg, transparent, rgb(255 241 190 / .45), transparent); }
-.g-modal .nota-dorada { filter: drop-shadow(0 1px 1px rgb(0 0 0 / .55)); }
+/* La nota dorada en el modal de planes: el estandar es el de las
+   tiendas (veladura dorada translucida + borde oro + texto en
+   degradado metalico animado). Sobre superficies CLARAS el ajuste
+   estandar es oscurecer el TEXTO a bronce/oro profundo para que
+   tenga contraste, no pintar la caja: la caja marron oscura fue una
+   desviacion y se revirtio a pedido de Cristian (2026-12-04). */
+.g-modal .nota-premium { background: linear-gradient(135deg, rgb(212 175 55 / .20), rgb(212 175 55 / .07)); border-color: rgb(212 175 55 / .6); box-shadow: 0 4px 18px rgb(212 175 55 / .16); }
+.g-modal .nota-premium::after { background: linear-gradient(100deg, transparent, rgb(255 248 214 / .55), transparent); }
+.g-modal .nota-dorada { background-image: linear-gradient(110deg, #7a4d00 0%, #a87400 30%, #d9a41f 50%, #a87400 70%, #7a4d00 100%); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .35)); }
