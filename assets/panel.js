@@ -3501,34 +3501,14 @@
         "<a class='btn btn-fantasma btn-chico' href='" + urlSitio + "' target='_blank' rel='noopener'>Abrir</a>" +
         "<span class='c-plan" + (sitio.plan === "premium" ? " c-plan-premium" : "") + "'>Plan " + esc(sitio.plan) + "</span>" +
         (sitio.publicado ? "" : "<span class='c-plan'>Sin publicar</span>") + "</div>" +
-        "<div class='c-stats' id='c-stats'><span class='c-chip'>Cargando tu contenido…</span></div>" +
       "</div>" +
-      "<div class='p-bloque'><h3>Dirección de tu sitio</h3>" +
-      "<p class='p-ayuda'>Tu dirección es <b>" + esc(urlAbsoluta) + "</b>. Cambiar la última parte es posible, pero tiene consecuencias: el botón de cambiar primero te muestra las advertencias.</p>" +
-      "<div class='c-dir-fila'><input type='text' id='c-slug-nuevo' value='" + esc(sitio.slug) + "' pattern='[a-z0-9-]{3,40}' autocomplete='off' readonly>" +
-      "<button class='p-slug-lapiz' type='button' data-slug-lapiz data-slug-info='sitio' title='Editar la dirección' aria-label='Editar la dirección'>" + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button>" +
-      "<button class='btn btn-fantasma' type='button' id='c-slug-revisar'>Cambiar dirección…</button></div>" +
-      "<p class='p-error' id='e-slug'></p>" +
-      "<div class='c-aviso' id='c-slug-aviso' hidden>" +
-      "<p class='c-aviso-titulo'>Antes de cambiar tu dirección, tené en cuenta:</p>" +
-      "<ul>" +
-      "<li>Todos los enlaces con tu dirección actual que ya compartiste (WhatsApp, redes sociales, tarjetas, códigos QR) van a depender de una <b>redirección automática</b> a la nueva. Funciona, pero una dirección estable siempre rinde mejor que una redirección.</li>" +
-      "<li>Si tu sitio ya aparece en <b>Google</b>, va a tener que volver a ubicarlo con la dirección nueva: podés perder posiciones.</li>" +
-      "<li>Solo queda guardada <b>una</b> dirección anterior: si cambiás dos veces, la primera deja de redirigir.</li>" +
-      "<li>La nueva dirección tiene que estar <b>libre</b>: si otro sitio ya la usa, no se puede.</li>" +
-      "<li>Cambiala solo si hace falta: un error de tipeo o el cambio de nombre de tu negocio. Una dirección que no cambia es parte de tu marca.</li>" +
-      "</ul>" +
-      "<label class='check'><input type='checkbox' id='c-slug-entiendo'> Entiendo las consecuencias y quiero cambiar mi dirección</label>" +
-      "<div class='p-acciones'><button class='btn btn-primario' type='button' id='c-slug-confirmar' disabled>Confirmar el cambio</button>" +
-      "<button class='btn btn-fantasma' type='button' id='c-slug-cancelar'>Cancelar</button></div>" +
-      "</div>" +
-      "<p class='p-ok' id='ok-slug'></p></div>" +
       "<div class='constructor'>" +
       "<form id='f-sitio' class='c-form'>" +
       "<div class='c-tabs' role='tablist' aria-label='Secciones de Mi sitio'>" +
       "<button type='button' class='c-tab activa' data-ctab='identidad'>Identidad</button>" +
       "<button type='button' class='c-tab' data-ctab='contacto'>Contacto</button>" +
-      "<button type='button' class='c-tab' data-ctab='tienda'>Tienda y cobros</button>" +
+      "<button type='button' class='c-tab' data-ctab='tienda'>Tienda</button>" +
+      "<button type='button' class='c-tab' data-ctab='cobros'>Cobros</button>" +
       "<button type='button' class='c-tab' data-ctab='secciones'>Secciones</button></div>" +
       "<div class='c-tab-panel' data-cpanel='identidad'>" +
       "<div class='p-bloque'><h3>Identidad</h3>" +
@@ -3536,7 +3516,7 @@
       "<label>Descripción corta <textarea name='descripcion'>" + esc(sitio.descripcion) + "</textarea></label>" +
       "<label>Quién soy / quiénes somos <textarea name='quienes_somos' class='grande'>" + esc(sitio.quienes_somos) + "</textarea></label></div>" +
       "<div class='p-bloque'><h3>Apariencia</h3>" +
-      "<p class='p-ayuda'>Hay cuatro diseños. Elegí el diseño y después el color dentro de ese diseño.</p>" +
+      "<p class='p-ayuda'>Hay " + disenosDefs.length + " diseños. Elegí el diseño y después el color dentro de ese diseño.</p>" +
       "<div class='temas'>" + disenosDefs.map(function (dd) {
         return "<label class='tema-card'><input type='radio' name='maqueta' value='" + dd[0] + "'" + (maquetaSitio === dd[0] ? " checked" : "") + ">" +
           "<span class='tema-prev' style='--tp-fondo:" + dd[2] + ";--tp-acento:" + dd[3] + "'><span class='tema-barra'></span><span class='tema-linea'></span><span class='tema-linea corta'></span></span>" +
@@ -3596,6 +3576,26 @@
       "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-og'" + (sitio.og_imagen_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='og_imagen_url' id='c-og' class='c-url-input' value='" + esc(sitio.og_imagen_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-og-estado'>Tamaño sugerido: 1200 × 630 px. Solo se usa en las vistas previas: no cambia la portada de tu sitio.</span></div></div>" +
+      "<div class='p-bloque'><h3>Dirección de tu sitio</h3>" +
+      "<p class='p-ayuda'>Tu dirección es <b>" + esc(urlAbsoluta) + "</b>. Cambiar la última parte es posible, pero tiene consecuencias: el botón de cambiar primero te muestra las advertencias.</p>" +
+      "<div class='c-dir-fila'><input type='text' id='c-slug-nuevo' value='" + esc(sitio.slug) + "' pattern='[a-z0-9-]{3,40}' autocomplete='off' readonly>" +
+      "<button class='p-slug-lapiz' type='button' data-slug-lapiz data-slug-info='sitio' title='Editar la dirección' aria-label='Editar la dirección'>" + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button>" +
+      "<button class='btn btn-fantasma' type='button' id='c-slug-revisar'>Cambiar dirección…</button></div>" +
+      "<p class='p-error' id='e-slug'></p>" +
+      "<div class='c-aviso' id='c-slug-aviso' hidden>" +
+      "<p class='c-aviso-titulo'>Antes de cambiar tu dirección, tené en cuenta:</p>" +
+      "<ul>" +
+      "<li>Todos los enlaces con tu dirección actual que ya compartiste (WhatsApp, redes sociales, tarjetas, códigos QR) van a depender de una <b>redirección automática</b> a la nueva. Funciona, pero una dirección estable siempre rinde mejor que una redirección.</li>" +
+      "<li>Si tu sitio ya aparece en <b>Google</b>, va a tener que volver a ubicarlo con la dirección nueva: podés perder posiciones.</li>" +
+      "<li>Solo queda guardada <b>una</b> dirección anterior: si cambiás dos veces, la primera deja de redirigir.</li>" +
+      "<li>La nueva dirección tiene que estar <b>libre</b>: si otro sitio ya la usa, no se puede.</li>" +
+      "<li>Cambiala solo si hace falta: un error de tipeo o el cambio de nombre de tu negocio. Una dirección que no cambia es parte de tu marca.</li>" +
+      "</ul>" +
+      "<label class='check'><input type='checkbox' id='c-slug-entiendo'> Entiendo las consecuencias y quiero cambiar mi dirección</label>" +
+      "<div class='p-acciones'><button class='btn btn-primario' type='button' id='c-slug-confirmar' disabled>Confirmar el cambio</button>" +
+      "<button class='btn btn-fantasma' type='button' id='c-slug-cancelar'>Cancelar</button></div>" +
+      "</div>" +
+      "<p class='p-ok' id='ok-slug'></p></div>" +
       "</div>" +
       "<div class='c-tab-panel' data-cpanel='contacto' hidden>" +
       "<div class='p-bloque'><h3>Contacto</h3>" +
@@ -3628,8 +3628,12 @@
       "<label>Texto del botón de los servicios <input type='text' name='texto_boton_servicio' maxlength='40' placeholder='Consultar por WhatsApp' value='" + esc(configSitio.texto_boton_servicio || "") + "'></label>" +
       "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +
       "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label>" +
-      "<label><input type='checkbox' name='confeti_compras'" + (configSitio.confeti_compras !== false ? " checked" : "") + "> Festejar con confeti cuando una compra automática (Mercado Pago o PayPal) se aprueba: una lluvia corta junto al aviso de pago aprobado, en la página del ítem</label></div>" +
-      "<div class='p-bloque'><h3>Medios de cobro</h3>" +
+      "</div>" +
+      "</div>" +
+      "<div class='c-tab-panel' data-cpanel='cobros' hidden>" +
+      "<div class='p-bloque'><h3>Cobros</h3>" +
+      "<p class='p-ayuda'>Las conexiones de Mercado Pago y PayPal se activan al conectar: no necesitás guardar para que empiecen a valer. Todo lo demás de esta pestaña sí se guarda con el botón «Guardar cambios».</p></div>" +
+      "<div class='p-bloque'><h3>Métodos de cobro manuales</h3>" +
       "<p class='p-ayuda'>Los métodos generales de tu sitio: se usan en todos tus cursos, productos y documentos, salvo que un ítem tenga los suyos propios. Cada método puede ser un link de pago o un código QR, del país que elijas.</p>" +
       "<label>País de tu sitio <select name='pais'>" +
       Object.keys(TW.PAISES).filter(function (cod) { return cod !== "INT"; }).map(function (cod) { return "<option value='" + cod + "'" + ((configSitio.pais || "AR") === cod ? " selected" : "") + ">" + TW.PAISES[cod].nombre + "</option>"; }).join("") +
@@ -3651,6 +3655,8 @@
       "<div class='p-bloque'><h3>PayPal automático</h3>" +
       "<p class='p-ayuda'>Conectá tu cuenta de PayPal y cobrale a clientes de otros países: los pagos se acreditan y se activan solos, igual que con Mercado Pago, y la plata entra directo a tu PayPal. PayPal no cobra en pesos argentinos: si tus precios están en pesos, el cobro sale en dólares según la cotización que cargues arriba, en «Monedas que aceptás».</p>" +
       "<div id='c-pp-estado'><p class='p-ayuda'>Cargando…</p></div></div>" +
+      "<div class='p-bloque'><h3>Avisos de compra</h3>" +
+      "<label><input type='checkbox' name='confeti_compras'" + (configSitio.confeti_compras !== false ? " checked" : "") + "> Festejar con confeti cuando una compra automática (Mercado Pago o PayPal) se aprueba: una lluvia corta junto al aviso de pago aprobado, en la página del ítem</label></div>" +
       "</div>" +
       "<div class='c-tab-panel' data-cpanel='secciones' hidden>" +
       "<div class='p-bloque'><h3>Módulos visibles</h3><p class='p-ayuda'>Arrastrá las filas desde el agarre ⠿ para cambiar el orden en que las secciones aparecen en tu sitio. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
@@ -3698,16 +3704,6 @@
       "<iframe id='c-iframe' src='" + urlSitio + "' title='Vista previa de tu sitio' loading='lazy'></iframe></div>" +
       "<p class='p-nota'>Vista previa de tu sitio: se actualiza sola cuando guardás.</p></aside>" +
       "</div>";
-    // resumen de contenido
-    (async function () {
-      var tablas = [["productos", "productos"], ["cursos", "cursos"], ["articulos", "artículos"], ["documentos", "documentos"], ["publicaciones", "publicaciones"]];
-      var partes = await Promise.all(tablas.map(async function (tb) {
-        var r = await TW.sb.from(tb[0]).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
-        return "<span class='c-chip'>" + (r.count || 0) + " " + tb[1] + "</span>";
-      }));
-      var caja = $("#c-stats");
-      if (caja) caja.innerHTML = partes.join("");
-    })();
     $("#c-copiar").addEventListener("click", async function () {
       try { await navigator.clipboard.writeText(new URL("/" + sitio.slug, location.href).href); $("#c-copiar").textContent = "Copiado"; }
       catch (e) { $("#c-copiar").textContent = "Copiá la dirección de arriba"; }

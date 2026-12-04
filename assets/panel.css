@@ -241,7 +241,7 @@ canvas.qr-mini { width: 72px; height: 72px; flex: none; }
 /* ============================== constructor (Mi sitio) ============================== */
 .c-resumen { display: grid; gap: var(--space-sm); }
 .c-url { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
-.c-url-texto { font-weight: 600; color: var(--color-ink); word-break: break-all; }
+.c-url-texto { font-weight: 600; color: var(--color-ink); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-plan { font-size: 12px; font-weight: 600; border-radius: var(--radius-pill); padding: 3px 10px; border: 1px solid var(--color-rule); color: var(--color-muted); }
 .c-plan-premium { background: var(--color-accent-2); color: var(--premium-ink); border-color: transparent; box-shadow: var(--glow-dorado); }
 .c-stats { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
@@ -250,8 +250,8 @@ canvas.qr-mini { width: 72px; height: 72px; flex: none; }
 .c-form { display: grid; gap: 22px; }
 /* Mi sitio por pestanas: la lista larga de bloques se reparte en
    cuatro grupos; el guardado sigue siendo uno solo. */
-.c-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); padding: 5px; }
-.c-tab { border: 1px solid transparent; background: transparent; color: var(--color-ink-2); font: 600 14px var(--font-body); padding: 8px 16px; border-radius: var(--radius-pill); cursor: pointer; }
+.c-tabs { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; width: fit-content; max-width: 100%; scrollbar-width: none; background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); padding: 5px; }
+.c-tab { border: 1px solid transparent; background: transparent; color: var(--color-ink-2); font: 600 14px var(--font-body); padding: 8px 16px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap; flex: none; }
 .c-tab:hover { color: var(--color-ink); }
 .c-tab.activa { background: var(--color-accent); color: var(--color-accent-ink); }
 .c-tab-panel { display: grid; gap: 20px; }
