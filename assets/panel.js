@@ -3361,8 +3361,10 @@
             "<label class='g-campo'>Tu WhatsApp (opcional) <input type='text' id='g-wpp' placeholder='11 5555 5555' autocomplete='off'></label>" +
             "<p class='p-error' id='g-pago-msg'></p>" +
             "<div class='p-acciones'><button class='btn btn-primario' id='g-enviar' type='button'>Ya pagué: enviar comprobante</button></div>"
-          : "<p>Todavía no cargamos los datos de pago acá. Escribinos por WhatsApp y te los pasamos al instante.</p>" +
-            "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20el%20plan%20" + NOMBRES_PLAN[pk] + "%20de%20Emprendika.' target='_blank' rel='noopener'>Pedir los datos por WhatsApp</a></div>") +
+          : ((TW.mpPlanesActivo !== false || (TW.paypalPlanesActivo !== false && precioUsdFinal > 0))
+            ? "<p>¿Preferís pagar con otro medio? Escribinos por WhatsApp y lo coordinamos.</p>"
+            : "<p>Todavía no cargamos los datos de pago acá. Escribinos por WhatsApp y te los pasamos al instante.</p>") +
+            "<div class='p-acciones'><a class='btn btn-primario' href='https://wa.me/5491127470451?text=Hola%2C%20quiero%20el%20plan%20" + NOMBRES_PLAN[pk] + "%20de%20Emprendika.' target='_blank' rel='noopener'>" + ((TW.mpPlanesActivo !== false || (TW.paypalPlanesActivo !== false && precioUsdFinal > 0)) ? "Coordinarlo por WhatsApp" : "Pedir los datos por WhatsApp") + "</a></div>") +
           "</div>";
         document.body.appendChild(ov);
         ov.addEventListener("click", function (e) {
