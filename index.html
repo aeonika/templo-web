@@ -59,7 +59,7 @@ setTimeout(window.__finSplash, 8000);
         <a class="btn btn-primario btn-grande" href="panel.html#registro">Crear mi sitio</a>
         <a class="hero-link" href="#novedades">Ver sitios y novedades</a>
       </div>
-      <p class="hero-micro">Registrate sin tarjeta: elegís tu plan al crear tu sitio.</p>
+      <p class="hero-micro">Planes desde <span id="hero-desde">$ 10.000 ARS por mes</span> · Registrate sin tarjeta: elegís tu plan al crear tu sitio.</p>
     </div>
     <div class="hero-lado">
       <figure class="hero-imagen"><img id="hero-img" src="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/portada-corporativa.jpg" alt="Interior luminoso de una tienda local moderna, con estanterías de productos y luz natural"></figure>
@@ -197,10 +197,12 @@ setTimeout(window.__finSplash, 8000);
   <section id="planes" class="banda banda-suave">
     <div class="contenedor">
       <h2>Planes</h2>
+      <p class="banda-bajada">Precios claros, en pesos: sin comisión por venta, sin permanencia y sin débito automático.</p>
       <div class="planes">
         <div class="plan">
           <h3>Básico</h3>
-          <p class="plan-precio">$ 10.000 ARS / mes</p>
+          <p class="plan-para">Para empezar a vender online</p>
+          <p class="plan-precio"><span class="pp-num">$ 10.000</span> <span class="pp-mon">ARS</span> <span class="pp-per">/ mes</span></p>
           <ul>
             <li>Landing completa con todas las plantillas</li>
             <li>Hasta 50 productos y servicios</li>
@@ -213,7 +215,8 @@ setTimeout(window.__finSplash, 8000);
         <div class="plan plan-premium">
           <span class="plan-badge">El más elegido</span>
           <h3>Premium</h3>
-          <p class="plan-precio">$ 20.000 ARS / mes</p>
+          <p class="plan-para">Para vender cursos y contenido digital</p>
+          <p class="plan-precio"><span class="pp-num">$ 20.000</span> <span class="pp-mon">ARS</span> <span class="pp-per">/ mes</span></p>
           <ul>
             <li>Todo lo del plan Básico</li>
             <li>Hasta 200 productos, 20 cursos y 100 documentos</li>
@@ -227,7 +230,8 @@ setTimeout(window.__finSplash, 8000);
         </div>
         <div class="plan">
           <h3>Pro</h3>
-          <p class="plan-precio">$ 40.000 ARS / mes</p>
+          <p class="plan-para">Para catálogos y audiencias grandes</p>
+          <p class="plan-precio"><span class="pp-num">$ 40.000</span> <span class="pp-mon">ARS</span> <span class="pp-per">/ mes</span></p>
           <ul>
             <li>Todo lo del plan Premium</li>
             <li>Productos, cursos y documentos sin límite</li>
@@ -238,7 +242,7 @@ setTimeout(window.__finSplash, 8000);
           <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
         </div>
       </div>
-      <p class="planes-nota">Sin comisión por venta: cobrás con tu Mercado Pago o tu PayPal, directo a tu cuenta. Y sin permanencia ni débito automático: tu plan dura 30 días y se renueva solo si volvés a pagar.</p>
+      <p class="planes-nota">Cobrás con tu Mercado Pago o tu PayPal, directo a tu cuenta: la plataforma no toca tu plata. Tu plan dura 30 días y se renueva solo si volvés a pagar.</p>
     </div>
   </section>
 
@@ -268,6 +272,7 @@ setTimeout(window.__finSplash, 8000);
     <div class="contenedor">
       <h2>Tu sitio te está esperando</h2>
       <a class="btn btn-primario btn-grande" href="panel.html#registro">Crear mi sitio</a>
+      <p class="cierre-nota">Registrate sin tarjeta: elegís tu plan al crear tu sitio.</p>
     </div>
   </section>
 </main>
@@ -430,7 +435,7 @@ setTimeout(window.__finSplash, 8000);
       var nP = Number(PP[par[0]]);
       if (elP && isFinite(nP) && nP > 0) {
         var prP = elP.querySelector(".plan-precio");
-        if (prP) prP.textContent = "$ " + nP.toLocaleString("es-AR") + " ARS / mes";
+        if (prP) prP.innerHTML = '<span class="pp-num">$ ' + nP.toLocaleString("es-AR") + '</span> <span class="pp-mon">ARS</span> <span class="pp-per">/ mes</span>';
         var nU = PPU ? Number(PPU[par[0]]) : 0;
         if (prP && isFinite(nU) && nU > 0 && !elP.querySelector(".s-precio-usd")) {
           var lu = document.createElement("p");
@@ -441,6 +446,9 @@ setTimeout(window.__finSplash, 8000);
         }
       }
     });
+    var hd = document.querySelector("#hero-desde");
+    var nB = PP ? Number(PP.basico) : 0;
+    if (hd && isFinite(nB) && nB > 0) hd.textContent = "$ " + nB.toLocaleString("es-AR") + " ARS por mes";
     if (window.TW) TW._reconciliarLineasUsd();
   } catch (e) {}
   // Las listas de las tarjetas salen de la MISMA configuracion que
