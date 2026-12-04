@@ -485,7 +485,7 @@ async function ppCrearPagoItem(req, res, admin, cred) {
   }
 
   const cfg = sitio.config || {};
-  let precio = 0, titulo = "", itemSlug = itemId, columna = null;
+  let precio = 0, titulo = "", itemSlug = itemId, columna = null, precioUsdItem = 0;
   if (tipo === "producto") {
     const { data: p } = await admin.from("productos").select("*")
       .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
@@ -496,6 +496,10 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     if (p.pago_auto === false) {
       return res.status(400).json({ error: "Este ítem no acepta pago automático: pagalo con los métodos de la tienda." });
     }
+    if (p.pp_activo === false) {
+      return res.status(400).json({ error: "Este ítem no acepta PayPal." });
+    }
+    precioUsdItem = Number(p.precio_usd) || 0;
     
     if (turnoId) {
       if (p.tipo !== "servicio") return res.status(400).json({ error: "Este ítem no usa turnos" });
@@ -514,7 +518,7 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     itemSlug = p.slug || p.id;
     columna = "producto_id";
   } else if (tipo === "curso") {
-    const { data: c } = await admin.from("cursos").select("id, titulo, precio, slug, pago_auto")
+    const { data: c } = await admin.from("cursos").select("id, titulo, precio, slug, pago_auto, precio_usd")
       .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
     if (!c) return res.status(404).json({ error: "Curso inexistente" });
     if (c.pago_auto === false) {
@@ -522,11 +526,12 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     }
     
     precio = c.precio != null ? Number(c.precio) : 0;
+    precioUsdItem = Number(c.precio_usd) || 0;
     titulo = c.titulo || "Curso";
     itemSlug = c.slug || c.id;
     columna = "curso_id";
   } else {
-    const { data: d } = await admin.from("documentos").select("id, titulo, precio, slug, pago_auto")
+    const { data: d } = await admin.from("documentos").select("id, titulo, precio, slug, pago_auto, precio_usd")
       .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
     if (!d) return res.status(404).json({ error: "Documento inexistente" });
     if (d.pago_auto === false) {
@@ -534,6 +539,7 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     }
     
     precio = d.precio != null ? Number(d.precio) : 0;
+    precioUsdItem = Number(d.precio_usd) || 0;
     titulo = d.titulo || "Documento";
     itemSlug = d.slug || d.id;
     columna = "documento_id";
@@ -564,7 +570,14 @@ async function ppCrearPagoItem(req, res, admin, cred) {
   }
   if (!(monto > 0)) return res.status(400).json({ error: "El monto a pagar no es válido" });
 
-  const cobro = ppMonedaCobro(cfg, monto);
+  let cobro = ppMonedaCobro(cfg, monto);
+  if (precioUsdItem > 0 && PP_MONEDAS_SOPORTADAS.indexOf(String(cfg.moneda || "ARS").toUpperCase()) < 0) {
+    // Precio internacional cargado a mano por el dueño: ese es el
+    // cobro EXACTO en dólares (con el mismo descuento de afiliado,
+    // si lo hay), sin pasar por la cotización de la tienda.
+    const ratioUsd = precio > 0 ? monto / precio : 1;
+    cobro = { moneda: "USD", monto: Math.round(precioUsdItem * ratioUsd * 100) / 100 };
+  }
   if (!cobro || !(cobro.monto > 0)) {
     return res.status(400).json({ error: "Esta tienda todavía no puede cobrar con PayPal: su moneda no es compatible y no tiene cotización en dólares cargada." });
   }

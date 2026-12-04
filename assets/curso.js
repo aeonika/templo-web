@@ -110,7 +110,7 @@
   // Pago automatico en el pais de la tienda, PayPal automatico en
   // Internacional, los metodos manuales de cada pais y el comprobante.
   var mediosHtml = TW.htmlPagosInteractivo(metodosCurso, sitio.config && sitio.config.pais, curso.instrucciones_pago, {
-    monto: precioRef != null ? precioRef : Number(curso.precio), cfg: sitio.config,
+    monto: precioRef != null ? precioRef : Number(curso.precio), cfg: sitio.config, precioUsd: Number(curso.precio_usd) > 0 && Number(curso.precio) > 0 ? Math.round(Number(curso.precio_usd) * (precioRef != null ? precioRef : Number(curso.precio)) / Number(curso.precio) * 100) / 100 : null,
     auto: {
       mp: !!sitio.mp_conectado && curso.pago_auto !== false,
       pp: !!sitio.pp_conectado && curso.pago_auto !== false,
@@ -168,7 +168,7 @@
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +
     (aprendHtml ? '<div class="aula-aprender"><h2>Qué vas a aprender</h2><ul>' + aprendHtml + "</ul></div>" : "") +
     (curso.precio != null ? '<p class="s-precio s-precio-grande">' + TW.precio(curso.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
-    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + TW.precioDolarHtml(sitio, precioRef != null ? precioRef : curso.precio) + campoCodigoHtml +
+    (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + TW.precioDolarHtml(sitio, precioRef != null ? precioRef : curso.precio, curso.precio_usd, curso.precio) + campoCodigoHtml +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
     (primeraPreview && !accesoTotal && !esDueno ? '<p class="aula-preview-tag">🎁 Clase gratis: probá una lección completa antes de comprar</p>' : "") +
     '<div id="aula-player"></div>' +

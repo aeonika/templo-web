@@ -87,7 +87,7 @@
     } catch (e) {}
   }
   if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, MON) + '</strong></p>';
-  precioHtml += TW.precioDolarHtml(sitio, precioRef != null ? precioRef : (enOferta ? p.precio_oferta : p.precio));
+  precioHtml += p.pp_activo === false ? "" : TW.precioDolarHtml(sitio, precioRef != null ? precioRef : (enOferta ? p.precio_oferta : p.precio), p.precio_usd, enOferta ? p.precio_oferta : p.precio);
   precioHtml += campoCodigoHtml;
   var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;
@@ -176,13 +176,14 @@
       '<a class="btn btn-acento" href="https://wa.me/' + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, pagué el producto digital «" + p.nombre + "». Te envío el comprobante.") + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>' +
       '<p class="s-pagos-nota">El vendedor verifica tu pago y te entrega el producto por WhatsApp.</p></div>'
     : compProdHtml;
+  var precioUsdP = Number(p.precio_usd) > 0 ? Math.round(Number(p.precio_usd) * (precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio))) / (enOferta ? Number(p.precio_oferta) : Number(p.precio)) * 100) / 100 : null;
   var pagosHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
-      monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config,
+      monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config, precioUsd: precioUsdP,
       auto: {
         mp: !!sitio.mp_conectado && p.pago_auto !== false,
-        pp: !!sitio.pp_conectado && p.pago_auto !== false,
+        pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,
         pais: (sitio.config && sitio.config.pais) || "AR"
       },
       comprobante: comprobanteFinal
@@ -313,10 +314,10 @@
           "<p class='s-comp-estado' id='m-comp-estado'></p></div>";
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
-          monto: Number(p.precio), cfg: sitio.config,
+          monto: Number(p.precio), cfg: sitio.config, precioUsd: Number(p.precio_usd) > 0 ? Number(p.precio_usd) : null,
           auto: {
             mp: !!sitio.mp_conectado && p.pago_auto !== false,
-            pp: !!sitio.pp_conectado && p.pago_auto !== false,
+            pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,
             pais: (sitio.config && sitio.config.pais) || "AR"
           }
         });

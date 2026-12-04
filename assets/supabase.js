@@ -457,16 +457,27 @@
     // precio, como ancla en su moneda. El precio principal NO se toca
     // (es el de la tienda); esto solo aparece si el visitante es de
     // otro pais, la tienda tiene PayPal conectado y cotizacion.
-    precioDolarHtml: function (sitio, monto) {
+    precioDolarHtml: function (sitio, monto, precioUsd, precioBase) {
       if (!sitio || !sitio.pp_conectado || !(Number(monto) > 0)) return "";
       var paisSitio = ((sitio.config || {}).pais || "").toUpperCase();
       TW._paisTienda = paisSitio;
       TW._consultarPaisIp();
-      var eq = TW.equivalente(monto, "USD", sitio.config || {});
+      var eq = "", exacto = false;
+      if (Number(precioUsd) > 0) {
+        // Precio internacional cargado a mano por el dueño: es el
+        // cobro exacto en dolares (sin signo de aproximado), con el
+        // mismo descuento proporcional que tenga el precio local.
+        var pu = Number(precioUsd);
+        if (Number(precioBase) > 0) pu = pu * Number(monto) / Number(precioBase);
+        eq = TW.precio(Math.round(pu * 100) / 100, "USD");
+        exacto = true;
+      } else {
+        eq = TW.equivalente(monto, "USD", sitio.config || {});
+      }
       if (!eq) return "";
       var pv = TW.paisActual();
       var visible = !!pv && paisSitio && pv !== paisSitio;
-      return '<p class="s-precio-usd"' + (visible ? "" : ' style="display:none"') + '>\u2248 ' + eq + ' pagando con <img class="s-precio-usd-logo" src="https://www.google.com/s2/favicons?domain=paypal.com&sz=128" alt="" loading="lazy" onerror="this.remove()"> PayPal</p>';
+      return '<p class="s-precio-usd"' + (visible ? "" : ' style="display:none"') + '>' + (exacto ? "" : "\u2248 ") + eq + ' pagando con <img class="s-precio-usd-logo" src="https://www.google.com/s2/favicons?domain=paypal.com&sz=128" alt="" loading="lazy" onerror="this.remove()"> PayPal</p>';
     },
     // Comprime una imagen en el navegador antes de subirla: la achica al
     // maximo indicado (lado mayor) y la pasa a WebP con calidad 0.82, que
@@ -1240,7 +1251,7 @@
           '<p class="mp-seg">🔒 Pago seguro procesado por Mercado Pago: no vemos ni guardamos los datos de tu tarjeta.</p></div>';
       }
       if (auto.pp && pais === "INT") {
-        var eqUsd = montoAuto ? TW.equivalente(montoAuto, "USD", baseAuto.cfg) : "";
+        var eqUsd = Number(baseAuto.precioUsd) > 0 ? TW.precio(Number(baseAuto.precioUsd), "USD") : (montoAuto ? TW.equivalente(montoAuto, "USD", baseAuto.cfg) : "");
         var ppEnUsd = TW.PP_MONEDAS.indexOf(monedaAuto) < 0;
         var ppBloqueado = ppEnUsd && !eqUsd;
         h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar"' + (ppBloqueado ? " disabled" : "") + '>' + TW.logoMetodoHtml("PayPal") + "<span>Pagar " + (eqUsd ? "<strong>" + eqUsd + "</strong> " : "") + "con PayPal</span></button>" +

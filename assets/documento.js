@@ -105,7 +105,7 @@
         '<p class="s-comp-estado" id="comp-estado"></p></div>'
       : '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, {
-      monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config,
+      monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config, precioUsd: Number(doc.precio_usd) > 0 && Number(doc.precio) > 0 ? Math.round(Number(doc.precio_usd) * (precioRef != null ? precioRef : Number(doc.precio)) / Number(doc.precio) * 100) / 100 : null,
       auto: {
         mp: !!sitio.mp_conectado && doc.pago_auto !== false,
         pp: !!sitio.pp_conectado && doc.pago_auto !== false,
@@ -119,7 +119,7 @@
     '<p class="s-tipo">Documento</p><h1>' + TW.esc(doc.titulo) + "</h1>" +
     (doc.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(doc.descripcion) + "</div>" : "") +
     '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, TW.monedaNativa(sitio.config))) + "</p>" +
-    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + (gratis ? "" : TW.precioDolarHtml(sitio, precioRef != null ? precioRef : doc.precio)) + campoCodigoHtml +
+    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + (gratis ? "" : TW.precioDolarHtml(sitio, precioRef != null ? precioRef : doc.precio, doc.precio_usd, doc.precio)) + campoCodigoHtml +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
     pagosHtml;

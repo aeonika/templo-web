@@ -2540,3 +2540,14 @@ alter table cursos add column if not exists aprendizajes text;
 -- cuentan en badge/Hoy/estadisticas (ventas_pendientes) de la
 -- tienda. La limpieza al reintentar ya existia en los endpoints.
 -- ============================================================
+
+-- 2026-12-04: precio internacional manual por item y PayPal desactivable.
+-- productos/cursos/documentos.precio_usd: precio EXACTO en dolares que
+-- cobra PayPal (si es null, el cobro en USD sale de la conversion por la
+-- cotizacion de la tienda). productos.pp_activo: el dueno puede apagar
+-- PayPal por item (fisicos que no envia al exterior, servicios locales);
+-- no afecta a Mercado Pago ni a los metodos manuales.
+alter table productos add column if not exists precio_usd numeric;
+alter table productos add column if not exists pp_activo boolean not null default true;
+alter table cursos add column if not exists precio_usd numeric;
+alter table documentos add column if not exists precio_usd numeric;
