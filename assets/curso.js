@@ -126,9 +126,19 @@
   } else if (suscripcion && suscripcion.estado === "pendiente") {
     estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml;
   } else if (!usuario) {
-    estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
-      '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>Ingresar</a>' +
-      (TW.linkPagoEfectivo(curso) ? '<a class="btn" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
+    // El boton «Ingresar» solo queda cuando es la UNICA puerta: curso
+    // gratuito o sin ningun medio de pago (el acceso es por solicitud).
+    // En un curso pago con medios, «Pagar» ya abre el ingreso en el
+    // momento justo y continua solo: un segundo boton del mismo peso
+    // compite con el principal y el texto «primero ingresa» suena a
+    // muro. Auditoria CRO de la pagina de curso, 2026-12-04.
+    var linkEfC = TW.linkPagoEfectivo(curso);
+    var hayAutoC = (sitio.mp_conectado || sitio.pp_conectado) && curso.pago_auto !== false;
+    var sinPagoC = !linkEfC && !(metodosCurso && metodosCurso.length) && !hayAutoC;
+    var gratisC = curso.precio == null || Number(curso.precio) === 0;
+    estadoHtml = ((gratisC || sinPagoC) ? "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
+      '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>Ingresar</a>' : "") +
+      (linkEfC ? '<a class="btn" href="' + TW.esc(linkEfC) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
       mediosHtml;
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
