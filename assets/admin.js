@@ -988,6 +988,9 @@
           filaLimite(pk, "cursos", "Cursos") +
           filaLimite(pk, "documentos", "Documentos") +
           filaLimite(pk, "articulos", "Artículos") +
+          "<div class='a-plan-sec'>Alumnos y accesos</div>" +
+          filaLimite(pk, "alumnos", "Alumnos en total") +
+          filaLimite(pk, "manuales", "Accesos manuales") +
           "</article>";
       }).join("") + "</div>" +
       "<div class='a-planes-bar'><button class='btn btn-primario' id='a-planes-guardar' type='button'>Guardar planes</button><span class='bajada'>Se aplica al instante en el panel de cada cliente.</span></div>";
@@ -1001,7 +1004,7 @@
           precio: Math.max(0, Number($("#a-plan-" + pk + "-precio").value) || 0),
           modulos: { cursos: $("#a-plan-" + pk + "-cursos").checked, documentos: $("#a-plan-" + pk + "-documentos").checked, articulos: $("#a-plan-" + pk + "-articulos").checked },
           digitales: $("#a-plan-" + pk + "-digitales").checked,
-          limites: { productos: numLim("#a-plan-" + pk + "-lim-productos"), cursos: numLim("#a-plan-" + pk + "-lim-cursos"), documentos: numLim("#a-plan-" + pk + "-lim-documentos"), articulos: numLim("#a-plan-" + pk + "-lim-articulos") }
+          limites: { productos: numLim("#a-plan-" + pk + "-lim-productos"), cursos: numLim("#a-plan-" + pk + "-lim-cursos"), documentos: numLim("#a-plan-" + pk + "-lim-documentos"), articulos: numLim("#a-plan-" + pk + "-lim-articulos"), alumnos: numLim("#a-plan-" + pk + "-lim-alumnos"), manuales: numLim("#a-plan-" + pk + "-lim-manuales") }
         };
       });
       var r1 = await TW.sb.from("config_plataforma").upsert({ clave: "planes_config", valor: JSON.stringify(cfgNueva) }, { onConflict: "clave" });

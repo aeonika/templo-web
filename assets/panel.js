@@ -2025,7 +2025,71 @@
         { k: "og_imagen_url", et: "Imagen para compartir (opcional)", tipo: "imagen", max: 1200, desc: "La imagen de la vista previa al compartir el enlace (WhatsApp, Facebook) y en Google. Vacío = la imagen principal del ítem. Sugerida: 1200 × 630 y liviana (menos de 300 KB)." },
         { k: "publicado", et: "Publicado", tipo: "check", def: true }
       ],
-      resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, monSitio()) : "Gratis") + (x.publicado ? "" : " · borrador"); }
+      resumen: function (x) { return (x.precio != null ? TW.precio(x.precio, monSitio()) : "Gratis") + (x.publicado ? "" : " · borrador"); },
+      // Acceso manual DESDE el editor del curso, con los cupos del
+      // plan (2026-12-04): el alumno manual cuenta igual que el que
+      // pago en el total de alumnos de la tienda, y la puerta manual
+      // tiene su propio sub-cupo. Lo hace cumplir la RPC
+      // otorgar_acceso_curso; aca se muestran los contadores.
+      bloqueEditor: function (curso) {
+        return '<div class="p-bloque" id="curso-acceso"><h3>Acceso manual a este curso</h3>' +
+          '<p class="p-ayuda">La página pública de este curso solo vende: no hay botón para pedir acceso. Si querés darle el curso a alguien a mano, escribí su correo — tiene que tener una cuenta en Emprendika — y tocá «Dar acceso».</p>' +
+          '<p class="p-ayuda" id="ca-uso">Cargando los cupos de tu plan…</p>' +
+          '<div class="ca-dar"><input type="email" id="ca-email" placeholder="correo@ejemplo.com" autocomplete="off">' +
+          '<button type="button" class="btn btn-primario" id="ca-dar">Dar acceso</button></div>' +
+          '<p class="p-ayuda" id="ca-estado"></p>' +
+          '<h4 class="p-seccion-t">Personas con acceso a este curso</h4><div id="ca-lista"></div></div>';
+      },
+      bloqueEditorWire: function (caja, curso) {
+        var lista = caja.querySelector("#ca-lista");
+        var estado = caja.querySelector("#ca-estado");
+        var uso = caja.querySelector("#ca-uso");
+        async function pintarUso() {
+          var lim = TW.cfgPlan(sitio.plan || "premium").limites || {};
+          var rT = await TW.sb.from("suscripciones").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "activa");
+          var rM = await TW.sb.from("suscripciones").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "activa").eq("origen", "manual");
+          var f = function (n, l) { return l == null ? n + " (sin límite)" : n + " de " + l; };
+          uso.textContent = "Cupos de tu plan " + (sitio.plan || "premium") + ": alumnos en tu tienda: " + f(rT.count || 0, lim.alumnos) + " · accesos manuales usados: " + f(rM.count || 0, lim.manuales) + ".";
+        }
+        async function cargar() {
+          var r = await TW.sb.from("suscripciones").select("id, estado, perfiles(nombre)").eq("curso_id", curso.id).order("creada");
+          var rows = (r.data || []).filter(function (s) { return s.estado === "activa" || s.estado === "pendiente"; });
+          lista.innerHTML = rows.length ? rows.map(function (s) {
+            var nom = (s.perfiles && s.perfiles.nombre) || "Sin nombre";
+            var acc = s.estado === "activa"
+              ? '<button type="button" class="btn btn-fantasma" data-quitar="' + s.id + '">Quitar acceso</button>'
+              : '<button type="button" class="btn btn-primario" data-aprobar="' + s.id + '">Aprobar acceso</button>';
+            return '<div class="ca-fila"><span>' + TW.esc(nom) + ' <span class="ca-est">(' + s.estado + ')</span></span>' + acc + "</div>";
+          }).join("") : '<p class="p-vacio">Nadie tiene acceso a este curso todavía.</p>';
+          lista.querySelectorAll("[data-aprobar]").forEach(function (b) {
+            b.addEventListener("click", async function () {
+              b.disabled = true;
+              await TW.sb.from("suscripciones").update({ estado: "activa", origen: "manual" }).eq("id", b.dataset.aprobar);
+              cargar(); pintarUso();
+            });
+          });
+          lista.querySelectorAll("[data-quitar]").forEach(function (b) {
+            b.addEventListener("click", async function () {
+              b.disabled = true;
+              await TW.sb.from("suscripciones").update({ estado: "cancelada" }).eq("id", b.dataset.quitar);
+              cargar(); pintarUso();
+            });
+          });
+        }
+        caja.querySelector("#ca-dar").addEventListener("click", async function () {
+          var inp = caja.querySelector("#ca-email");
+          var em = (inp.value || "").trim();
+          if (!em) { estado.textContent = "Escribí el correo de la persona."; return; }
+          estado.textContent = "Buscando la cuenta…";
+          var r = await TW.sb.rpc("otorgar_acceso_curso", { p_curso: curso.id, p_email: em });
+          var d = r.data || {};
+          if (r.error || !d.ok) { estado.textContent = d.error || "No se pudo dar el acceso."; return; }
+          estado.textContent = "Listo: " + (d.nombre || em) + " ya tiene acceso a este curso.";
+          inp.value = "";
+          cargar(); pintarUso();
+        });
+        cargar(); pintarUso();
+      }
     },
     lecciones: {
       titulo: "Lecciones", tabla: "lecciones", orden: "orden", nuevoTexto: "Nueva lección",
@@ -2737,6 +2801,7 @@
       }
       caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3>" +
         (cfg.formAccion && editando ? '<p class="p-form-accion"><button type="button" class="btn btn-primario" id="cr-form-accion">' + cfg.formAccion.texto + "</button></p>" : "") +
+        (cfg.bloqueEditor && editando ? cfg.bloqueEditor(editando) : "") +
         "<form id='cr-f'>" +
         partesForm.join("") +
         (cfg.archivo ? '<div class="p-archivo" id="cr-archivo-card"><h4 class="p-seccion-t">' + (cfg.archivo.titulo || "Archivo para entregar") + '</h4>' +
@@ -2833,6 +2898,7 @@
       // (cada preparar* no hace nada si su editor no esta en el form).
       var bFA = caja.querySelector("#cr-form-accion");
       if (bFA && cfg.formAccion && editando) bFA.addEventListener("click", function () { cfg.formAccion.al(editando.id); });
+      if (cfg.bloqueEditorWire && editando) cfg.bloqueEditorWire(caja, editando);
       prepararMetodos(caja, editando && Array.isArray(editando.metodos_pago) ? editando.metodos_pago : []);
       prepararGaleria(caja, editando && Array.isArray(editando.galeria) ? editando.galeria : []);
       iniciarQuillEn(caja);
@@ -3175,7 +3241,9 @@
           { ok: !!d.modulos.cursos, t: lim("cursos", "Cursos") + " y talleres" },
           { ok: !!d.modulos.documentos, t: lim("documentos", "Documentos") + " pagos" },
           { ok: !!d.modulos.articulos, t: "Artículos y blog" },
-          { ok: !!d.digitales, t: "Productos digitales con descarga" }
+          { ok: !!d.digitales, t: "Productos digitales con descarga" },
+          { ok: !!d.modulos.cursos, t: lim("alumnos", "Alumnos") + " en tus cursos" },
+          { ok: !!d.modulos.cursos, t: lim("manuales", "Accesos manuales") + " de cortesía" }
         ];
       }
       TW.cargarPlanes().then(function () {

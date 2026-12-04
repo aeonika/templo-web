@@ -2514,3 +2514,12 @@ alter table public.documentos add column if not exists pago_auto boolean not nul
 -- 2026-12-04: bloque «Que vas a aprender» en la pagina del curso
 -- (auditoria CRO: resultados en vinetas, campo opcional por curso).
 alter table cursos add column if not exists aprendizajes text;
+
+
+-- 2026-12-04: cupos de alumnos por plan (estandar de plataformas).
+-- limites.alumnos / limites.manuales en planes_config (Premium
+-- 500/20, Pro 5000/100, Basico 0/0; null = sin limite). El alumno
+-- manual cuenta igual que el que pago en el total; la puerta manual
+-- tiene sub-cupo propio. Lo hace cumplir la RPC
+-- otorgar_acceso_curso (security definer, definicion aplicada en
+-- vivo el 2026-12-04) al dar accesos desde el editor del curso.

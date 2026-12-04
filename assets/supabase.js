@@ -841,9 +841,9 @@
     // productos digitales y limites por seccion. Estos son los
     // valores de fabrica; lo guardado en la base manda.
     PLANES_DEF: {
-      basico: { precio: 8000, modulos: { cursos: false, documentos: false, articulos: false }, digitales: false, limites: { productos: null, cursos: null, documentos: null, articulos: null } },
-      premium: { precio: 16000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null } },
-      pro: { precio: 40000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null } }
+      basico: { precio: 8000, modulos: { cursos: false, documentos: false, articulos: false }, digitales: false, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 0, manuales: 0 } },
+      premium: { precio: 16000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 500, manuales: 20 } },
+      pro: { precio: 40000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 5000, manuales: 100 } }
     },
     planesCfg: null,
     cargarPlanes: async function () {
@@ -867,7 +867,7 @@
           else if (preciosViejos && typeof preciosViejos[pk] === "number") d.precio = preciosViejos[pk];
           if (g.modulos) ["cursos", "documentos", "articulos"].forEach(function (m) { if (typeof g.modulos[m] === "boolean") d.modulos[m] = g.modulos[m]; });
           if (typeof g.digitales === "boolean") d.digitales = g.digitales;
-          if (g.limites) ["productos", "cursos", "documentos", "articulos"].forEach(function (m) {
+          if (g.limites) ["productos", "cursos", "documentos", "articulos", "alumnos", "manuales"].forEach(function (m) {
             var v = g.limites[m];
             d.limites[m] = (v === null || v === undefined || v === "") ? null : Math.max(0, Number(v) || 0);
           });

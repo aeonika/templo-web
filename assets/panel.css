@@ -888,3 +888,10 @@ body.con-drawer { overflow: hidden; }
   .c-url .c-plan { margin-left: auto; }
   .c-tab { flex: none; padding: 9px 16px; font-size: 14px; }
 }
+
+
+/* Acceso manual en el editor del curso */
+#curso-acceso .ca-dar { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+#curso-acceso .ca-dar input { flex: 1 1 240px; padding: 10px 12px; border: 1px solid var(--color-rule); border-radius: 10px; background: var(--color-paper); color: var(--color-ink); font-size: 16px; }
+#curso-acceso .ca-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-rule); }
+#curso-acceso .ca-est { opacity: .65; font-size: .88em; }
