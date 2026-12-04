@@ -684,11 +684,12 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .s-datos-detalle { margin-top: 8px; }
 .s-datos-proc { margin: 0 0 6px; font-size: .98rem; }
 .s-datos-pasos { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 4px; font-size: .93rem; }
-.nota-premium { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(212 175 55 / .55); background: linear-gradient(135deg, rgb(212 175 55 / .18), rgb(212 175 55 / .05)); box-shadow: 0 4px 18px rgb(212 175 55 / .14); font-size: .95rem; line-height: 1.45; }
+.nota-premium { position: relative; overflow: hidden; display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(212 175 55 / .55); background: linear-gradient(135deg, rgb(212 175 55 / .18), rgb(212 175 55 / .05)); box-shadow: 0 4px 18px rgb(212 175 55 / .14); font-size: .95rem; line-height: 1.45; }
+.nota-premium::after { content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 42%; background: linear-gradient(100deg, transparent, rgb(255 241 190 / .38), transparent); transform: translateX(-240%) skewX(-18deg); animation: destello-premium 2.8s ease-in-out infinite; pointer-events: none; }
+@keyframes destello-premium { 0% { transform: translateX(-240%) skewX(-18deg); } 55% { transform: translateX(330%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
 .nota-premium-ico { font-size: 1.05rem; line-height: 1.4; }
 .nota-dorada { font-weight: 700; background-image: linear-gradient(110deg, #a87f27 0%, #d4af37 32%, #fff3b0 50%, #d4af37 68%, #a87f27 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: brillo-dorado 3s ease-in-out infinite; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
 @keyframes brillo-dorado { 0% { background-position: 125% 0; } 55% { background-position: -125% 0; } 100% { background-position: -125% 0; } }
-@media (prefers-reduced-motion: reduce) { .nota-dorada { animation: none; } }
 .pg-metodos .mp-pago { margin: 2px 0 6px; }
 .pg-metodos .mp-pago .s-pago-btn { width: 100%; justify-content: center; padding: 12px 16px; font-size: 1rem; }
 .s-doc h3 a { color: inherit; text-decoration: none; }
