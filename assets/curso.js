@@ -124,7 +124,7 @@
   } else if (accesoTotal) {
     estadoHtml = "<p>Tenés acceso completo a este curso.</p>";
   } else if (suscripcion && suscripcion.estado === "pendiente") {
-    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml;
+    estadoHtml = "<p>Tu acceso a este curso está pendiente de aprobación.</p>" + mediosHtml;
   } else if (!usuario) {
     // El boton «Ingresar» solo queda cuando es la UNICA puerta: curso
     // gratuito o sin ningun medio de pago (el acceso es por solicitud).
@@ -134,16 +134,15 @@
     // muro. Auditoria CRO de la pagina de curso, 2026-12-04.
     var linkEfC = TW.linkPagoEfectivo(curso);
     var hayAutoC = (sitio.mp_conectado || sitio.pp_conectado) && curso.pago_auto !== false;
-    var sinPagoC = !linkEfC && !(metodosCurso && metodosCurso.length) && !hayAutoC;
     var gratisC = curso.precio == null || Number(curso.precio) === 0;
-    estadoHtml = ((gratisC || sinPagoC) ? "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
+    estadoHtml = (gratisC ? "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
       '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>Ingresar</a>' : "") +
       (linkEfC ? '<a class="btn" href="' + TW.esc(linkEfC) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
       mediosHtml;
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
       (TW.linkPagoEfectivo(curso) ? '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
-      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml;
+      mediosHtml;
   }
 
   var progresoHtml = "";
@@ -196,17 +195,6 @@
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
   var avisoPpC = TW.avisoRetornoPP(sitio);
   if (avisoPpC) main.insertAdjacentHTML("afterbegin", avisoPpC);
-  var btnSol = document.getElementById("btn-solicitar");
-  if (btnSol) {
-    btnSol.addEventListener("click", async function () {
-      btnSol.disabled = true;
-      var r = await TW.sb.from("suscripciones").insert({
-        alumno_id: usuario.id, curso_id: curso.id, sitio_id: sitio.id, estado: "pendiente"
-      });
-      btnSol.textContent = r.error ? "Ya pediste acceso" : "Solicitud enviada";
-    });
-  }
-
   var btnComp = document.getElementById("comp-enviar");
   if (btnComp) {
     btnComp.addEventListener("click", async function () {
