@@ -2012,6 +2012,7 @@
         { k: "titulo", et: "Título", tipo: "text" },
         { k: "slug", et: "Dirección (slug)", tipo: "text", ph: "Vacío = se genera desde el título", desc: "La parte final de la dirección pública. Solo letras minúsculas, números y guiones; si la dejás vacía se arma sola desde el título." },
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
+        { k: "aprendizajes", et: "Qué vas a aprender (una línea por resultado)", tipo: "textarea", ph: "Ej.: Crear y cargar tu primer sigilo, paso a paso", desc: "Se muestra en viñetas en la página del curso, antes del precio. Es el bloque que más vende un curso: resultados concretos, uno por línea." },
         { k: "imagen_url", et: "Imagen de portada", tipo: "imagen", max: 1600, ayuda: "Tamaño sugerido: 1600 × 900 px. Subila y se comprime sola (buena calidad, poco peso)." },
         { k: "precio", et: "Precio (vacío = gratis)", tipo: "number" },
         { k: "link_pago", et: "Link de pago de la suscripción", tipo: "text" },

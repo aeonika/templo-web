@@ -2510,3 +2510,7 @@ alter table public.articulos add column if not exists og_imagen_url text;
 alter table public.productos add column if not exists pago_auto boolean not null default true;
 alter table public.cursos add column if not exists pago_auto boolean not null default true;
 alter table public.documentos add column if not exists pago_auto boolean not null default true;
+
+-- 2026-12-04: bloque «Que vas a aprender» en la pagina del curso
+-- (auditoria CRO: resultados en vinetas, campo opcional por curso).
+alter table cursos add column if not exists aprendizajes text;

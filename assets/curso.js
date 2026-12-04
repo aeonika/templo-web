@@ -154,15 +154,24 @@
       '<p>Tu progreso: <strong id="aula-progreso-txt">' + nv0 + " de " + lecciones.length + " lecciones</strong></p></div>";
   }
 
+  var primeraPreview = lecciones.find(function (l) { return l.es_preview; }) || null;
+  var aprendHtml = "";
+  if (curso.aprendizajes) {
+    aprendHtml = String(curso.aprendizajes).split("\n").map(function (s) { return s.trim(); })
+      .filter(Boolean).map(function (s) { return "<li>" + TW.esc(s) + "</li>"; }).join("");
+  }
+
   main.innerHTML =
     '<section class="aula-cabecera"><div class="contenedor">' +
     '<p><a href="/' + encodeURIComponent(slug) + '#cursos">← Todos los cursos</a></p>' +
     (curso.imagen_url ? '<img class="aula-portada" src="' + TW.esc(TW.imgUrl(curso.imagen_url, 1100)) + '" alt="">' : "") +
     "<h1>" + TW.esc(curso.titulo) + "</h1>" +
     (curso.descripcion ? '<div class="aula-desc">' + TW.textoRico(curso.descripcion) + "</div>" : "") +
-    (curso.precio != null ? '<p class="s-precio">' + TW.precio(curso.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
+    (aprendHtml ? '<div class="aula-aprender"><h2>Qué vas a aprender</h2><ul>' + aprendHtml + "</ul></div>" : "") +
+    (curso.precio != null ? '<p class="s-precio s-precio-grande">' + TW.precio(curso.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
     (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + TW.precioDolarHtml(sitio, precioRef != null ? precioRef : curso.precio) + campoCodigoHtml +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
+    (primeraPreview && !accesoTotal && !esDueno ? '<p class="aula-preview-tag">🎁 Clase gratis: probá una lección completa antes de comprar</p>' : "") +
     '<div id="aula-player"></div>' +
     progresoHtml +
     '<div class="aula-lecciones">' +
@@ -324,6 +333,10 @@
       bAdj.disabled = false;
     });
   });
+  if (primeraPreview && !accesoTotal && !esDueno) {
+    var bpPrev = main.querySelector('[data-leccion="' + primeraPreview.id + '"]');
+    if (bpPrev) bpPrev.click();
+  }
   try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();
 })();
