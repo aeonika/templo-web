@@ -216,10 +216,10 @@
       ? (linkPago ? boton + stepper + btnCarrito : stepper + btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     if (p.tipo === "servicio" && p.turnos && (p.turnos_modo || "pago") !== "directo" && !agotado) {
-      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>";
+      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     }
     if (p.tipo === "digital" && !agotado) {
-      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") + "</a>";
+      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     }
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
