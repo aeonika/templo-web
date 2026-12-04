@@ -3194,6 +3194,13 @@
       });
       var mpRet = "";
       try { mpRet = new URLSearchParams(location.search).get("mp") || ""; } catch (e) {}
+      // Confeti junto al aviso de pago aprobado, como en las tiendas.
+      function festejarPlan(contenedor) {
+        setTimeout(function () {
+          var ok = contenedor && contenedor.querySelector(".g-aviso-ok");
+          if (ok && TW.festejo) TW.festejo(ok);
+        }, 450);
+      }
       if (mpRet) {
         var zonaMp = document.getElementById("g-estado");
         if (zonaMp) zonaMp.innerHTML = mpRet === "success"
@@ -3201,6 +3208,7 @@
           : mpRet === "pending"
             ? "<p class='g-aviso g-aviso-esp'>Tu pago quedó pendiente en Mercado Pago. Apenas se acredite, tu plan se activa solo: no tenés que hacer nada más.</p>"
             : "<p class='g-aviso g-aviso-mal'>El pago con Mercado Pago no se completó. Podés reintentar o pagar con los datos de la plataforma y subir el comprobante.</p>";
+        if (mpRet === "success") festejarPlan(zonaMp);
       }
       var ppRet = "", ppSol = "";
       try { var qsPp = new URLSearchParams(location.search); ppRet = qsPp.get("pp") || ""; ppSol = qsPp.get("sol") || ""; } catch (e) {}
@@ -3221,6 +3229,7 @@
               try { djPp = await respPp.json(); } catch (e) {}
               if (djPp.ok) {
                 zonaPp.innerHTML = "<p class='g-aviso g-aviso-ok'>Recibimos tu pago de PayPal. Tu plan ya está activo.</p>";
+                festejarPlan(zonaPp);
                 setTimeout(function () { location.reload(); }, 1600);
               } else {
                 zonaPp.innerHTML = avisoEsp;
