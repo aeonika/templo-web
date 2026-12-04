@@ -1463,6 +1463,13 @@
       var ctx = entrada.ctx || null;
       var destino = fondo.querySelector(".pg-metodos");
       var botones = fondo.querySelectorAll(".pg-pais");
+      var compZona = fondo.querySelector(".pg-comp");
+      if (compZona && (metodos.length || (entrada.auto && (entrada.auto.mp || entrada.auto.pp)))) {
+        compZona.hidden = true;
+        fondo.addEventListener("click", function (ev) {
+          if (ev.target.closest && (ev.target.closest(".s-datos-abrir") || ev.target.closest("a.s-pago-btn") || ev.target.closest(".s-qr-item"))) compZona.hidden = false;
+        });
+      }
       function elegir(p) {
         botones.forEach(function (b) { b.classList.toggle("activo", b.dataset.pais === p); });
         if (destino) {

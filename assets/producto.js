@@ -367,10 +367,17 @@
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
           "<p><strong>Cómo se reserva:</strong> " + (hayAuto ? "1) Pagá con los métodos de abajo. 2) Si pagás con " + nombresAuto + ", tu turno queda ocupado al instante, sin subir nada. 3) Si pagás por transferencia, subí el comprobante y dejá tu WhatsApp: el turno queda ocupado cuando el dueño apruebe tu pago." : "1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.") + "</p>" +
           "<div id='m-pagos'></div>" +
-          "<div class='s-comp'><div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
-          "<input type='tel' id='m-comp-wa' placeholder='Tu WhatsApp (con código de área)'>" +
+          "<div class='s-comp'><div class='s-comp-fila'><input type='tel' id='m-comp-wa' placeholder='Tu WhatsApp (con código de área)'></div>" +
+          "<div id='m-comp-zona'" + ((metodos.length || hayAuto) ? " hidden" : "") + "><p class='t-nota'><strong>¿Pagaste con un método manual?</strong> Subí el comprobante para solicitar el turno.</p>" +
+          "<div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
           "<button class='btn btn-acento' id='m-comp-enviar' type='button'>Enviar comprobante y solicitar el turno</button></div>" +
-          "<p class='s-comp-estado' id='m-comp-estado'></p></div>";
+          "<p class='s-comp-estado' id='m-comp-estado'></p></div></div>";
+        zonaAccion.addEventListener("click", function (ev) {
+          if (ev.target.closest && (ev.target.closest(".s-datos-abrir") || ev.target.closest("a.s-pago-btn") || ev.target.closest(".s-qr-item"))) {
+            var cz = zonaAccion.querySelector("#m-comp-zona");
+            if (cz) cz.hidden = false;
+          }
+        });
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
           monto: Number(p.precio), cfg: sitio.config, precioUsd: Number(p.precio_usd) > 0 ? Number(p.precio_usd) : null,
