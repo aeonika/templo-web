@@ -930,7 +930,7 @@ body.con-drawer { overflow: hidden; }
 .g-dato-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .g-datos-copiar { margin-left: auto; border: 1px solid var(--color-rule); background: var(--color-paper); color: inherit; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
 .s-precio-usd { color: var(--color-muted); font-weight: 500; font-size: .9rem; margin: 3px 0 0; }
-.s-precio-usd-logo { width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
+.s-precio-usd-logo { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
 
 /* La nota dorada en el modal de planes: el estandar es el de las
    tiendas (veladura dorada translucida + borde oro + texto en

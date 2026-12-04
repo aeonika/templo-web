@@ -236,7 +236,7 @@ html { scroll-behavior: smooth; }
 /* Linea en dolares para extranjeros en las tarjetas de planes
    (landing): mismo estandar que en las tiendas. */
 .s-precio-usd { font-size: .92rem; font-weight: 500; opacity: .78; margin: 2px 0 0; }
-.s-precio-usd-logo { width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
+.s-precio-usd-logo { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
 
 /* ===== Auditoria CRO de la portada (2026-12-04) ===== */
 .hero-micro { margin-top: 14px; font-size: .95rem; color: var(--color-ink-2); }
