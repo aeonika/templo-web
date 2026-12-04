@@ -287,15 +287,38 @@
     var selTurno = null, selFecha = null;
     var mesVista = fechas[0].slice(0, 7);
     var mesMin = isoF(hoy).slice(0, 7), mesMax = fechas[fechas.length - 1].slice(0, 7);
+    var ZONAS_TURNO = { AR: ["America/Argentina/Buenos_Aires", "Argentina"], MX: ["America/Mexico_City", "México"], CL: ["America/Santiago", "Chile"], CO: ["America/Bogota", "Colombia"], PE: ["America/Lima", "Perú"], UY: ["America/Montevideo", "Uruguay"], PY: ["America/Asuncion", "Paraguay"], BO: ["America/La_Paz", "Bolivia"], VE: ["America/Caracas", "Venezuela"], CR: ["America/Costa_Rica", "Costa Rica"], EC: ["America/Guayaquil", "Ecuador"], PA: ["America/Panama", "Panamá"], BR: ["America/Sao_Paulo", "Brasil"], ES: ["Europe/Madrid", "España"], US: ["America/New_York", "Estados Unidos"] };
+    var zonaSitio = ZONAS_TURNO[(sitio.config && sitio.config.pais) || "AR"] || ZONAS_TURNO.AR;
+    var tzVisitante = (window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone) || zonaSitio[0];
+    function desfaseEn(tz, ms) {
+      var partes = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms));
+      var v = {};
+      partes.forEach(function (x) { v[x.type] = x.value; });
+      return Date.UTC(+v.year, +v.month - 1, +v.day, +v.hour % 24, +v.minute, +v.second) - ms;
+    }
+    function instanteZona(fec, hor) {
+      var fp = fec.split("-"), hp = hor.split(":");
+      var utc = Date.UTC(+fp[0], +fp[1] - 1, +fp[2], +hp[0], +hp[1]);
+      var inst = utc - desfaseEn(zonaSitio[0], utc);
+      return new Date(utc - desfaseEn(zonaSitio[0], inst));
+    }
+    var tzDistintoHead = Math.round(desfaseEn(zonaSitio[0], Date.now()) / 60000) !== Math.round(desfaseEn(tzVisitante, Date.now()) / 60000);
+    var autoMpT = !!sitio.mp_conectado && p.pago_auto !== false && p.mp_activo !== false;
+    var autoPpT = !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false;
+    var hayAuto = pagoEnModal && (autoMpT || autoPpT);
+    var nombresAuto = [autoMpT ? "Mercado Pago" : null, autoPpT ? "PayPal" : null].filter(Boolean).join(" o ");
     var flujoTxt = modoTurnos === "whatsapp"
       ? "Elegís el día y la hora y lo terminás de coordinar por WhatsApp."
       : (pagoEnModal
-        ? "Elegís el día y la hora, pagás y enviás el comprobante: el turno se confirma cuando el dueño aprueba tu pago."
+        ? (hayAuto
+          ? "Elegís el día y la hora y pagás: con " + nombresAuto + " tu turno se confirma al instante; con comprobante, cuando el dueño lo aprueba."
+          : "Elegís el día y la hora, pagás y enviás el comprobante: el turno se confirma cuando el dueño aprueba tu pago.")
         : "Elegís el día y la hora y el dueño confirma tu reserva.");
     cuerpo.innerHTML =
       (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</p>" : "") +
       "<p class='t-nota'>" + flujoTxt + "</p>" +
       "<p class='t-nota t-leyenda'>Los días con contorno tienen horarios disponibles.</p>" +
+      (tzDistintoHead ? "<p class='t-nota t-leyenda'>🕐 Los horarios son de " + zonaSitio[1] + "; al elegir un turno, ves el equivalente en tu horario.</p>" : "") +
       "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='m-cal-prev' aria-label='Mes anterior'>‹</button><strong id='m-cal-mes'></strong><button type='button' class='t-cal-nav' id='m-cal-next' aria-label='Mes siguiente'>›</button></div>" +
       "<div class='t-cal-sem'><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>" +
       "<div class='t-cal-dias' id='m-cal-dias'></div></div>" +
@@ -311,15 +334,24 @@
     function pintarAccion() {
       if (!selTurno) { zonaAccion.innerHTML = ""; return; }
       var cuando = fechaLinda(selTurno.fecha) + " a las " + selTurno.hora;
+      var instT = instanteZona(selTurno.fecha, selTurno.hora);
+      var pvT = new Intl.DateTimeFormat("en-US", { timeZone: tzVisitante, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(instT);
+      var vvT = {};
+      pvT.forEach(function (x) { vvT[x.type] = x.value; });
+      var fechaTuya = vvT.year + "-" + vvT.month + "-" + vvT.day;
+      var horaTuya = ("0" + (vvT.hour % 24)).slice(-2) + ":" + vvT.minute;
+      var tzDistinto = fechaTuya !== selTurno.fecha || horaTuya !== selTurno.hora.slice(0, 5);
+      var sufijoTz = tzDistinto ? " (hora de " + zonaSitio[1] + ")" : "";
+      var lineaTuya = tzDistinto ? "<p class='t-nota'>🕐 En tu horario: <strong>" + fechaLinda(fechaTuya) + " a las " + horaTuya + "</strong></p>" : "";
       if (modoTurnos === "whatsapp") {
-        var msg = "Hola, quiero coordinar el turno de «" + p.nombre + "» para el " + cuando + ".";
-        zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
+        var msg = "Hola, quiero coordinar el turno de «" + p.nombre + "» para el " + cuando + sufijoTz + ".";
+        zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
           "<a class='btn btn-acento' target='_blank' rel='noopener' href='https://wa.me/" + String(sitio.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(msg) + "'>Coordinar por WhatsApp</a>";
         return;
       }
       if (pagoEnModal) {
         if (!usuario) {
-          zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
+          zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
             "<p>Para reservarlo hay que ingresar y pagar, sin salir de esta página: el turno que elegiste queda acá.</p>" +
             "<p><button type='button' class='btn btn-acento' id='m-ingresar'>Ingresar o registrarme</button></p>";
           var bIng = zonaAccion.querySelector("#m-ingresar");
@@ -332,8 +364,8 @@
           });
           return;
         }
-        zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
-          "<p><strong>Cómo se reserva:</strong> 1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.</p>" +
+        zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
+          "<p><strong>Cómo se reserva:</strong> " + (hayAuto ? "1) Pagá con los métodos de abajo. 2) Si pagás con " + nombresAuto + ", tu turno queda ocupado al instante, sin subir nada. 3) Si pagás por transferencia, subí el comprobante y dejá tu WhatsApp: el turno queda ocupado cuando el dueño apruebe tu pago." : "1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.") + "</p>" +
           "<div id='m-pagos'></div>" +
           "<div class='s-comp'><div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
           "<input type='tel' id='m-comp-wa' placeholder='Tu WhatsApp (con código de área)'>" +
@@ -386,7 +418,7 @@
       }
       // Sin pago (servicio gratis o venta solo por WhatsApp): solicitud directa,
       // el turno queda apartado y el dueno lo confirma desde su agenda.
-      zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
+      zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
         "<form class='t-form' id='m-form-directo'>" +
         "<input type='text' id='m-nombre' placeholder='Tu nombre' autocomplete='name'>" +
         "<input type='tel' id='m-wa' placeholder='Tu WhatsApp (con código de área)' autocomplete='tel'>" +
