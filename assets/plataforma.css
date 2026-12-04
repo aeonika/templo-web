@@ -262,3 +262,6 @@ html { scroll-behavior: smooth; }
   .barra-movil:not([hidden]) { display: flex; }
   body.con-barra { padding-bottom: 78px; }
 }
+
+/* Planes para el extranjero: el precio en dolares es exacto (sin el signo de aproximado) y con presencia plena. */
+#planes .s-precio-usd { opacity: 1; font-weight: 600; }

@@ -3284,7 +3284,7 @@
             (pk === "premium" ? "<span class='g-pop-badge'>El más elegido</span>" : "") +
             "<h3 class='g-plan-nombre'>" + NOMBRES_PLAN[pk] + "</h3>" +
             "<div class='g-plan-precio'>" + esc(TW.precio(d.precio)) + "<span class='g-plan-por'>/mes</span></div>" +
-            ((TW.planesUSD && Number(TW.planesUSD[pk]) > 0) ? "<p class='s-precio-usd' style='display:none'>≈ " + esc(TW.precio(Number(TW.planesUSD[pk]), "USD")) + "/mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal</p>" : "") +
+            ((TW.planesUSD && Number(TW.planesUSD[pk]) > 0) ? "<p class='s-precio-usd' style='display:none'>" + esc(TW.precio(Number(TW.planesUSD[pk]), "USD")) + "/mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal</p>" : "") +
             "<ul class='g-feats'>" + gFeatures(pk).map(function (f) {
               return "<li class='" + (f.ok ? "ok" : "no") + "'>" + (f.ok ? "✓ " : "— ") + esc(f.t) + "</li>";
             }).join("") + "</ul>" +
