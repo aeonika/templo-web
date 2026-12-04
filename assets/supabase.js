@@ -724,10 +724,10 @@
       }).catch(function () { return null; });
     },
     campoCodigoHtml: function (sitioId) {
-      return '<div class="s-codigo-af"><label for="cod-af">¿Tenés un código de afiliado?</label>' +
-        '<div class="s-codigo-fila"><input type="text" id="cod-af" placeholder="Escribí el código" autocomplete="off">' +
+      return '<div class="s-codigo-af"><button type="button" class="s-codigo-toggle" onclick="var c = this.nextElementSibling; c.hidden = !c.hidden;">¿Tenés un código de afiliado?</button>' +
+        '<div class="s-codigo-cuerpo" hidden><div class="s-codigo-fila"><input type="text" id="cod-af" placeholder="Escribí el código" autocomplete="off">' +
         '<button type="button" class="btn btn-fantasma" onclick="TW.aplicarCodigoDesdePagina(this, \'' + sitioId + '\')">Aplicar</button></div>' +
-        '<p class="s-codigo-msg"></p></div>';
+        '<p class="s-codigo-msg"></p></div></div>';
     },
     aplicarCodigoDesdePagina: function (btn, sitioId) {
       var wrap = btn.closest(".s-codigo-af");
@@ -937,7 +937,8 @@
         return pa - pb;
       });
       return '<div class="s-pagos pg" data-pg="' + clave + '">' +
-        '<button class="btn btn-acento pg-abrir" type="button">' + ((metodos.length || hayAuto) ? "Pagar" : "Cómo pagar") + "</button>" +
+        '<button class="btn btn-acento pg-abrir" type="button">' + ((metodos.length || hayAuto) ? (ctx && Number(ctx.monto) > 0 ? "Pagar " + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) : "Pagar") : "Cómo pagar") + "</button>" +
+        (ctx && ctx.auto && (ctx.auto.mp || ctx.auto.pp) ? '<p class="pg-cta-nota">⚡ Acceso al instante pagando con ' + (ctx.auto.mp && ctx.auto.pp ? "Mercado Pago o PayPal" : (ctx.auto.mp ? "Mercado Pago" : "PayPal")) + " · 🔒 Pago seguro</p>" : "") +
         '<div class="pg-modal-fondo" hidden><div class="pg-modal" role="dialog" aria-modal="true" aria-label="Métodos de pago">' +
         '<div class="pg-modal-cab"><p class="s-pagos-t">Cómo pagar</p>' +
         '<button class="pg-cerrar" type="button" aria-label="Cerrar">✕</button></div>' +
@@ -948,7 +949,9 @@
         '<div class="pg-metodos"></div>' +
         (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
         (ctx && ctx.comprobante ? '<div class="pg-comp">' + ctx.comprobante + "</div>" : "") +
-        "</div></div></div>";
+        "</div></div>" +
+        (ctx && Number(ctx.monto) > 0 ? '<div class="pg-sticky"><span class="pg-sticky-precio">' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + '</span><button class="btn btn-acento pg-sticky-btn" type="button">Pagar ' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + "</button></div>" : "") +
+        "</div>";
     },
     // Festejo con confeti LOCALIZADO junto al aviso de pago
     // aprobado (no ocupa toda la pantalla): un lienzo fijo sobre
@@ -1353,6 +1356,19 @@
     conectarPagosInteractivo: function (contenedor, paisSitio) {
       if (!contenedor) return;
       var abrir = contenedor.querySelector(".pg-abrir");
+      var sticky = contenedor.querySelector(".pg-sticky");
+      if (sticky) {
+        var bSticky = sticky.querySelector(".pg-sticky-btn");
+        if (bSticky) bSticky.addEventListener("click", function () { abrir.click(); });
+        if (window.IntersectionObserver) {
+          var ioSticky = new IntersectionObserver(function (en) {
+            sticky.classList.toggle("visible", !en[0].isIntersecting);
+          }, { rootMargin: "-70px 0px" });
+          ioSticky.observe(abrir);
+        } else {
+          sticky.classList.add("visible");
+        }
+      }
       var fondo = contenedor.querySelector(".pg-modal-fondo");
       if (!abrir || !fondo) return;
       var entrada = (TW._pagos || {})[contenedor.dataset.pg] || {};
