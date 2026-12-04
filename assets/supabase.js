@@ -917,7 +917,7 @@
     },
     etiquetaPeriodoCorta: function (meses) {
       meses = Number(meses) || 1;
-      return meses === 1 ? "/mes" : meses === 12 ? "/año" : ("/ " + meses + " meses");
+      return meses === 1 ? " /mes" : meses === 12 ? " /año" : (" / " + meses + " meses");
     },
     planLimite: function (sitio, tabla) {
       var l = TW.cfgPlan((sitio && sitio.plan) || "premium").limites || {};
