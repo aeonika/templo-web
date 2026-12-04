@@ -671,7 +671,7 @@
   async function vistaInicio(cont) {
     if (!sitio) {
       var nComp = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id);
-      var nPend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "pendiente");
+      var nPend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "pendiente").or("origen.not.in.(mercadopago,paypal),and(origen.eq.paypal,pp_estado.not.is.null,pp_estado.not.eq.created),and(origen.eq.mercadopago,mp_estado.not.is.null)");
       var nDoc = await TW.sb.from("accesos_documentos").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "activa");
       var nProd = await TW.sb.from("accesos_productos").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "activa");
       var nCur = await TW.sb.from("suscripciones").select("id", { count: "exact", head: true }).eq("alumno_id", user.id).eq("estado", "activa");
@@ -781,7 +781,7 @@
     if (hoy) {
       var hHoy = new Date();
       var isoHoy2 = hHoy.getFullYear() + "-" + String(hHoy.getMonth() + 1).padStart(2, "0") + "-" + String(hHoy.getDate()).padStart(2, "0");
-      var rPend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente");
+      var rPend = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente").or("origen.not.in.(mercadopago,paypal),and(origen.eq.paypal,pp_estado.not.is.null,pp_estado.not.eq.created),and(origen.eq.mercadopago,mp_estado.not.is.null)");
       var rTur = await TW.sb.from("turnos").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("estado", "pendiente").gte("fecha", isoHoy2);
       var rMen = await TW.sb.from("mensajes").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("leido", false);
       var itemsHoy = [
@@ -1501,7 +1501,7 @@
     if (!badge) return;
     if (!sitio) { badge.hidden = true; return; }
     var r = await TW.sb.from("comprobantes").select("id", { count: "exact", head: true })
-      .eq("sitio_id", sitio.id).eq("estado", "pendiente");
+      .eq("sitio_id", sitio.id).eq("estado", "pendiente").or("origen.not.in.(mercadopago,paypal),and(origen.eq.paypal,pp_estado.not.is.null,pp_estado.not.eq.created),and(origen.eq.mercadopago,mp_estado.not.is.null)");
     var n = r.count || 0;
     badge.hidden = !n;
     badge.textContent = n;
@@ -1630,6 +1630,14 @@
     });
   }
 
+  // Un intento de pago sin completar: la orden se creo en la
+  // pasarela pero nunca se reporto un pago (PayPal quedo en
+  // "created"; Mercado Pago sin estado). NO es una venta en
+  // revision: no se aprueba, no se cuenta, no se anuncia.
+  function esIntentoPago(c) {
+    return (c.origen === "paypal" && (c.pp_estado || "created") === "created") || (c.origen === "mercadopago" && !c.mp_estado);
+  }
+
   // ============================================================ comprobantes
   async function vistaComprobantes(cont) {
     cont.innerHTML = "<div class='p-encab'><div><h2>Ventas y comprobantes</h2>" +
@@ -1649,7 +1657,9 @@
     filas.sort(function (a, b) { return (orden[a.estado] - orden[b.estado]) || (a.creado < b.creado ? 1 : -1); });
     lista.innerHTML = "<div class='p-bloque'><div class='p-lista'>" + filas.map(function (c) {
       var que = c.cursos ? "Curso: " + c.cursos.titulo : (c.documentos ? "Documento: " + c.documentos.titulo : (c.productos ? "Producto: " + c.productos.nombre : "Pago"));
-      var pill = c.estado === "pendiente" ? "<span class='p-pill p-pill-pend'>Pendiente</span>"
+      var intento = esIntentoPago(c);
+      var pill = intento && c.estado === "pendiente" ? "<span class='p-pill'>Intento sin pago</span>"
+        : c.estado === "pendiente" ? "<span class='p-pill p-pill-pend'>Pendiente</span>"
         : c.estado === "aprobado" ? "<span class='p-pill p-pill-ok'>Aprobado</span>" : "<span class='p-pill p-pill-mal'>Rechazado</span>";
       return "<div class='p-fila-lista'><div class='crece'><strong>" + esc(c.perfiles ? c.perfiles.nombre : "Alumno") + "</strong> " + pill +
         "<div class='detalle'>" + esc(que + " — " + new Date(c.creado).toLocaleDateString("es")) + (c.nota ? " — «" + esc(c.nota) + "»" : "") +
@@ -1657,14 +1667,22 @@
         (c.whatsapp ? " · WhatsApp: " + esc(c.whatsapp) : "") + "</div></div>" +
         (c.origen === "mercadopago"
           ? "<span class='p-pill'>Mercado Pago" + (c.mp_estado ? " · " + esc(c.mp_estado) : "") + "</span>"
-          : "<a class='btn btn-fantasma' href='" + esc(c.archivo_url || "") + "' target='_blank' rel='noopener'>Ver</a>") +
-        (c.estado === "pendiente" ? "<button class='btn btn-primario' data-cp-aprobar='" + c.id + "'>Aprobar</button><button class='btn btn-fantasma' data-cp-rechazar='" + c.id + "'>Rechazar</button>" : "") +
+          : c.origen === "paypal"
+            ? "<span class='p-pill'>PayPal" + (c.pp_estado ? " · " + esc(c.pp_estado) : "") + "</span>"
+            : "<a class='btn btn-fantasma' href='" + esc(c.archivo_url || "") + "' target='_blank' rel='noopener'>Ver</a>") +
+        (intento && c.estado === "pendiente" ? "<span class='p-pill'>Este intento de pago no se completó: no hay nada que aprobar</span>"
+          : c.estado === "pendiente" ? "<button class='btn btn-primario' data-cp-aprobar='" + c.id + "'>Aprobar</button><button class='btn btn-fantasma' data-cp-rechazar='" + c.id + "'>Rechazar</button>" : "") +
         "<button class='btn btn-fantasma' data-cp-quitar='" + c.id + "'>Quitar</button></div>";
     }).join("") + "</div></div>";
     lista.querySelectorAll("[data-cp-aprobar]").forEach(function (b) {
       b.addEventListener("click", async function () {
         b.disabled = true; b.textContent = "Aprobando…";
         var c = filas.find(function (x) { return x.id === b.dataset.cpAprobar; });
+        if (esIntentoPago(c)) {
+          b.disabled = false; b.textContent = "Aprobar";
+          TW.confirmar({ titulo: "Este pago no se completó", texto: "La pasarela nunca reportó un pago para este intento, así que no hay acceso para aprobar. Si el cliente paga, el acceso se activa solo.", botonOk: "Entendido" });
+          return;
+        }
         if (c.curso_id) {
           var rs = await TW.sb.from("suscripciones").select("id").eq("alumno_id", c.alumno_id).eq("curso_id", c.curso_id).maybeSingle();
           if (rs.data) {
@@ -3276,11 +3294,15 @@
           b.addEventListener("click", function () { gAbrirPago(b.getAttribute("data-plan")); });
         });
       });
-      TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
+      TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen, mp_estado, pp_estado").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
         var zona = document.getElementById("g-estado");
         if (!zona || !r.data) return;
         if (mpRet || ppRet) return;
-        if (r.data.estado === "pendiente") zona.innerHTML = r.data.origen === "mercadopago"
+        // Un intento de pago sin completar (la orden se creo pero la
+        // pasarela nunca reporto un pago) NO es un pago en
+        // confirmacion: no se anuncia nada.
+        var esIntento = (r.data.origen === "paypal" && (r.data.pp_estado || "created") === "created") || (r.data.origen === "mercadopago" && !r.data.mp_estado);
+        if (r.data.estado === "pendiente" && !esIntento) zona.innerHTML = r.data.origen === "mercadopago"
           ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con Mercado Pago está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
           : r.data.origen === "paypal"
             ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con PayPal está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
@@ -4971,7 +4993,7 @@
     };
     function contar(id, n) { var e = document.getElementById(id); if (e && n > 0) { e.textContent = n; e.hidden = false; } }
     var chips = { pendiente: ["En espera", "p-chip-esp"], aprobado: ["Aprobado", "p-chip-ok"], rechazado: ["Rechazado", "p-chip-mal"] };
-    var rpl = await TW.sb.from("solicitudes_planes").select("plan, monto, estado, creado").eq("usuario_id", user.id).order("creado", { ascending: false });
+    var rpl = await TW.sb.from("solicitudes_planes").select("plan, monto, estado, creado, origen, mp_estado, pp_estado").eq("usuario_id", user.id).order("creado", { ascending: false });
     var zonaPlan = document.getElementById("mc-plan");
     var listaPlan = rpl.data || [];
     if (zonaPlan) {
@@ -4982,8 +5004,10 @@
         var NOMP2 = { basico: "Básico", premium: "Premium", pro: "Pro" };
         var icoPlan = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2.5 18h19'/><path d='M3 18l-1.2-9.5L7 12l5-7 5 7 5.2-3.5L21 18z'/></svg>";
         zonaPlan.innerHTML = "<div class='mc-lista'>" + listaPlan.map(function (sp) {
-          var chP = chips[sp.estado] || chips.pendiente;
-          var notaP = sp.estado === "pendiente" ? "Estamos revisando tu comprobante."
+          var intentoP = esIntentoPago(sp) && sp.estado === "pendiente";
+          var chP = intentoP ? ["Sin completar", "p-chip-esp"] : (chips[sp.estado] || chips.pendiente);
+          var notaP = intentoP ? "Este intento de pago no se completó: no se hizo ningún cobro."
+            : sp.estado === "pendiente" ? "Estamos revisando tu comprobante."
             : sp.estado === "aprobado" ? (sitio ? "Tu plan está activo en tu sitio." : "¡Listo! Ya podés crear tu sitio desde «Mi sitio».")
             : "No pudimos aprobar este comprobante; podés intentarlo de nuevo desde «Mi sitio».";
           return "<div class='mc-card'><span class='mc-tile'>" + icoPlan + "</span><div class='crece'><span class='titulo'>Plan " + (NOMP2[sp.plan] || sp.plan) + "</span>" +
@@ -5041,7 +5065,7 @@
       var titulo = (c.cursos && c.cursos.titulo) || (c.documentos && c.documentos.titulo) || (c.productos && c.productos.nombre) || "Compra";
       var slug = (c.sitios && c.sitios.slug) || "";
       var url = c.curso_id ? "curso/" + slug + "/" + c.curso_id : c.documento_id ? "documento/" + slug + "/" + c.documento_id : "producto/" + slug + "/" + c.producto_id;
-      var chip = chips[c.estado] || [c.estado, "p-chip-esp"];
+      var chip = (esIntentoPago(c) && c.estado === "pendiente") ? ["Sin completar", "p-chip-esp"] : (chips[c.estado] || [c.estado, "p-chip-esp"]);
       var accion = c.estado === "aprobado" ? "<a class='btn btn-primario btn-chico' href='" + url + "'>Abrir</a>"
         : c.estado === "rechazado" ? "<a class='btn btn-fantasma btn-chico' href='/" + slug + "'>Ver la tienda</a>" : "";
       return "<div class='mc-card'><span class='mc-tile'>" + ico + "</span><div class='crece'><span class='titulo'>" + esc(titulo) + "</span>" +

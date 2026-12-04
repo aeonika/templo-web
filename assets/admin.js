@@ -108,8 +108,8 @@
   async function refrescarBadgePlanes() {
     var badge = document.getElementById("a-badge-planes");
     if (!badge) return;
-    var r = await TW.sb.from("solicitudes_planes").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
-    var n = r.count || 0;
+    var r = await TW.sb.rpc("admin_solicitudes_planes");
+    var n = (r.data || []).filter(function (x) { return x.estado === "pendiente"; }).length;
     badge.textContent = n;
     badge.hidden = n === 0;
   }
@@ -258,8 +258,8 @@
   async function pintarAlertaSolicitudes() {
     var zona = document.getElementById("a-alerta-sol");
     if (!zona) return;
-    var r = await TW.sb.from("solicitudes_planes").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
-    var n = r.count || 0;
+    var r = await TW.sb.rpc("admin_solicitudes_planes");
+    var n = (r.data || []).filter(function (x) { return x.estado === "pendiente"; }).length;
     if (!n) { zona.innerHTML = ""; return; }
     zona.innerHTML = "<div class='a-alerta-sol'><div class='crece'><strong>Tenés " + n + " solicitud" + (n === 1 ? "" : "es") + " de plan esperando revisión</strong>" +
       "<span>Un cliente ya pagó y subió su comprobante: aprobala para habilitarle el sitio.</span></div>" +

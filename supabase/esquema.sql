@@ -1825,7 +1825,7 @@ begin
       group by ev.tipo, ev.item_id, pr.nombre, cu.titulo, dc.titulo, ar.titulo
       order by count(*) desc limit 8) t), '[]'::jsonb),
     'ventas_cantidad', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'aprobado' and creado >= v_desde),
-    'ventas_pendientes', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'pendiente'),
+    'ventas_pendientes', (select count(*) from comprobantes where sitio_id = v_sitio and estado = 'pendiente' and not ((origen = 'paypal' and coalesce(pp_estado, 'created') = 'created') or (origen = 'mercadopago' and mp_estado is null))),
     'ingresos', coalesce((select sum(coalesce(c.monto, pr.precio_oferta, pr.precio, cu.precio, dc.precio, 0)) from comprobantes c
       left join productos pr on pr.id = c.producto_id
       left join cursos cu on cu.id = c.curso_id
@@ -2523,3 +2523,20 @@ alter table cursos add column if not exists aprendizajes text;
 -- tiene sub-cupo propio. Lo hace cumplir la RPC
 -- otorgar_acceso_curso (security definer, definicion aplicada en
 -- vivo el 2026-12-04) al dar accesos desde el editor del curso.
+
+-- ============================================================
+-- 2026-12-04: INTENTO DE PAGO SIN COMPLETAR (planes y tiendas)
+-- La solicitud/comprobante nace al crear la orden en la pasarela;
+-- si el visitante abandona sin pagar, NO es un pago en curso:
+--   planes:  origen paypal con pp_estado 'created', o
+--            mercadopago con mp_estado null.
+--   tiendas: la misma regla sobre comprobantes.
+-- Esos renglones no se anuncian al comprador (ni cartel de planes
+-- ni "En espera" en Mis compras), no se listan ni cuentan en el
+-- Admin (admin_solicitudes_planes los excluye si estan
+-- pendientes), no se pueden aprobar a mano
+-- (admin_resolver_solicitud_plan los rechaza; la lista del dueno
+-- no muestra Aprobar y el handler tiene la misma guarda), y no
+-- cuentan en badge/Hoy/estadisticas (ventas_pendientes) de la
+-- tienda. La limpieza al reintentar ya existia en los endpoints.
+-- ============================================================
