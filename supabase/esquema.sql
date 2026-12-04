@@ -2552,3 +2552,17 @@ alter table productos add column if not exists pp_activo boolean not null defaul
 alter table productos add column if not exists mp_activo boolean not null default true;
 alter table cursos add column if not exists precio_usd numeric;
 alter table documentos add column if not exists precio_usd numeric;
+
+-- ============================================================
+-- 2026-12-04 · Períodos de planes (trimestral / semestral / anual)
+-- Columna dias en la solicitud: los tres resolvedores
+-- (admin_resolver_solicitud_plan, resolver_solicitud_plan_mp y
+-- resolver_solicitud_plan_pp, esta última vive solo en la base)
+-- otorgan coalesce(v_s.dias, 30) días y la notificación nombra el
+-- período («3 meses», «6 meses», «1 año»). admin_solicitudes_planes
+-- devuelve también dias. Los precios por período viven en la clave
+-- de config «planes_periodos»: {plan: {"3": {ars, usd}, "6": {...},
+-- "12": {...}}}; el mensual sigue en planes_config/planes_precios
+-- (+ planes_precios_usd). Sin precio cargado para un período, ese
+-- período no se ofrece para ese plan.
+alter table public.solicitudes_planes add column if not exists dias int;

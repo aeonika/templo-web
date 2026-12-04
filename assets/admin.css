@@ -70,6 +70,14 @@ a.titulo:hover { color: var(--color-accent-hi); }
 .a-plan-et { font-size: 14px; color: var(--color-ink); }
 .a-plan-et small { display: block; font-size: 12px; color: var(--color-muted, #5a5a66); margin-top: 1px; }
 .a-plan-lim { width: 104px; flex: none; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); color: var(--color-ink); }
+.a-per-fila { padding: 8px 0; border-top: 1px solid var(--color-rule); }
+.a-per-et { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.a-per-campos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.a-per-mon { font-size: 12px; color: var(--color-muted, #5a5a66); font-weight: 600; }
+.a-per-in { width: 92px; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); color: var(--color-ink); }
+.a-per-dto-in { width: 64px; }
+.a-per-eq { display: block; margin-top: 5px; font-size: 12px; color: var(--color-muted, #5a5a66); }
+.a-per-ayuda { font-size: 12px; margin: 8px 0 2px; }
 .a-switch { position: relative; display: inline-block; flex: none; line-height: 0; }
 .a-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .a-switch-pista { display: block; width: 40px; height: 22px; border-radius: 999px; background: var(--color-rule); transition: background .15s ease; position: relative; }

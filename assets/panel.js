@@ -3194,8 +3194,9 @@
     if (forzarContratar || (!sitio && !(miPerfil && miPerfil.puede_crear_sitio))) {
       var esRenov = !!sitio;
       cont.innerHTML = "<h2>" + (esRenov ? "Renová o cambiá tu plan" : "Vendé con tu propio sitio") + "</h2>" +
-        "<p class='bajada'>" + (esRenov ? "Elegí el plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, tu sitio suma 30 días de ese plan (si todavía te quedaban días, se agregan al final)." : "Elegí tu plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, este mismo lugar se convierte en el creador de tu sitio. No hay plan gratuito.") + "</p>" +
+        "<p class='bajada'>" + (esRenov ? "Elegí el plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, tu sitio suma los días del período elegido (si todavía te quedaban días, se agregan al final)." : "Elegí tu plan, pagá con los datos de la plataforma y subí tu comprobante: cuando lo aprobamos, este mismo lugar se convierte en el creador de tu sitio. No hay plan gratuito.") + "</p>" +
         "<div id='g-estado'></div>" +
+        "<div class='g-periodos' id='g-periodos'></div>" +
         "<div class='g-planes' id='g-planes'><p class='p-vacio'>Cargando planes…</p></div>" +
         "<div class='p-bloque'><h3>Otras vías</h3>" +
         "<p>¿Preferís coordinarlo por chat? Escribinos por WhatsApp contándonos qué querés vender.</p>" +
@@ -3283,48 +3284,70 @@
       }
       TW._paisTienda = "AR";
       TW._consultarPaisIp();
-      TW.cargarPlanes().then(function () {
+      var gPeriodo = 1;
+      function pintarPlanes() {
+        var cajaP = document.getElementById("g-periodos");
         var caja = document.getElementById("g-planes");
         if (!caja) return;
+        var mesesDisp = [1, 3, 6, 12].filter(function (m) {
+          return m === 1 || ["basico", "premium", "pro"].some(function (pk) { return !!TW.precioPlanPeriodo(pk, m); });
+        });
+        if (mesesDisp.indexOf(gPeriodo) < 0) gPeriodo = 1;
+        if (cajaP) {
+          cajaP.innerHTML = mesesDisp.map(function (m) {
+            var ppP = m > 1 ? TW.precioPlanPeriodo("premium", m) : null;
+            var dtoTxt = ppP && ppP.dto > 0 ? " <span class='g-per-dto'>−" + ppP.dto + "%</span>" : "";
+            return "<button type='button' class='g-per" + (m === gPeriodo ? " on" : "") + "' data-meses='" + m + "'>" + TW.etiquetaPeriodo(m) + dtoTxt + "</button>";
+          }).join("");
+          cajaP.querySelectorAll(".g-per").forEach(function (b) {
+            b.addEventListener("click", function () { gPeriodo = Number(b.getAttribute("data-meses")) || 1; pintarPlanes(); });
+          });
+        }
         caja.innerHTML = ["basico", "premium", "pro"].map(function (pk) {
           var d = TW.cfgPlan(pk);
+          var pp = TW.precioPlanPeriodo(pk, gPeriodo) || TW.precioPlanPeriodo(pk, 1);
+          var equiv = pp && pp.meses > 1 ? "<p class='g-plan-equiv'>Equivale a " + esc(TW.precio(Math.round(pp.ars / pp.meses))) + "/mes" + (pp.dto > 0 ? " · <strong>−" + pp.dto + "%</strong>" : "") + "</p>" : "";
           return "<article class='g-plan" + (pk === "premium" ? " g-pop" : "") + "'>" +
             (pk === "premium" ? "<span class='g-pop-badge'>El más elegido</span>" : "") +
             "<h3 class='g-plan-nombre'>" + NOMBRES_PLAN[pk] + "</h3>" +
-            "<div class='g-plan-precio'>" + esc(TW.precio(d.precio)) + "<span class='g-plan-por'>/mes</span></div>" +
-            ((TW.planesUSD && Number(TW.planesUSD[pk]) > 0) ? "<p class='s-precio-usd' style='display:none'>" + esc(TW.precio(Number(TW.planesUSD[pk]), "USD")) + "/mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal</p>" : "") +
+            "<div class='g-plan-precio'>" + esc(TW.precio(pp ? pp.ars : d.precio)) + "<span class='g-plan-por'>" + esc(TW.etiquetaPeriodoCorta(pp ? pp.meses : 1)) + "</span></div>" +
+            equiv +
+            ((pp && pp.usd > 0) ? "<p class='s-precio-usd' style='display:none'>" + esc(TW.precio(pp.usd, "USD")) + esc(TW.etiquetaPeriodoCorta(pp.meses)) + " pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal</p>" : "") +
             "<ul class='g-feats'>" + gFeatures(pk).map(function (f) {
               return "<li class='" + (f.ok ? "ok" : "no") + "'>" + (f.ok ? "✓ " : "— ") + esc(f.t) + "</li>";
             }).join("") + "</ul>" +
-            "<button class='btn " + (pk === "premium" ? "btn-primario" : "") + " g-elegir' data-plan='" + pk + "' type='button'>Elegir " + NOMBRES_PLAN[pk] + "</button></article>";
+            "<button class='btn " + (pk === "premium" ? "btn-primario" : "") + " g-elegir' data-plan='" + pk + "' data-meses='" + (pp ? pp.meses : 1) + "' type='button'>Elegir " + NOMBRES_PLAN[pk] + "</button></article>";
         }).join("");
         caja.querySelectorAll(".g-elegir").forEach(function (b) {
-          b.addEventListener("click", function () { gAbrirPago(b.getAttribute("data-plan")); });
+          b.addEventListener("click", function () { gAbrirPago(b.getAttribute("data-plan"), Number(b.getAttribute("data-meses")) || 1); });
         });
-      });
-      TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen, mp_estado, pp_estado").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
+      }
+      TW.cargarPlanes().then(pintarPlanes);
+      TW.sb.from("solicitudes_planes").select("plan, estado, creado, origen, mp_estado, pp_estado, dias").eq("usuario_id", user.id).order("creado", { ascending: false }).limit(1).maybeSingle().then(function (r) {
         var zona = document.getElementById("g-estado");
         if (!zona || !r.data) return;
         if (mpRet || ppRet) return;
+        var etRenov = (function (dias) { dias = Number(dias) || 30; return dias === 90 ? "por 3 meses" : dias === 180 ? "por 6 meses" : dias === 360 ? "por 1 año" : "por " + dias + " días"; })(r.data.dias);
         // Un intento de pago sin completar (la orden se creo pero la
         // pasarela nunca reporto un pago) NO es un pago en
         // confirmacion: no se anuncia nada.
         var esIntento = (r.data.origen === "paypal" && (r.data.pp_estado || "created") === "created") || (r.data.origen === "mercadopago" && !r.data.mp_estado);
         if (r.data.estado === "pendiente" && !esIntento) zona.innerHTML = r.data.origen === "mercadopago"
-          ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con Mercado Pago está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
+          ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con Mercado Pago está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva " + etRenov + "." : "acá mismo vas a poder crear tu sitio.") + "</p>"
           : r.data.origen === "paypal"
-            ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con PayPal está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva por 30 días." : "acá mismo vas a poder crear tu sitio.") + "</p>"
-          : "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva por 30 días." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
+            ? "<p class='g-aviso g-aviso-esp'>Tu pago del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " con PayPal está en confirmación. Apenas se acredite, " + (esRenov ? "tu plan se renueva " + etRenov + "." : "acá mismo vas a poder crear tu sitio.") + "</p>"
+          : "<p class='g-aviso g-aviso-esp'>Tu comprobante del plan " + (NOMBRES_PLAN[r.data.plan] || r.data.plan) + " está en revisión. " + (esRenov ? "Cuando lo aprobemos, tu plan se renueva " + etRenov + "." : "Cuando lo aprobemos, acá mismo vas a poder crear tu sitio.") + "</p>";
         else if (r.data.estado === "rechazado") zona.innerHTML = "<p class='g-aviso g-aviso-mal'>Tu última solicitud de plan fue rechazada. Revisá los datos de pago y volvé a intentarlo, o escribinos por WhatsApp.</p>";
       });
-      async function gAbrirPago(pk) {
+      async function gAbrirPago(pk, meses) {
         var viejoM = document.getElementById("g-modal");
         if (viejoM) viejoM.remove();
         var d = TW.cfgPlan(pk);
-        var dtoRefPlan = 0, precioPlanFinal = d.precio;
+        var per = TW.precioPlanPeriodo(pk, meses) || TW.precioPlanPeriodo(pk, 1) || { ars: Number(d.precio) || 0, usd: 0, meses: 1, dias: 30, dto: 0 };
+        var dtoRefPlan = 0, precioPlanFinal = per.ars;
         var codPlat = null;
-        var precioUsdBase = (TW.planesUSD && Number(TW.planesUSD[pk])) || 0;
-        function usdDe(arsFinal) { return precioUsdBase > 0 && Number(d.precio) > 0 ? Math.round(precioUsdBase * (arsFinal / Number(d.precio)) * 100) / 100 : 0; }
+        var precioUsdBase = per.usd;
+        function usdDe(arsFinal) { return precioUsdBase > 0 && Number(per.ars) > 0 ? Math.round(precioUsdBase * (arsFinal / Number(per.ars)) * 100) / 100 : 0; }
         var precioUsdFinal = usdDe(precioPlanFinal);
         try {
           if (miPerfil && miPerfil.referido_afiliado_id) {
@@ -3333,7 +3356,7 @@
               var rProgP = await TW.sb.from("programas_afiliados").select("descuento_pct").eq("scope", "plataforma").maybeSingle();
               if (rProgP.data && Number(rProgP.data.descuento_pct) > 0) {
                 dtoRefPlan = Number(rProgP.data.descuento_pct);
-                precioPlanFinal = Math.round(Number(d.precio) * (1 - dtoRefPlan / 100));
+                precioPlanFinal = Math.round(Number(per.ars) * (1 - dtoRefPlan / 100));
               }
             }
           }
@@ -3370,10 +3393,10 @@
         ov.className = "g-modal-fondo";
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
-          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + "</h3>" +
+          "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + (per.meses > 1 ? " · " + TW.etiquetaPeriodo(per.meses) : "") + "</h3>" +
                     "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
-          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
-          "<div class='g-total'><span>Total a pagar</span><strong><span id='g-total-monto'>" + esc(TW.precio(precioPlanFinal)) + "</span><span class='g-total-por'>/mes</span></strong></div>" +
+          (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(per.ars)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
+          "<div class='g-total'><span>Total a pagar</span><strong><span id='g-total-monto'>" + esc(TW.precio(precioPlanFinal)) + "</span><span class='g-total-por'>" + esc(TW.etiquetaPeriodoCorta(per.meses)) + "</span></strong></div>" +
           "<div class='g-cod-af'><button type='button' class='g-cod-toggle' id='g-cod-toggle'>¿Tenés un código? (de descuento o de afiliado)</button><div class='g-cod-cuerpo' id='g-cod-cuerpo' hidden><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div></div>" +
           bloquesAutoPlan +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
@@ -3435,7 +3458,7 @@
           var dv = (!rv.error && rv.data) || null;
           if (dv && dv.ok) {
             codPlat = { id: dv.codigo_id, txt: dv.codigo, pct: Number(dv.pct) || 0 };
-            precioPlanFinal = Math.round(Number(d.precio) * (1 - codPlat.pct / 100));
+            precioPlanFinal = Math.round(Number(per.ars) * (1 - codPlat.pct / 100));
             var totM = ov.querySelector("#g-total-monto");
             if (totM) totM.textContent = TW.precio(precioPlanFinal);
             var bMpLbl = ov.querySelector(".g-mp-monto");
@@ -3455,7 +3478,7 @@
           if (dC.scope !== "plataforma") { msgC.textContent = "Ese código es de un sitio, no de Emprendika."; btnCodPlan.disabled = false; return; }
           await TW.sb.from("perfiles").update({ referido_afiliado_id: dC.afiliado_id }).eq("id", user.id);
           if (miPerfil) miPerfil.referido_afiliado_id = dC.afiliado_id;
-          cerrar(); gAbrirPago(pk);
+          cerrar(); gAbrirPago(pk, per.meses);
         });
         var btnMp = ov.querySelector("#g-mp-btn");
         if (btnMp) btnMp.addEventListener("click", async function () {
@@ -3469,7 +3492,7 @@
             var respMp = await fetch("/api/mp/crear-pago-plan", {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtMp },
-              body: JSON.stringify({ plan: pk, codigo: codPlat ? codPlat.txt : "" })
+              body: JSON.stringify({ plan: pk, periodo: per.meses, codigo: codPlat ? codPlat.txt : "" })
             });
             var djMp = {};
             try { djMp = await respMp.json(); } catch (e) {}
@@ -3492,7 +3515,7 @@
             var respPp2 = await fetch("/api/mp/conexion?prov=paypal&a=crear-orden-plan", {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwtPp2 },
-              body: JSON.stringify({ plan: pk, codigo: codPlat ? codPlat.txt : "" })
+              body: JSON.stringify({ plan: pk, periodo: per.meses, codigo: codPlat ? codPlat.txt : "" })
             });
             var djPp2 = {};
             try { djPp2 = await respPp2.json(); } catch (e) {}
@@ -3513,7 +3536,7 @@
           try {
             var up = await subirCloudinary(arch, true, { paraPlan: true });
             var ins = await TW.sb.from("solicitudes_planes").insert({
-              usuario_id: user.id, plan: pk, monto: precioPlanFinal, afiliado_id: (miPerfil && miPerfil.referido_afiliado_id) || null,
+              usuario_id: user.id, plan: pk, monto: precioPlanFinal, dias: per.dias, afiliado_id: (miPerfil && miPerfil.referido_afiliado_id) || null,
               codigo_id: codPlat ? codPlat.id : null, codigo_pct: codPlat ? codPlat.pct : null, codigo_txt: codPlat ? codPlat.txt : null,
               whatsapp: (document.getElementById("g-wpp").value || "").trim() || null,
               archivo_url: up.secure_url, archivo_cloudinary_id: up.public_id, archivo_tipo: up.resource_type

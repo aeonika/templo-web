@@ -974,7 +974,7 @@
   // ============================================================ planes y codigos
   async function vistaPlanes(cont) {
     cont.innerHTML = "<h2>Planes y códigos</h2><p class='bajada'>Dos clases de códigos que no se pisan: <strong>Regalo</strong> — quien lo canjea activa el plan gratis, por la duración que elijas o sin vencimiento (pruebas, betatesters, amigos). <strong>Descuento</strong> — no activa nada: el cliente lo escribe al contratar o renovar y paga menos, solo el primer pago o durante unos meses. En cada pago vale un solo beneficio: el código de descuento o el de afiliado, nunca los dos.</p>" +
-      "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por 30 días (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
+      "<div class='a-grupo'><h3>Solicitudes de planes</h3><p class='bajada'>Clientes que eligieron un plan en su panel y subieron el comprobante. Al aprobar, se les habilita crear su sitio con ese plan por los días del período que pagaron (la vigencia corre desde que lo crean).</p><div id='a-sol-lista'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Métodos de pago de la plataforma</h3><p class='bajada'>Los datos que ve el cliente al pagar su plan (los mismos tipos que en las tiendas: link, QR o datos para transferir). Sin métodos cargados, el cliente solo puede pedir los datos por WhatsApp.</p><div id='a-pagos-editor'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>Mercado Pago automático — planes</h3><p class='bajada'>El botón «Pagar con Mercado Pago» de la contratación de planes: cobra a tu cuenta de Mercado Pago y el plan se activa solo cuando el pago se acredita. Las credenciales viven en la configuración del servidor, no se editan desde acá (por seguridad).</p><div id='a-mp-auto'><p class='p-vacio'>Cargando…</p></div></div>" +
       "<div class='a-grupo'><h3>PayPal automático — planes</h3><p class='bajada'>El botón «Pagar con PayPal» de la contratación de planes: cobra en <strong>dólares</strong> (PayPal no procesa pesos) a tu cuenta de PayPal y el plan se activa solo al acreditarse. Es la vía para clientes de otros países. Las credenciales viven en la configuración del servidor, no se editan desde acá (por seguridad). Los precios en USD se cargan acá.</p><div id='a-pp-auto'><p class='p-vacio'>Cargando…</p></div></div>" +
@@ -1024,6 +1024,20 @@
         return "<div class='a-plan-fila'><span class='a-plan-et'>" + etiqueta + "</span>" +
           "<input class='a-plan-lim' type='number' id='a-plan-" + pk + "-lim-" + clave + "' min='0' placeholder='Sin límite' value='" + (v === null || v === undefined ? "" : v) + "'></div>";
       };
+      var filasPeriodos = function (pk) {
+        var per = (TW.planesPeriodos || {})[pk] || {};
+        var etiquetas = { 3: "Trimestral · 3 meses", 6: "Semestral · 6 meses", 12: "Anual · 12 meses" };
+        var filas = [3, 6, 12].map(function (m) {
+          var p = per[String(m)] || {};
+          return "<div class='a-per-fila'><span class='a-per-et'>" + etiquetas[m] + "</span>" +
+            "<span class='a-per-campos'><span class='a-per-mon'>$</span><input type='number' class='a-per-in' id='a-per-" + pk + "-" + m + "-ars' min='0' step='100' value='" + (Number(p.ars) || "") + "' placeholder='0' aria-label='Precio " + etiquetas[m] + " en pesos'>" +
+            "<span class='a-per-mon'>USD</span><input type='number' class='a-per-in' id='a-per-" + pk + "-" + m + "-usd' min='0' step='1' value='" + (Number(p.usd) || "") + "' placeholder='0' aria-label='Precio " + etiquetas[m] + " en dólares'>" +
+            "<input type='number' class='a-per-in a-per-dto-in' id='a-per-" + pk + "-" + m + "-dto' min='0' max='90' step='1' placeholder='−%' aria-label='Descuento del período'><span class='a-per-mon'>% dto.</span></span>" +
+            "<small class='a-per-eq' id='a-per-" + pk + "-" + m + "-eq'></small></div>";
+        }).join("");
+        return "<div class='a-plan-sec'>Períodos con descuento</div>" + filas +
+          "<p class='bajada a-per-ayuda'>Precio total del período (no por mes). Dejá el precio en 0 para no ofrecer ese período. El % calcula el precio desde el mensual; si editás el precio a mano, el % se ajusta solo.</p>";
+      };
       zona.innerHTML = "<div class='a-planes-grid'>" + ["basico", "premium", "pro"].map(function (pk) {
         var d = TW.cfgPlan(pk);
         return "<article class='a-plan-card" + (pk === "premium" ? " es-popular" : "") + "'>" +
@@ -1042,10 +1056,39 @@
           "<div class='a-plan-sec'>Alumnos y accesos</div>" +
           filaLimite(pk, "alumnos", "Alumnos en total") +
           filaLimite(pk, "manuales", "Accesos manuales") +
+          filasPeriodos(pk) +
           "</article>";
       }).join("") + "</div>" +
       "<div class='a-planes-bar'><button class='btn btn-primario' id='a-planes-guardar' type='button'>Guardar planes</button><span class='bajada'>Se aplica al instante en el panel de cada cliente.</span></div>";
       $("#a-planes-guardar").addEventListener("click", guardarPlanes);
+      // Períodos: el % y el precio se empujan mutuamente, y el texto
+      // «equivale a» se repinta con cualquier cambio (también cuando
+      // cambia el precio mensual del plan).
+      var actPer = function (pk, m, desdeDto) {
+        var arsIn = $("#a-per-" + pk + "-" + m + "-ars"), usdIn = $("#a-per-" + pk + "-" + m + "-usd"), dtoIn = $("#a-per-" + pk + "-" + m + "-dto"), eq = $("#a-per-" + pk + "-" + m + "-eq");
+        if (!arsIn || !usdIn || !dtoIn || !eq) return;
+        var mesArs = Math.max(0, Number($("#a-plan-" + pk + "-precio").value) || 0);
+        var mesUsd = Math.max(0, Number((TW.planesUSD || {})[pk]) || 0);
+        if (desdeDto) {
+          var dto = Math.min(90, Math.max(0, Number(dtoIn.value) || 0));
+          if (mesArs > 0) arsIn.value = Math.round(mesArs * m * (1 - dto / 100));
+          if (mesUsd > 0) usdIn.value = Math.round(mesUsd * m * (1 - dto / 100));
+        }
+        var ars = Math.max(0, Number(arsIn.value) || 0);
+        var dtoCalc = mesArs > 0 && ars > 0 ? Math.max(0, Math.round((1 - ars / (mesArs * m)) * 100)) : 0;
+        if (!desdeDto && ars > 0) dtoIn.value = dtoCalc;
+        eq.textContent = ars > 0 ? "Equivale a " + TW.precio(Math.round(ars / m)) + "/mes (−" + dtoCalc + "%)" : "No se ofrece";
+      };
+      ["basico", "premium", "pro"].forEach(function (pk) {
+        [3, 6, 12].forEach(function (m) { actPer(pk, m, false); });
+        var precioIn = $("#a-plan-" + pk + "-precio");
+        if (precioIn) precioIn.addEventListener("input", function () { [3, 6, 12].forEach(function (m) { actPer(pk, m, false); }); });
+      });
+      zona.addEventListener("input", function (ev) {
+        var id = (ev.target && ev.target.id) || "";
+        var mm = id.match(/^a-per-(basico|premium|pro)-(\d+)-(ars|usd|dto)$/);
+        if (mm) actPer(mm[1], Number(mm[2]), mm[3] === "dto");
+      });
     }
     async function guardarPlanes() {
       var numLim = function (id) { var v = $(id).value; return v === "" ? null : Math.max(0, Number(v) || 0); };
@@ -1062,6 +1105,18 @@
       if (r1.error) { aviso(false, "No se pudo guardar: " + r1.error.message); return; }
       var preciosSync = { basico: cfgNueva.basico.precio, premium: cfgNueva.premium.precio, pro: cfgNueva.pro.precio };
       await TW.sb.from("config_plataforma").upsert({ clave: "planes_precios", valor: JSON.stringify(preciosSync) }, { onConflict: "clave" });
+      var periodosNuevos = {};
+      ["basico", "premium", "pro"].forEach(function (pk) {
+        periodosNuevos[pk] = {};
+        [3, 6, 12].forEach(function (m) {
+          var ars = Math.max(0, Number($("#a-per-" + pk + "-" + m + "-ars").value) || 0);
+          var usd = Math.max(0, Number($("#a-per-" + pk + "-" + m + "-usd").value) || 0);
+          if (ars > 0) periodosNuevos[pk][String(m)] = { ars: ars, usd: usd };
+        });
+      });
+      var r3 = await TW.sb.from("config_plataforma").upsert({ clave: "planes_periodos", valor: JSON.stringify(periodosNuevos) }, { onConflict: "clave" });
+      if (r3.error) { aviso(false, "Planes guardados, pero los períodos no: " + r3.error.message); return; }
+      TW.planesPeriodos = periodosNuevos;
       TW.planesCfg = cfgNueva;
       aviso(true, "Planes guardados: el panel de cada cliente ya aplica la nueva configuración.");
     }
@@ -1348,7 +1403,7 @@
       var chip = { pendiente: "En espera", aprobado: "Aprobado", rechazado: "Rechazado" };
       lista.innerHTML = filas.map(function (f) {
         return "<div class='a-fila'><div class='a-fila-info'><strong>" + esc(f.nombre || f.email) + "</strong>" +
-          "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + (f.codigo_txt ? " · Código " + esc(f.codigo_txt) + " −" + f.codigo_pct + "%" + (f.codigo_pct > 0 && f.codigo_pct < 100 ? " (lista " + esc(TW.precio(Math.round(f.monto / (1 - f.codigo_pct / 100)))) + ")" : "") : "") + "</span></div>" +
+          "<span>Plan " + esc(f.plan) + " · " + esc(TW.precio(f.monto)) + (f.dias && Number(f.dias) > 30 ? " · " + (Number(f.dias) / 30) + " meses" : "") + " · " + new Date(f.creado).toLocaleDateString("es-AR") + (f.whatsapp ? " · WhatsApp " + esc(f.whatsapp) : "") + (f.codigo_txt ? " · Código " + esc(f.codigo_txt) + " −" + f.codigo_pct + "%" + (f.codigo_pct > 0 && f.codigo_pct < 100 ? " (lista " + esc(TW.precio(Math.round(f.monto / (1 - f.codigo_pct / 100)))) + ")" : "") : "") + "</span></div>" +
           "<span class='a-chip a-chip-" + f.estado + "'>" + (chip[f.estado] || f.estado) + "</span>" +
           (f.origen === "mercadopago" ? "<span class='a-chip'>Mercado Pago" + (f.mp_estado ? " · " + esc(f.mp_estado) : "") + "</span>" : "<button class='btn btn-chico' data-sol-ver='" + f.id + "' type='button'>Comprobante</button>") +
           (f.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-sol-ok='" + f.id + "' type='button'>Aprobar</button><button class='btn btn-chico' data-sol-no='" + f.id + "' type='button'>Rechazar</button>" : "") +

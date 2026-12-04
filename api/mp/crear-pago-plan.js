@@ -38,13 +38,16 @@ module.exports = async function (req, res) {
   const plan = String(cuerpo.plan || "");
   if (!NOMBRES[plan]) return res.status(400).json({ error: "Plan invalido" });
   const codigoTxt = (cuerpo.codigo || "").trim();
+  const periodo = [1, 3, 6, 12].indexOf(Number(cuerpo.periodo)) >= 0 ? Number(cuerpo.periodo) : 1;
 
   // Precio de lista: misma lógica que TW.cargarPlanes del frontend.
   let precio = PLANES_DEF[plan];
+  let mapaCfg = {};
   try {
-    const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios"]);
+    const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "planes_periodos"]);
     const mapa = {};
     (filas || []).forEach(function (f) { mapa[f.clave] = f.valor; });
+    mapaCfg = mapa;
     let guardada = null, viejos = null;
     try { guardada = JSON.parse(mapa.planes_config || "null"); } catch (e) {}
     try { viejos = JSON.parse(mapa.planes_precios || "null"); } catch (e) {}
@@ -53,6 +56,13 @@ module.exports = async function (req, res) {
     else if (viejos && typeof viejos[plan] === "number") precio = viejos[plan];
   } catch (e) {}
   if (!(precio > 0)) return res.status(400).json({ error: "El plan no tiene precio cargado" });
+  if (periodo > 1) {
+    let periodos = null;
+    try { periodos = JSON.parse(mapaCfg.planes_periodos || "null"); } catch (e) {}
+    const per = periodos && periodos[plan] && periodos[plan][String(periodo)];
+    if (per && Number(per.ars) > 0) precio = Number(per.ars);
+    else return res.status(400).json({ error: "Ese período no está disponible para este plan" });
+  }
 
   // Un solo beneficio por pago: código de plataforma o afiliado.
   let monto = precio, codPlat = null, referidoId = null;
@@ -92,7 +102,7 @@ module.exports = async function (req, res) {
     .eq("usuario_id", uid).eq("origen", "mercadopago").eq("estado", "pendiente");
 
   const { data: sol, error: eSol } = await admin.from("solicitudes_planes").insert({
-    usuario_id: uid, plan: plan, monto: monto, origen: "mercadopago",
+    usuario_id: uid, plan: plan, monto: monto, dias: periodo * 30, origen: "mercadopago",
     afiliado_id: referidoId,
     codigo_id: codPlat ? codPlat.id : null,
     codigo_pct: codPlat ? codPlat.pct : null,
@@ -109,7 +119,7 @@ module.exports = async function (req, res) {
       body: JSON.stringify({
         items: [{
           id: plan,
-          title: "Plan " + NOMBRES[plan] + " — Emprendika",
+          title: "Plan " + NOMBRES[plan] + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
           quantity: 1, currency_id: "ARS", unit_price: monto
         }],
         external_reference: sol.id,

@@ -862,13 +862,15 @@
       if (TW.planesCfg) return TW.planesCfg;
       var def = JSON.parse(JSON.stringify(TW.PLANES_DEF));
       try {
-        var r = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "mp_planes_activo", "paypal_planes_activo", "planes_precios_usd"]);
+        var r = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "mp_planes_activo", "paypal_planes_activo", "planes_precios_usd", "planes_periodos"]);
         var filasC = {};
         (r.data || []).forEach(function (f) { filasC[f.clave] = f.valor; });
         TW.mpPlanesActivo = String(filasC.mp_planes_activo || "true").trim() !== "false";
         TW.paypalPlanesActivo = String(filasC.paypal_planes_activo || "true").trim() !== "false";
         TW.planesUSD = {};
         try { TW.planesUSD = JSON.parse(filasC.planes_precios_usd || "{}") || {}; } catch (e4) {}
+        TW.planesPeriodos = {};
+        try { TW.planesPeriodos = JSON.parse(filasC.planes_periodos || "{}") || {}; } catch (e5) {}
         var guardada = null, preciosViejos = null;
         try { guardada = JSON.parse(filasC.planes_config || "null"); } catch (e) {}
         try { preciosViejos = JSON.parse(filasC.planes_precios || "null"); } catch (e2) {}
@@ -891,6 +893,31 @@
     cfgPlan: function (plan) {
       var base = TW.planesCfg || TW.PLANES_DEF;
       return base[plan] || base.premium;
+    },
+    // Precio de un plan para un período en meses (1, 3, 6 o 12).
+    // Devuelve { ars, usd, meses, dias, dto } o null si ese período
+    // no está cargado para el plan (no se ofrece).
+    precioPlanPeriodo: function (plan, meses) {
+      meses = Number(meses) || 1;
+      var d = TW.cfgPlan(plan);
+      var arsMes = Number(d.precio) || 0;
+      var usdMes = Number((TW.planesUSD || {})[plan]) || 0;
+      if (meses === 1) {
+        if (!(arsMes > 0)) return null;
+        return { ars: arsMes, usd: usdMes, meses: 1, dias: 30, dto: 0 };
+      }
+      var per = ((TW.planesPeriodos || {})[plan] || {})[String(meses)];
+      if (!per || !(Number(per.ars) > 0)) return null;
+      var dto = arsMes > 0 ? Math.max(0, Math.round((1 - Number(per.ars) / (arsMes * meses)) * 100)) : 0;
+      return { ars: Number(per.ars), usd: Number(per.usd) || 0, meses: meses, dias: meses * 30, dto: dto };
+    },
+    etiquetaPeriodo: function (meses) {
+      meses = Number(meses) || 1;
+      return meses === 1 ? "Mensual" : meses === 3 ? "Trimestral" : meses === 6 ? "Semestral" : meses === 12 ? "Anual" : (meses + " meses");
+    },
+    etiquetaPeriodoCorta: function (meses) {
+      meses = Number(meses) || 1;
+      return meses === 1 ? "/mes" : meses === 12 ? "/año" : ("/ " + meses + " meses");
     },
     planLimite: function (sitio, tabla) {
       var l = TW.cfgPlan((sitio && sitio.plan) || "premium").limites || {};

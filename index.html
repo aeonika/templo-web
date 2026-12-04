@@ -198,6 +198,7 @@ setTimeout(window.__finSplash, 8000);
     <div class="contenedor">
       <h2>Planes</h2>
       <p class="banda-bajada">Precios claros, en pesos: sin comisión por venta, sin permanencia y sin débito automático.</p>
+      <div class="l-periodos" id="l-periodos"></div>
       <div class="planes">
         <div class="plan">
           <h3>Básico</h3>
@@ -242,7 +243,7 @@ setTimeout(window.__finSplash, 8000);
           <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
         </div>
       </div>
-      <p class="planes-nota">Cobrás con tu Mercado Pago o tu PayPal, directo a tu cuenta: la plataforma no toca tu plata. Tu plan dura 30 días y se renueva solo si volvés a pagar.</p>
+      <p class="planes-nota">Cobrás con tu Mercado Pago o tu PayPal, directo a tu cuenta: la plataforma no toca tu plata. Sin débito automático: tu plan dura el período que pagaste y se renueva solo si volvés a pagar.</p>
     </div>
   </section>
 
@@ -260,7 +261,7 @@ setTimeout(window.__finSplash, 8000);
       <div class="faq-lista">
         <details class="faq-item"><summary>¿La plata de mis ventas pasa por Emprendika?</summary><p>No. Conectás tu propio Mercado Pago o tu propio PayPal y cada cobro va directo a tu cuenta. Emprendika no toca tu dinero ni cobra comisión por tus ventas: solo pagás tu plan.</p></details>
         <details class="faq-item"><summary>¿Necesito saber programar?</summary><p>No. Todo se carga desde un panel simple: productos, cursos, servicios, artículos y documentos, con vista previa de cómo queda tu sitio.</p></details>
-        <details class="faq-item"><summary>¿Hay permanencia o débito automático?</summary><p>No. Tu plan dura 30 días desde que se activa y no se renueva solo: cuando vence, volvés a pagar únicamente si querés seguir.</p></details>
+        <details class="faq-item"><summary>¿Hay permanencia o débito automático?</summary><p>No. Tu plan dura el período que pagaste (un mes, o 3, 6 o 12 meses si elegís un período con descuento) y no se renueva solo: cuando vence, volvés a pagar únicamente si querés seguir.</p></details>
         <details class="faq-item"><summary>¿Qué pasa con mi sitio si no renuevo?</summary><p>Nada se cobra y nada se borra en el momento: renovás cuando quieras desde tu panel y tu sitio sigue desde donde estaba.</p></details>
         <details class="faq-item"><summary>¿Puedo vender cursos y documentos protegidos?</summary><p>Sí, con los planes Premium y Pro: lecciones en video y audio con acceso solo para tus alumnos, documentos con entrega segura tras el pago y accesos de cortesía con cupo según tu plan.</p></details>
         <details class="faq-item"><summary>¿Mi sitio tiene dirección propia?</summary><p>Sí: tu dirección es emprendika.vercel.app/tu-sitio, lista para compartir en tus redes y tu WhatsApp.</p></details>
@@ -299,7 +300,7 @@ setTimeout(window.__finSplash, 8000);
   await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
   if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
-  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios", "planes_precios_usd", "planes_config", "seo_landing"]);
+  var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios", "planes_precios_usd", "planes_config", "seo_landing", "planes_periodos"]);
   var cfgT = {};
   (rt.data || []).forEach(function (f) { cfgT[f.clave] = f.valor; });
   var itemsT = [];
@@ -429,23 +430,63 @@ setTimeout(window.__finSplash, 8000);
     var PP = JSON.parse(cfgT.planes_precios || "null");
     var PPU = null;
     try { PPU = JSON.parse(cfgT.planes_precios_usd || "null"); } catch (e) {}
+    var PPER = null;
+    try { PPER = JSON.parse(cfgT.planes_periodos || "null"); } catch (e) {}
     if (window.TW) { TW._paisTienda = "AR"; TW._consultarPaisIp(); }
-    if (PP) [["basico", 0], ["premium", 1], ["pro", 2]].forEach(function (par) {
-      var elP = document.querySelectorAll("#planes .plan")[par[1]];
-      var nP = Number(PP[par[0]]);
-      if (elP && isFinite(nP) && nP > 0) {
+    var periodoLand = 1;
+    function precioLand(pk, m) {
+      var mes = PP ? Number(PP[pk]) : 0;
+      if (!(mes > 0)) return null;
+      if (m === 1) return { ars: mes, usd: PPU ? Number(PPU[pk]) || 0 : 0, meses: 1, dto: 0 };
+      var per = PPER && PPER[pk] && PPER[pk][String(m)];
+      if (!per || !(Number(per.ars) > 0)) return { ars: mes, usd: PPU ? Number(PPU[pk]) || 0 : 0, meses: 1, dto: 0 };
+      return { ars: Number(per.ars), usd: Number(per.usd) || 0, meses: m, dto: Math.max(0, Math.round((1 - Number(per.ars) / (mes * m)) * 100)) };
+    }
+    function pintarPreciosLand() {
+      [["basico", 0], ["premium", 1], ["pro", 2]].forEach(function (par) {
+        var elP = document.querySelectorAll("#planes .plan")[par[1]];
+        var dato = precioLand(par[0], periodoLand);
+        if (!elP || !dato) return;
         var prP = elP.querySelector(".plan-precio");
-        if (prP) prP.innerHTML = '<span class="pp-num">$ ' + nP.toLocaleString("es-AR") + '</span> <span class="pp-mon">ARS</span> <span class="pp-per">/ mes</span>';
-        var nU = PPU ? Number(PPU[par[0]]) : 0;
-        if (prP && isFinite(nU) && nU > 0 && !elP.querySelector(".s-precio-usd")) {
-          var lu = document.createElement("p");
-          lu.className = "s-precio-usd";
-          lu.style.display = "none";
-          lu.innerHTML = "US$ " + nU.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " / mes pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal";
-          prP.insertAdjacentElement("afterend", lu);
-        }
+        if (!prP) return;
+        var perTxt = dato.meses === 1 ? "/ mes" : dato.meses === 12 ? "/ año" : "/ " + dato.meses + " meses";
+        prP.innerHTML = '<span class="pp-num">$ ' + dato.ars.toLocaleString("es-AR") + '</span> <span class="pp-mon">ARS</span> <span class="pp-per">' + perTxt + '</span>';
+        var eq = elP.querySelector(".pp-equiv");
+        if (!eq) { eq = document.createElement("p"); eq.className = "pp-equiv"; prP.insertAdjacentElement("afterend", eq); }
+        eq.style.display = dato.meses > 1 ? "" : "none";
+        if (dato.meses > 1) eq.innerHTML = "Equivale a $ " + Math.round(dato.ars / dato.meses).toLocaleString("es-AR") + "/mes" + (dato.dto > 0 ? " · <strong>−" + dato.dto + "%</strong>" : "");
+        var lu = elP.querySelector(".s-precio-usd");
+        if (dato.usd > 0) {
+          if (!lu) {
+            lu = document.createElement("p");
+            lu.className = "s-precio-usd";
+            lu.style.display = "none";
+            eq.insertAdjacentElement("afterend", lu);
+          }
+          lu.innerHTML = "US$ " + dato.usd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + perTxt + " pagando con <img class='s-precio-usd-logo' src='https://www.google.com/s2/favicons?domain=paypal.com&sz=128' alt='' loading='lazy' onerror='this.remove()'> PayPal";
+        } else if (lu) { lu.remove(); }
+      });
+    }
+    if (PP) {
+      pintarPreciosLand();
+      var cajaPer = document.getElementById("l-periodos");
+      var hayPer = [3, 6, 12].some(function (m) { return ["basico", "premium", "pro"].some(function (pk) { var p = PPER && PPER[pk] && PPER[pk][String(m)]; return p && Number(p.ars) > 0; }); });
+      if (cajaPer && hayPer) {
+        var etPer = { 1: "Mensual", 3: "Trimestral", 6: "Semestral", 12: "Anual" };
+        cajaPer.innerHTML = [1, 3, 6, 12].map(function (m) {
+          var dP = m > 1 ? precioLand("premium", m) : null;
+          var dtoT = dP && dP.meses === m && dP.dto > 0 ? " <span class='l-per-dto'>−" + dP.dto + "%</span>" : "";
+          return "<button type='button' class='l-per" + (m === 1 ? " on" : "") + "' data-meses='" + m + "'>" + etPer[m] + dtoT + "</button>";
+        }).join("");
+        cajaPer.querySelectorAll(".l-per").forEach(function (b) {
+          b.addEventListener("click", function () {
+            periodoLand = Number(b.getAttribute("data-meses")) || 1;
+            cajaPer.querySelectorAll(".l-per").forEach(function (x) { x.classList.toggle("on", x === b); });
+            pintarPreciosLand();
+          });
+        });
       }
-    });
+    }
     var hd = document.querySelector("#hero-desde");
     var nB = PP ? Number(PP.basico) : 0;
     if (hd && isFinite(nB) && nB > 0) hd.textContent = "$ " + nB.toLocaleString("es-AR") + " ARS por mes";

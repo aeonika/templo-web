@@ -109,12 +109,15 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
   const plan = String(cuerpo.plan || "");
   if (!PP_NOMBRES[plan]) return res.status(400).json({ error: "Plan invalido" });
   const codigoTxt = (cuerpo.codigo || "").trim();
+  const periodo = [1, 3, 6, 12].indexOf(Number(cuerpo.periodo)) >= 0 ? Number(cuerpo.periodo) : 1;
 
   let precio = PP_PLANES_DEF[plan], precioUSD = 0;
+  let mapaCfg = {};
   try {
-    const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "planes_precios_usd"]);
+    const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "planes_precios_usd", "planes_periodos"]);
     const mapa = {};
     (filas || []).forEach(function (f) { mapa[f.clave] = f.valor; });
+    mapaCfg = mapa;
     let guardada = null, viejos = null, usd = null;
     try { guardada = JSON.parse(mapa.planes_config || "null"); } catch (e) {}
     try { viejos = JSON.parse(mapa.planes_precios || "null"); } catch (e) {}
@@ -125,6 +128,13 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
     if (usd && typeof usd[plan] === "number") precioUSD = usd[plan];
   } catch (e) {}
   if (!(precio > 0)) return res.status(400).json({ error: "El plan no tiene precio cargado" });
+  if (periodo > 1) {
+    let periodos = null;
+    try { periodos = JSON.parse(mapaCfg.planes_periodos || "null"); } catch (e) {}
+    const per = periodos && periodos[plan] && periodos[plan][String(periodo)];
+    if (per && Number(per.ars) > 0) { precio = Number(per.ars); precioUSD = Number(per.usd) || 0; }
+    else return res.status(400).json({ error: "Ese período no está disponible para este plan" });
+  }
   if (!(precioUSD > 0)) return res.status(400).json({ error: "El plan no tiene precio en USD cargado" });
 
   // Un solo beneficio por pago (mismo criterio que Mercado Pago).
@@ -164,7 +174,7 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
   await admin.from("solicitudes_planes").delete()
     .eq("usuario_id", uid).eq("origen", "paypal").eq("estado", "pendiente");
   const { data: sol, error: eSol } = await admin.from("solicitudes_planes").insert({
-    usuario_id: uid, plan: plan, monto: monto, monto_usd: montoUSD, origen: "paypal",
+    usuario_id: uid, plan: plan, monto: monto, monto_usd: montoUSD, dias: periodo * 30, origen: "paypal",
     afiliado_id: referidoId,
     codigo_id: codPlat ? codPlat.id : null,
     codigo_pct: codPlat ? codPlat.pct : null,
@@ -179,7 +189,7 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
       purchase_units: [{
         reference_id: sol.id,
         custom_id: sol.id,
-        description: "Plan " + PP_NOMBRES[plan] + " — Emprendika",
+        description: "Plan " + PP_NOMBRES[plan] + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
         amount: { currency_code: "USD", value: montoUSD.toFixed(2) }
       }],
       application_context: {
