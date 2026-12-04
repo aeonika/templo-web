@@ -302,7 +302,16 @@
       if (pagoEnModal) {
         if (!usuario) {
           zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
-            "<p>Para reservarlo hay que pagar y enviar el comprobante. <a href='/panel.html?s=" + encodeURIComponent(slug) + "'>Ingresá a tu cuenta</a> (o registrate: es un minuto) y volvé a esta página.</p>";
+            "<p>Para reservarlo hay que ingresar y pagar, sin salir de esta página: el turno que elegiste queda acá.</p>" +
+            "<p><button type='button' class='btn btn-acento' id='m-ingresar'>Ingresar o registrarme</button></p>";
+          var bIng = zonaAccion.querySelector("#m-ingresar");
+          if (bIng) bIng.addEventListener("click", function () {
+            TW.modalAuth({ motivo: "pago", alExito: async function () {
+              usuario = await TW.usuario();
+              if (window.TW && TW.pintarSesionSitio) TW.pintarSesionSitio(sitio);
+              pintarAccion();
+            } });
+          });
           return;
         }
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +

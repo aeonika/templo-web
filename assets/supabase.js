@@ -1031,7 +1031,7 @@
           : (paises.length === 1 ? '<p class="pg-modal-sub">Pagás desde ' + TW.esc(TW.nombrePais(paises[0])) + ":</p>" : "")) +
         (ctx && Number(ctx.monto) > 0 ? '<p class="pg-total"><span>Total a pagar</span><strong>' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + "</strong></p>" : "") +
         '<div class="pg-metodos"></div>' +
-        (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
+        (instrucciones ? '<div class="s-pagos-nota">' + TW.textoRico(instrucciones) + "</div>" : "") +
         (ctx && ctx.comprobante ? '<div class="pg-comp">' + ctx.comprobante + "</div>" : "") +
         "</div></div>" +
         (ctx && Number(ctx.monto) > 0 ? '<div class="pg-sticky"><span class="pg-sticky-precio">' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + '</span><button class="btn btn-acento pg-sticky-btn" type="button">Pagar ' + TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) + "</button></div>" : "") +
