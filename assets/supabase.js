@@ -77,7 +77,13 @@
       var info = TW.MONEDAS[moneda] || TW.MONEDAS.ARS;
       var dec = Number.isInteger(n) ? 0 : 2;
       var txt = n.toLocaleString(info.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
-      return moneda === "USDT" ? txt + " USDT" : info.simbolo + " " + txt;
+      // Prueba pedida por Cristian (2026-12-04): las monedas cuyo
+      // simbolo es un "$" pelado llevan su codigo al lado, para TODOS
+      // los visitantes ($ 12.000 ARS): el argentino tambien merece
+      // saber sin dudar que son pesos de su pais, y el extranjero
+      // deja de adivinar. Si el ruido visual no convence, la vuelta
+      // es condicionarlo a TW.paisVisitante() en esta misma linea.
+      return moneda === "USDT" ? txt + " USDT" : info.simbolo + " " + txt + (info.simbolo === "$" ? " " + moneda : "");
     },
     // Escape basico para interpolar datos de usuarios en HTML.
     // Version liviana de una imagen publica de Cloudinary: pide el
@@ -397,15 +403,22 @@
     },
     PP_MONEDAS: ["USD", "EUR", "GBP", "MXN", "CAD", "AUD", "BRL", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "ILS", "PHP", "THB", "SGD", "HKD", "NZD", "TWD"],
     paisVisitante: function () {
+      // La ZONA HORARIA manda y el idioma es solo respaldo: muchisimos
+      // argentinos tienen el telefono o el navegador en ingles (en-US)
+      // o en "es-419" generico, y con el idioma primero un argentino
+      // era detectado como extranjero y el modal le abria en PayPal
+      // (reportado por Cristian el 2026-12-04). La zona horaria del
+      // dispositivo, en cambio, sigue al pais real de la persona.
       try {
+        var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+        if (tz.indexOf("America/Argentina") === 0 || tz === "America/Buenos_Aires" || tz === "America/Cordoba" || tz === "America/Mendoza") return "AR";
+        var mapa = { "America/Mexico_City": "MX", "America/Bogota": "CO", "America/Santiago": "CL", "America/Lima": "PE", "America/La_Paz": "BO", "America/Asuncion": "PY", "America/Montevideo": "UY", "America/Caracas": "VE", "America/Guayaquil": "EC", "America/Panama": "PA", "America/Guatemala": "GT", "America/Tegucigalpa": "HN", "America/Managua": "NI", "America/Havana": "CU", "America/Santo_Domingo": "DO", "America/Puerto_Rico": "PR", "Europe/Madrid": "ES", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Sao_Paulo": "BR" };
+        if (mapa[tz]) return mapa[tz];
         var l = (navigator.language || "").toUpperCase().replace("_", "-");
         var partes = l.split("-");
         var reg = partes[partes.length - 1];
         if (/^[A-Z]{2}$/.test(reg)) return reg;
-        var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-        if (tz.indexOf("America/Argentina") === 0 || tz === "America/Cordoba" || tz === "America/Mendoza") return "AR";
-        var mapa = { "America/Mexico_City": "MX", "America/Bogota": "CO", "America/Santiago": "CL", "America/Lima": "PE", "America/La_Paz": "BO", "America/Asuncion": "PY", "America/Montevideo": "UY", "America/Caracas": "VE", "America/Guayaquil": "EC", "America/Panama": "PA", "America/Guatemala": "GT", "America/Tegucigalpa": "HN", "America/Managua": "NI", "America/Havana": "CU", "America/Santo_Domingo": "DO", "America/Puerto_Rico": "PR", "Europe/Madrid": "ES", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Sao_Paulo": "BR" };
-        return mapa[tz] || "";
+        return "";
       } catch (e) { return ""; }
     },
     // Para el visitante extranjero: el equivalente en dolares bajo el
