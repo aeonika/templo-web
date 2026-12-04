@@ -3332,10 +3332,10 @@
         ov.id = "g-modal";
         ov.innerHTML = "<div class='g-modal' role='dialog' aria-modal='true'>" +
           "<div class='g-modal-cab'><h3>Plan " + NOMBRES_PLAN[pk] + "</h3>" +
+                    "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           (dtoRefPlan > 0 ? "<p class='g-aviso g-aviso-ok'>Tenés " + dtoRefPlan + "% de descuento por venir de un afiliado (precio de lista " + esc(TW.precio(d.precio)) + "). Pagá " + esc(TW.precio(precioPlanFinal)) + ".</p>" : "") +
           "<div class='g-total'><span>Total a pagar</span><strong><span id='g-total-monto'>" + esc(TW.precio(precioPlanFinal)) + "</span><span class='g-total-por'>/mes</span></strong></div>" +
           "<div class='g-cod-af'><button type='button' class='g-cod-toggle' id='g-cod-toggle'>¿Tenés un código? (de descuento o de afiliado)</button><div class='g-cod-cuerpo' id='g-cod-cuerpo' hidden><div class='af-enlace'><input type='text' id='g-cod' placeholder='Escribí el código' autocomplete='off'><button type='button' class='btn btn-fantasma' id='g-cod-btn'>Aplicar</button></div><p class='bajada' id='g-cod-msg'></p></div></div>" +
-          "<button class='g-modal-x' type='button' aria-label='Cerrar'>✕</button></div>" +
           bloquesAutoPlan +
           (metodos.length ? "<p>Pagá con cualquiera de estos medios y subí el comprobante. La activación es manual y puede demorar un poco.</p>" +
             metodos.map(function (m) {
