@@ -119,7 +119,7 @@
     '<p class="s-tipo">Documento</p><h1>' + TW.esc(doc.titulo) + "</h1>" +
     (doc.descripcion ? '<div class="s-detalle-desc">' + TW.textoRico(doc.descripcion) + "</div>" : "") +
     '<p class="s-precio s-precio-grande">' + (gratis ? "Gratis" : TW.precio(doc.precio, TW.monedaNativa(sitio.config))) + "</p>" +
-    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + campoCodigoHtml +
+    (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + (gratis ? "" : TW.precioDolarHtml(sitio, precioRef != null ? precioRef : doc.precio)) + campoCodigoHtml +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
     pagosHtml;

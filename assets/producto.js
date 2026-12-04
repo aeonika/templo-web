@@ -87,6 +87,7 @@
     } catch (e) {}
   }
   if (precioRef != null) precioHtml += '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, MON) + '</strong></p>';
+  precioHtml += TW.precioDolarHtml(sitio, precioRef != null ? precioRef : (enOferta ? p.precio_oferta : p.precio));
   precioHtml += campoCodigoHtml;
   var st = TW.stockTotalProd(p);
   var umbral = (sitio.config && Number(sitio.config.stock_bajo)) || 3;

@@ -396,6 +396,31 @@
       if (nom) nom.textContent = sitio.nombre || "";
     },
     PP_MONEDAS: ["USD", "EUR", "GBP", "MXN", "CAD", "AUD", "BRL", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "ILS", "PHP", "THB", "SGD", "HKD", "NZD", "TWD"],
+    paisVisitante: function () {
+      try {
+        var l = (navigator.language || "").toUpperCase().replace("_", "-");
+        var partes = l.split("-");
+        var reg = partes[partes.length - 1];
+        if (/^[A-Z]{2}$/.test(reg)) return reg;
+        var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+        if (tz.indexOf("America/Argentina") === 0 || tz === "America/Cordoba" || tz === "America/Mendoza") return "AR";
+        var mapa = { "America/Mexico_City": "MX", "America/Bogota": "CO", "America/Santiago": "CL", "America/Lima": "PE", "America/La_Paz": "BO", "America/Asuncion": "PY", "America/Montevideo": "UY", "America/Caracas": "VE", "America/Guayaquil": "EC", "America/Panama": "PA", "America/Guatemala": "GT", "America/Tegucigalpa": "HN", "America/Managua": "NI", "America/Havana": "CU", "America/Santo_Domingo": "DO", "America/Puerto_Rico": "PR", "Europe/Madrid": "ES", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Sao_Paulo": "BR" };
+        return mapa[tz] || "";
+      } catch (e) { return ""; }
+    },
+    // Para el visitante extranjero: el equivalente en dolares bajo el
+    // precio, como ancla en su moneda. El precio principal NO se toca
+    // (es el de la tienda); esto solo aparece si el visitante es de
+    // otro pais, la tienda tiene PayPal conectado y cotizacion.
+    precioDolarHtml: function (sitio, monto) {
+      if (!sitio || !sitio.pp_conectado || !(Number(monto) > 0)) return "";
+      var paisSitio = ((sitio.config || {}).pais || "").toUpperCase();
+      var pv = TW.paisVisitante();
+      if (!pv || (paisSitio && pv === paisSitio)) return "";
+      var eq = TW.equivalente(monto, "USD", sitio.config || {});
+      if (!eq) return "";
+      return '<p class="s-precio-usd">\u2248 ' + eq + " pagando con PayPal</p>";
+    },
     // Comprime una imagen en el navegador antes de subirla: la achica al
     // maximo indicado (lado mayor) y la pasa a WebP con calidad 0.82, que
     // se ve igual y pesa mucho menos. Si el resultado pesara mas que el
@@ -1404,6 +1429,11 @@
             else if (entrada.auto.mp) def = entrada.auto.pais || "AR";
             else def = "INT";
             if (paisSitio && (metodos.some(function (m) { return (m.pais || "INT") === paisSitio; }) || (entrada.auto && entrada.auto.mp && (entrada.auto.pais || "AR") === paisSitio))) def = paisSitio;
+            var pv = TW.paisVisitante();
+            if (pv && paisSitio && pv !== paisSitio) {
+              if (metodos.some(function (m) { return (m.pais || "INT") === pv; })) def = pv;
+              else if (entrada.auto && entrada.auto.pp) def = "INT";
+            }
             elegir(def);
           }
         }
