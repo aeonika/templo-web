@@ -209,7 +209,7 @@
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
       : (linkPago
         ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
-        : (wa ? '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
+        : (wa ? '<a class="btn' + (p.tipo === "servicio" ? " btn-acento" : "") + '" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
     var btnCarrito = (wa && !agotado && p.tipo === "fisico") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
     var stepper = btnCarrito ? '<div class="car-cant s-cant" aria-label="Cantidad"><button type="button" data-cant-menos aria-label="Quitar uno">−</button><span data-cant-n>1</span><button type="button" data-cant-mas aria-label="Agregar uno">+</button></div>' : "";
     var acciones = btnCarrito
@@ -224,7 +224,7 @@
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt=""></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
-      "<p>" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
+      "<p class=\"s-desc\">" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
       precioHtml + stockHtml + coloresHtml + tallesHtml + stockLineaHtml +
       '<div class="s-tarjeta-acciones">' + acciones + '</div></div></article>';
   }
@@ -407,7 +407,7 @@
       rCursos.data.map(function (c) {
         return '<article class="s-tarjeta">' +
           (c.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(c.imagen_url, 600)) + '" alt="">' : "") +
-          '<div class="s-tarjeta-cuerpo"><h3>' + TW.esc(c.titulo) + "</h3><p>" + TW.esc(TW.textoPlano(c.descripcion)) + "</p>" +
+          '<div class="s-tarjeta-cuerpo"><h3>' + TW.esc(c.titulo) + '</h3><p class="s-desc">' + TW.esc(TW.textoPlano(c.descripcion)) + "</p>" +
           (c.precio != null ? '<p class="s-precio">' + TW.precio(c.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
           '<a class="btn btn-acento" href="/curso/' + encodeURIComponent(slug) + "/" + encodeURIComponent(c.slug || c.id) + '">Ver el curso</a>' +
           "</div></article>";
@@ -449,7 +449,7 @@
           : '<span class="s-libro-portada s-libro-tapa"><span>' + TW.esc(d.titulo) + "</span></span>";
         return '<article class="s-libro"><a class="s-libro-escena" href="' + urlDetalle + '" aria-label="' + TW.esc(d.titulo) + '"><span class="s-libro-3d"><span class="s-libro-atras"></span><span class="s-libro-lomo"></span><span class="s-libro-paginas"></span>' + portada + '<span class="s-libro-brillo"></span></span></a>' +
           '<div class="s-libro-info"><h3><a href="' + urlDetalle + '">' + TW.esc(d.titulo) + "</a></h3>" +
-          (d.descripcion ? "<p>" + TW.esc(TW.textoPlano(d.descripcion)) + "</p>" : "") +
+          (d.descripcion ? "<p class=\"s-desc\">" + TW.esc(TW.textoPlano(d.descripcion)) + "</p>" : "") +
           '<p class="s-libro-precio"><span class="s-precio">' + TW.precio(d.precio, TW.monedaNativa(sitio.config)) + "</span>" + estado + "</p>" +
           '<a class="btn" href="' + urlDetalle + '">Ver detalle</a></div></article>';
       }).join("") + "</div>");

@@ -283,7 +283,8 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .s-tarjeta-cuerpo { padding: 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .s-tarjeta h3 { margin: 0; font-size: 19px; }
 .s-tarjeta p { margin: 0; color: var(--muted); font-size: 15px; }
-.s-precio { font-weight: 600; font-size: 17px; }
+.s-precio { font-weight: 700; font-size: 18px; }
+.s-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .s-tipo { font-size: 13px; color: var(--muted); }
 
 .s-lista { display: grid; gap: 14px; }
@@ -1010,8 +1011,8 @@ html[data-maqueta="aurora"] .s-tarjeta:hover img { transform: scale(1.03); box-s
 html[data-maqueta="aurora"] .s-tarjeta-cuerpo { padding: 14px 2px 0; }
 html[data-maqueta="aurora"] .s-tarjeta h3 { font-size: 17px; font-weight: 650; }
 html[data-maqueta="aurora"] .s-tarjeta h3::before { content: none; display: none; }
-html[data-maqueta="aurora"] .s-tarjeta .s-precio { position: absolute; top: 12px; left: 12px; z-index: 2; background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(6px); color: var(--texto); padding: 5px 12px; border-radius: 999px; font-size: 15px; box-shadow: 0 6px 18px -8px rgb(0 0 0 / 50%); }
-html[data-maqueta="aurora"] .s-tarjeta:not(:has(img)) .s-precio { position: static; box-shadow: none; padding: 0; background: none; backdrop-filter: none; }
+html[data-maqueta="aurora"] .s-tarjeta .s-precio { position: absolute; top: 12px; left: 12px; z-index: 2; background: color-mix(in srgb, var(--fondo) 95%, transparent); backdrop-filter: blur(6px); color: var(--texto); padding: 7px 14px; border-radius: 999px; font-size: 17px; font-weight: 800; box-shadow: 0 6px 18px -8px rgb(0 0 0 / 50%); }
+html[data-maqueta="aurora"] .s-tarjeta:not(:has(img)) .s-precio { position: static; box-shadow: none; padding: 0; background: none; backdrop-filter: none; font-size: 20px; font-weight: 800; }
 html[data-maqueta="aurora"] .btn-acento { border-radius: 999px; }
 html[data-maqueta="aurora"] .s-articulo { background: transparent; border: none; box-shadow: none; padding: 4px 0; display: flex; gap: 24px; align-items: stretch; position: relative; cursor: pointer; }
 html[data-maqueta="aurora"] .s-articulo::before { content: ""; position: absolute; inset: -10px -12px; border-radius: 24px; background: transparent; transition: background-color .3s ease; }
