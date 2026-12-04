@@ -1015,7 +1015,7 @@
       if (!sitio || !sitio.mp_conectado) return "";
       return '<div class="mp-pago"><button type="button" class="btn btn-primario mp-pagar">Pagar con Mercado Pago</button>' +
         '<p class="mp-msg s-pagos-nota" hidden></p>' +
-        '<p class="s-pagos-nota">Pago automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+        '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + '</div>';
     },
     avisoRetornoMP: function (sitio) {
       var v = "";
@@ -1088,7 +1088,7 @@
       if (!sitio || !sitio.pp_conectado) return "";
       return '<div class="mp-pago"><button type="button" class="btn btn-primario pp-pagar">Pagar con PayPal</button>' +
         '<p class="pp-msg s-pagos-nota" hidden></p>' +
-        '<p class="s-pagos-nota">Pago internacional automático: se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+        '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + '</div>';
     },
     avisoRetornoPP: function (sitio) {
       var q = null;
@@ -1156,12 +1156,12 @@
       if (auto.mp && pais === (auto.pais || "AR")) {
         h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn mp-pagar">' + TW.logoMetodoHtml("Mercado Pago") + "<span>Pagar con Mercado Pago</span></button>" +
           '<p class="mp-msg s-pagos-nota" hidden></p>' +
-          '<p class="s-pagos-nota">Se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + "</div>";
       }
       if (auto.pp && pais === "INT") {
         h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar">' + TW.logoMetodoHtml("PayPal") + "<span>Pagar con PayPal</span></button>" +
           '<p class="pp-msg s-pagos-nota" hidden></p>' +
-          '<p class="s-pagos-nota">Se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + "</div>";
       }
       return h;
     },
