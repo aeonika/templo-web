@@ -885,9 +885,9 @@
         return '<div class="s-datos-item"><button type="button" class="btn s-pago-btn s-datos-abrir">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span>" + chipDe(m) + '<span class="s-datos-flecha" aria-hidden="true">▾</span></button>' +
           '<div class="s-datos s-datos-detalle" hidden>' +
           '<p class="s-datos-proc"><strong>Cómo pagar con ' + TW.esc(m.servicio || "transferencia") + ":</strong></p>" +
-          '<ol class="s-datos-pasos"><li>Transferí el monto a los datos de acá abajo, desde tu banco o billetera.</li><li>Guardá el comprobante de la transferencia (una captura o el PDF).</li><li>Subilo con el botón «Enviar comprobante» de esta misma ventana: el vendedor lo verifica y tu compra se activa.</li></ol>' +
+          '<ol class="s-datos-pasos"><li>Transferí <strong>' + (Number(ctx && ctx.monto) > 0 ? TW.precio(ctx.monto, TW.monedaNativa(ctx.cfg)) : "el monto") + '</strong> a los datos de acá abajo, desde tu banco o billetera.</li><li>Guardá el comprobante de la transferencia (una captura o el PDF).</li><li>Subilo con el botón «Enviar comprobante» de esta misma ventana: el vendedor lo verifica y tu compra se activa.</li></ol>' +
           (m.datos || []).map(function (d) {
-            return '<p class="s-datos-fila"><span>' + TW.esc(d.etiqueta) + ":</span> <strong>" + TW.esc(d.valor) + "</strong></p>";
+            return '<p class="s-datos-fila"><span>' + TW.esc(d.etiqueta) + ":</span> <strong>" + TW.esc(d.valor) + '</strong><button type="button" class="s-datos-copiar" data-copiar="' + TW.esc(d.valor) + '">Copiar</button></p>';
           }).join("") + eqDe(m) + "</div></div>";
       }).join("") + "</div>" + notasDe(conDatos) : "");
     },
@@ -1153,15 +1153,21 @@
       var auto = entrada && entrada.auto;
       if (!auto) return "";
       var h = "";
+      var baseAuto = (entrada && entrada.ctx) || entrada || {};
+      var montoAuto = Number(baseAuto.monto) > 0 ? baseAuto.monto : 0;
+      var monedaAuto = TW.monedaNativa(baseAuto.cfg);
       if (auto.mp && pais === (auto.pais || "AR")) {
-        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn mp-pagar">' + TW.logoMetodoHtml("Mercado Pago") + "<span>Pagar con Mercado Pago</span></button>" +
+        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn mp-pagar">' + TW.logoMetodoHtml("Mercado Pago") + "<span>Pagar " + (montoAuto ? "<strong>" + TW.precio(montoAuto, monedaAuto) + "</strong> " : "") + "con Mercado Pago</span></button>" +
           '<p class="mp-msg s-pagos-nota" hidden></p>' +
-          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + "</div>";
+          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' +
+          '<p class="mp-seg">🔒 Pago seguro procesado por Mercado Pago: no vemos ni guardamos los datos de tu tarjeta.</p></div>';
       }
       if (auto.pp && pais === "INT") {
-        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar">' + TW.logoMetodoHtml("PayPal") + "<span>Pagar con PayPal</span></button>" +
+        var eqUsd = montoAuto ? TW.equivalente(montoAuto, "USD", baseAuto.cfg) : "";
+        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar">' + TW.logoMetodoHtml("PayPal") + "<span>Pagar " + (eqUsd ? "<strong>" + eqUsd + "</strong> " : "") + "con PayPal</span></button>" +
           '<p class="pp-msg s-pagos-nota" hidden></p>' +
-          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' + "</div>";
+          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' +
+          '<p class="mp-seg">🔒 Pago seguro procesado por PayPal: no vemos ni guardamos los datos de tu tarjeta.</p></div>';
       }
       return h;
     },
@@ -1851,6 +1857,27 @@
     var item = b.closest(".s-datos-item");
     var det = item ? item.querySelector(".s-datos-detalle") : null;
     if (det) { det.hidden = !det.hidden; b.classList.toggle("abierto", !det.hidden); }
+  });
+  // Copiar un dato bancario (alias/CBU) con un toque.
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest(".s-datos-copiar") : null;
+    if (!b) return;
+    var txt = b.getAttribute("data-copiar") || "";
+    function listo() {
+      var antes = b.textContent;
+      b.textContent = "¡Copiado!";
+      setTimeout(function () { b.textContent = antes; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(listo, function () {});
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); listo(); } catch (e) {}
+      ta.remove();
+    }
   });
   try { window.TW.capturarRef(); } catch (e) {}
 })();
