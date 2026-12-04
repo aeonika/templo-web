@@ -426,6 +426,32 @@
         return "";
       } catch (e) { return ""; }
     },
+    // Pais resuelto: si ya llego el pais por IP (via /__pais), manda
+    // ese; mientras tanto, la aproximacion por zona horaria.
+    _paisIp: null,
+    _paisTienda: "",
+    paisActual: function () {
+      return TW._paisIp ? TW._paisIp : TW.paisVisitante();
+    },
+    _consultarPaisIp: function () {
+      if (TW._paisIp !== null || TW._paisConsultando) return;
+      TW._paisConsultando = true;
+      try {
+        fetch("/__pais", { headers: { "accept": "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            TW._paisIp = (d && d.pais) ? String(d.pais).toUpperCase() : "";
+            TW._reconciliarLineasUsd();
+          })
+          .catch(function () { TW._paisIp = ""; });
+      } catch (e) { TW._paisIp = ""; }
+    },
+    _reconciliarLineasUsd: function () {
+      var pais = TW.paisActual(), tienda = TW._paisTienda;
+      var visible = !!pais && !!tienda && pais !== tienda;
+      var lineas = document.querySelectorAll(".s-precio-usd");
+      for (var i = 0; i < lineas.length; i++) lineas[i].style.display = visible ? "" : "none";
+    },
     // Para el visitante extranjero: el equivalente en dolares bajo el
     // precio, como ancla en su moneda. El precio principal NO se toca
     // (es el de la tienda); esto solo aparece si el visitante es de
@@ -433,11 +459,13 @@
     precioDolarHtml: function (sitio, monto) {
       if (!sitio || !sitio.pp_conectado || !(Number(monto) > 0)) return "";
       var paisSitio = ((sitio.config || {}).pais || "").toUpperCase();
-      var pv = TW.paisVisitante();
-      if (!pv || (paisSitio && pv === paisSitio)) return "";
+      TW._paisTienda = paisSitio;
+      TW._consultarPaisIp();
       var eq = TW.equivalente(monto, "USD", sitio.config || {});
       if (!eq) return "";
-      return '<p class="s-precio-usd">\u2248 ' + eq + ' pagando con <img class="s-precio-usd-logo" src="https://www.google.com/s2/favicons?domain=paypal.com&sz=128" alt="" loading="lazy" onerror="this.remove()"> PayPal</p>';
+      var pv = TW.paisActual();
+      var visible = !!pv && paisSitio && pv !== paisSitio;
+      return '<p class="s-precio-usd"' + (visible ? "" : ' style="display:none"') + '>\u2248 ' + eq + ' pagando con <img class="s-precio-usd-logo" src="https://www.google.com/s2/favicons?domain=paypal.com&sz=128" alt="" loading="lazy" onerror="this.remove()"> PayPal</p>';
     },
     // Comprime una imagen en el navegador antes de subirla: la achica al
     // maximo indicado (lado mayor) y la pasa a WebP con calidad 0.82, que
@@ -1447,7 +1475,8 @@
             else if (entrada.auto.mp) def = entrada.auto.pais || "AR";
             else def = "INT";
             if (paisSitio && (metodos.some(function (m) { return (m.pais || "INT") === paisSitio; }) || (entrada.auto && entrada.auto.mp && (entrada.auto.pais || "AR") === paisSitio))) def = paisSitio;
-            var pv = TW.paisVisitante();
+            TW._consultarPaisIp();
+            var pv = TW.paisActual();
             if (pv && paisSitio && pv !== paisSitio) {
               if (metodos.some(function (m) { return (m.pais || "INT") === pv; })) def = pv;
               else if (entrada.auto && entrada.auto.pp) def = "INT";

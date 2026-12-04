@@ -104,6 +104,17 @@ function inyectar(html, m) {
 export default async function middleware(req) {
   try {
     var url = new URL(req.url);
+    // Pais del visitante segun su IP (header que inyecta Vercel): el
+    // navegador lo consulta para decidir la pestana inicial del modal
+    // de pago y si muestra la linea en dolares. Una VPN SI cambia
+    // este pais; la zona horaria del dispositivo, no. Sin cache: el
+    // pais es del visitante, nunca de la pagina.
+    if (url.pathname === "/__pais") {
+      var paisIp = (req.headers.get("x-vercel-ip-country") || "").toUpperCase();
+      return new Response(JSON.stringify({ pais: paisIp }), {
+        headers: { "content-type": "application/json", "cache-control": "private, no-store" }
+      });
+    }
     var partes = url.pathname.split("/").filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
     });
