@@ -395,6 +395,7 @@
       var nom = document.getElementById("splash-nombre");
       if (nom) nom.textContent = sitio.nombre || "";
     },
+    PP_MONEDAS: ["USD", "EUR", "GBP", "MXN", "CAD", "AUD", "BRL", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "ILS", "PHP", "THB", "SGD", "HKD", "NZD", "TWD"],
     // Comprime una imagen en el navegador antes de subirla: la achica al
     // maximo indicado (lado mayor) y la pasa a WebP con calidad 0.82, que
     // se ve igual y pesa mucho menos. Si el resultado pesara mas que el
@@ -1168,10 +1169,13 @@
       }
       if (auto.pp && pais === "INT") {
         var eqUsd = montoAuto ? TW.equivalente(montoAuto, "USD", baseAuto.cfg) : "";
-        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar">' + TW.logoMetodoHtml("PayPal") + "<span>Pagar " + (eqUsd ? "<strong>" + eqUsd + "</strong> " : "") + "con PayPal</span></button>" +
+        var ppEnUsd = TW.PP_MONEDAS.indexOf(monedaAuto) < 0;
+        var ppBloqueado = ppEnUsd && !eqUsd;
+        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar"' + (ppBloqueado ? " disabled" : "") + '>' + TW.logoMetodoHtml("PayPal") + "<span>Pagar " + (eqUsd ? "<strong>" + eqUsd + "</strong> " : "") + "con PayPal</span></button>" +
           '<p class="pp-msg s-pagos-nota" hidden></p>' +
-          '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' +
-          '<p class="mp-seg">🔒 Pago seguro procesado por PayPal: no vemos ni guardamos los datos de tu tarjeta.</p></div>';
+          (ppEnUsd ? '<p class="pp-moneda">💵 PayPal cobra en dólares: ' + (eqUsd ? "el cargo será de <strong>" + eqUsd + "</strong>." : "esta tienda todavía no cargó su cotización en dólares, así que este medio no está disponible por ahora.") + "</p>" : "") +
+          (ppBloqueado ? "" : '<p class="nota-premium"><span class="nota-premium-ico" aria-hidden="true">⚡</span><span class="nota-dorada">Tu pago se acredita en el momento y tu acceso se activa al instante: sin esperas y sin enviar comprobantes.</span></p>' +
+          '<p class="mp-seg">🔒 Pago seguro procesado por PayPal: no vemos ni guardamos los datos de tu tarjeta.</p>') + "</div>";
       }
       return h;
     },

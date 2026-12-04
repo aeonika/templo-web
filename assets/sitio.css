@@ -703,6 +703,8 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .pg-total span { color: color-mix(in srgb, var(--texto) 72%, var(--tarjeta)); font-weight: 600; }
 .pg-total strong { font-size: 1.32rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pg-modal .mp-pago { border: 1px solid var(--borde); background: color-mix(in srgb, var(--acento) 5%, var(--tarjeta)); border-radius: 14px; padding: 12px; margin: 0 0 14px; }
+.pp-moneda { text-align: center; font-size: .92rem; color: color-mix(in srgb, var(--texto) 82%, var(--tarjeta)); margin: 9px 0 0; }
+.pp-pagar[disabled] { opacity: .55; cursor: not-allowed; filter: grayscale(.35); }
 .pg-modal .pg-modal-sub { color: color-mix(in srgb, var(--texto) 72%, var(--tarjeta)); }
 .pg-modal input, .pg-modal select, .pg-modal textarea, .auth-campo input { font-size: 16px; }
 .pg-modal input:focus, .pg-modal select:focus, .pg-modal textarea:focus { outline: 2px solid var(--acento); outline-offset: 0; }
