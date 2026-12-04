@@ -419,7 +419,7 @@
       if (!pv || (paisSitio && pv === paisSitio)) return "";
       var eq = TW.equivalente(monto, "USD", sitio.config || {});
       if (!eq) return "";
-      return '<p class="s-precio-usd">\u2248 ' + eq + " pagando con PayPal</p>";
+      return '<p class="s-precio-usd">\u2248 ' + eq + ' pagando con <img class="s-precio-usd-logo" src="https://www.google.com/s2/favicons?domain=paypal.com&sz=128" alt="" loading="lazy" onerror="this.remove()"> PayPal</p>';
     },
     // Comprime una imagen en el navegador antes de subirla: la achica al
     // maximo indicado (lado mayor) y la pasa a WebP con calidad 0.82, que

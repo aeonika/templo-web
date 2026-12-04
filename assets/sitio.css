@@ -731,7 +731,8 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .s-codigo-af { margin: 14px 0; }
 .s-codigo-toggle { background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: var(--acento); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .s-codigo-cuerpo { margin-top: 8px; }
-.s-precio-usd { color: color-mix(in srgb, var(--texto) 80%, var(--tarjeta)); font-weight: 600; font-size: .98rem; margin: 3px 0 0; }
+.s-precio-usd { color: color-mix(in srgb, var(--texto) 80%, var(--tarjeta)); font-weight: 500; font-size: .9rem; margin: 3px 0 0; }
+.s-precio-usd-logo { width: 18px; height: 18px; vertical-align: -3px; border-radius: 4px; }
 .pg-cta-nota { text-align: center; color: color-mix(in srgb, var(--texto) 78%, var(--tarjeta)); font-size: .92rem; margin: 9px 0 0; }
 .pg-sticky { display: none; }
 @media (max-width: 720px) {
