@@ -308,16 +308,15 @@
     var hayAuto = pagoEnModal && (autoMpT || autoPpT);
     var nombresAuto = [autoMpT ? "Mercado Pago" : null, autoPpT ? "PayPal" : null].filter(Boolean).join(" o ");
     var flujoTxt = modoTurnos === "whatsapp"
-      ? "Elegís el día y la hora y lo terminás de coordinar por WhatsApp."
+      ? "Elegí el día y la hora y terminás de coordinarlo por WhatsApp."
       : (pagoEnModal
         ? (hayAuto
-          ? "Elegís el día y la hora y pagás: con " + nombresAuto + " tu turno se confirma al instante; con comprobante, cuando el dueño lo aprueba."
-          : "Elegís el día y la hora, pagás y enviás el comprobante: el turno se confirma cuando el dueño aprueba tu pago.")
-        : "Elegís el día y la hora y el dueño confirma tu reserva.");
+          ? "Elegí el día y la hora. Con " + nombresAuto + ", tu turno se confirma al instante; con transferencia, cuando se aprueba tu comprobante."
+          : "Elegí el día y la hora, pagá y subí el comprobante: tu turno se confirma cuando el dueño lo aprueba.")
+        : "Elegí el día y la hora: el dueño confirma tu reserva.");
     cuerpo.innerHTML =
       (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</p>" : "") +
       "<p class='t-nota'>" + flujoTxt + "</p>" +
-      "<p class='t-nota t-leyenda'>Los días con contorno tienen horarios disponibles.</p>" +
       (tzDistintoHead ? "<p class='t-nota t-leyenda'>🕐 Los horarios son de " + zonaSitio[1] + "; al elegir un turno, ves el equivalente en tu horario.</p>" : "") +
       "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='m-cal-prev' aria-label='Mes anterior'>‹</button><strong id='m-cal-mes'></strong><button type='button' class='t-cal-nav' id='m-cal-next' aria-label='Mes siguiente'>›</button></div>" +
       "<div class='t-cal-sem'><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>" +

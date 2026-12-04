@@ -1839,6 +1839,7 @@ html[data-maqueta="boutique"] .car-item img { border-radius: 16px; }
 .t-reserva h2 { margin-top: 0; }
 .t-nota { color: var(--muted); }
 .t-dias, .t-horas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.t-horas { margin: 8px 0; }
 .t-form { display: grid; gap: 10px; max-width: 420px; margin-top: 14px; }
 .t-form input { padding: 11px 13px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--fondo); color: inherit; font: inherit; width: 100%; box-sizing: border-box; }
 .t-estado { color: var(--acento); margin: 0; min-height: 1.2em; }
@@ -1846,27 +1847,31 @@ html[data-maqueta="boutique"] .car-item img { border-radius: 16px; }
 .t-completo { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
 
 /* Reserva de turnos: calendario mensual (patron Calendly/Cal.com) */
-.t-cal { max-width: 340px; margin: 10px 0 4px; }
+.t-cal { max-width: 340px; margin: 6px 0 2px; }
 .t-cal-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .t-cal-cab strong { text-transform: capitalize; }
 .t-cal-nav { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--linea, #ddd); background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
 .t-cal-nav:disabled { opacity: .3; cursor: default; }
 .t-cal-sem, .t-cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .t-cal-sem span { text-align: center; font-size: 12px; opacity: .6; padding: 2px 0; }
-.t-cal-dia { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 15px; }
-button.t-cal-dia { border: 1px solid var(--linea, #ddd); background: var(--fondo-2, #f4f4f4); color: inherit; cursor: pointer; font-weight: 700; }
+.t-cal-dia { height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 15px; }
+button.t-cal-dia { border: 1px solid var(--linea, #ddd); background: var(--fondo-2, #f4f4f4); color: inherit; cursor: pointer; font-weight: 700; position: relative; }
+button.t-cal-dia::after { content: ""; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--acento, #b98a1e); }
+button.t-cal-dia.sel::after { background: var(--acento-texto, #fff); }
 button.t-cal-dia:hover { border-color: var(--acento, #b98a1e); }
 button.t-cal-dia.sel { background: var(--acento, #b98a1e); color: #fff; border-color: var(--acento, #b98a1e); }
 button.t-cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento, #b98a1e); }
-.t-cal-dia.off { opacity: .32; }
-.t-cal-vacio { height: 40px; }
-.t-horas-zona h3 { text-transform: capitalize; margin: 14px 0 6px; }
+.t-cal-dia.off { opacity: .45; }
+.t-cal-vacio { height: 34px; }
+.t-horas-zona h3 { text-transform: capitalize; margin: 10px 0 4px; }
+#m-accion { position: sticky; bottom: -22px; background: var(--tarjeta, #fff); padding-top: 10px; border-top: 1px solid var(--borde); margin-top: 6px; }
+#m-accion:empty { padding-top: 0; border-top: none; margin-top: 0; }
 
 /* Modal de reserva de turnos */
 .t-modal-precio { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 2px; }
 .t-leyenda { opacity: .72; font-size: .86rem; }
 .t-modal { position: fixed; inset: 0; z-index: 200; background: rgba(10, 10, 15, .55); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
-.t-modal-caja { background: var(--fondo, #fff); color: var(--texto, #1a1a1a); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 22px 20px 26px; position: relative; }
+.t-modal-caja { background: var(--tarjeta, #fff); color: var(--texto, #1a1a1a); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 20px 22px; position: relative; }
 .t-modal-caja h3 { margin: 0 40px 8px 0; text-transform: capitalize; }
 .t-modal-x { position: absolute; top: 10px; right: 12px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linea, #ddd); background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
 @media (min-width: 640px) { .t-modal { align-items: center; padding: 20px; } .t-modal-caja { border-radius: 18px; } }
