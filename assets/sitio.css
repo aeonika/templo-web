@@ -1889,3 +1889,35 @@ button.t-cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento, #b98a1e); }
 .mp-aviso-ok { background: #e7f6ec; color: #14532d; }
 .mp-aviso-esp { background: #fff7e0; color: #713f12; }
 .mp-aviso-mal { background: #fdecec; color: #7f1d1d; }
+
+/* ================= Landing de ventas por ítem (Opción B) =================
+   Bloques largos de alta conversión que el dueño puede activar por
+   ítem (estilo_pagina = 'landing', solo Premium/Pro): promesa bajo
+   el título, beneficios, qué incluye, testimonios del ítem,
+   garantía en palabras, FAQ y CTA final. Usan los tokens del tema
+   del sitio, así heredan la maqueta y la paleta de cada tienda. */
+.ld-promesa { font-size: 1.22rem; line-height: 1.4; font-weight: 600; color: var(--texto); margin: 6px 0 10px; max-width: 34em; }
+.ld-wrap { display: grid; gap: 14px; margin-top: 26px; }
+.ld-sec { border: 1px solid var(--borde); background: var(--tarjeta); border-radius: var(--radio, 12px); padding: 20px 22px; }
+.ld-sec h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.ld-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+@media (min-width: 721px) { .ld-checks { grid-template-columns: 1fr 1fr; gap: 9px 26px; } }
+.ld-checks li { padding-left: 27px; position: relative; line-height: 1.45; }
+.ld-checks li::before { content: "✓"; position: absolute; left: 2px; top: 0; color: var(--acento); font-weight: 800; }
+.ld-testis { display: grid; gap: 12px; }
+@media (min-width: 721px) { .ld-testis { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+.ld-testi { margin: 0; border: 1px solid var(--borde); border-radius: var(--radio, 12px); padding: 14px 16px; background: color-mix(in srgb, var(--acento) 5%, var(--tarjeta)); }
+.ld-testi blockquote { margin: 0; line-height: 1.5; font-style: italic; }
+.ld-testi figcaption { margin-top: 8px; font-weight: 700; font-size: .92rem; color: var(--muted); }
+.ld-garantia { border-color: color-mix(in srgb, var(--acento) 45%, var(--borde)); background: color-mix(in srgb, var(--acento) 7%, var(--tarjeta)); }
+.ld-garantia-txt p { margin: 0 0 8px; line-height: 1.55; }
+.ld-garantia-txt p:last-child { margin-bottom: 0; }
+.ld-faq { border-top: 1px solid var(--borde); padding: 10px 2px; }
+.ld-faq:last-child { border-bottom: 1px solid var(--borde); }
+.ld-faq summary { cursor: pointer; font-weight: 700; line-height: 1.4; }
+.ld-faq-r { padding: 8px 0 4px; color: var(--muted); line-height: 1.55; }
+.ld-faq-r p { margin: 0 0 6px; }
+.ld-cta { margin-top: 26px; text-align: center; border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde)); background: color-mix(in srgb, var(--acento) 8%, var(--tarjeta)); border-radius: var(--radio, 12px); padding: 26px 20px; }
+.ld-cta-precio { font-size: 1.7rem; font-weight: 800; margin: 0 0 10px; }
+.ld-cta .btn { font-size: 1.05rem; padding: 13px 28px; }
+.ld-cta-nota { margin: 10px 0 0; color: var(--muted); font-size: .92rem; }

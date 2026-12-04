@@ -191,6 +191,24 @@
       codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
     };
   });
+  // Landing de ventas (Opción B): promesa bajo el título, bloques
+  // largos tras las lecciones y CTA final hacia la zona de compra
+  // (solo para quien todavia no tiene acceso).
+  if (TW.esLandingItem(sitio, curso)) {
+    var h1C = main.querySelector(".aula-cabecera h1");
+    var promC = TW.promesaLandingHtml(curso);
+    if (h1C && promC) h1C.insertAdjacentHTML("afterend", promC);
+    var lecC = main.querySelector(".aula-lecciones");
+    var bloquesC = TW.bloquesLandingHtml(curso);
+    if (lecC && bloquesC) lecC.insertAdjacentHTML("afterend", '<div class="ld-wrap">' + bloquesC + "</div>");
+    if (!accesoTotal && !esDueno) {
+      var precioTxtC = curso.precio != null && Number(curso.precio) > 0 ? TW.precio(precioRef != null ? precioRef : curso.precio, TW.monedaNativa(sitio.config)) : "";
+      var anclaC = main.querySelector("#aula-feed") || lecC;
+      if (anclaC) anclaC.insertAdjacentHTML("afterend", TW.ctaFinalLandingHtml(precioTxtC));
+      var btnCtaC = main.querySelector(".ld-ir-arriba");
+      if (btnCtaC) btnCtaC.addEventListener("click", function () { var z = main.querySelector(".aula-estado"); if (z) z.scrollIntoView({ behavior: "smooth", block: "center" }); });
+    }
+  }
   var avisoMpC = TW.avisoRetornoMP(sitio);
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
   var avisoPpC = TW.avisoRetornoPP(sitio);

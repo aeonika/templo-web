@@ -2566,3 +2566,33 @@ alter table documentos add column if not exists precio_usd numeric;
 -- (+ planes_precios_usd). Sin precio cargado para un período, ese
 -- período no se ofrece para ese plan.
 alter table public.solicitudes_planes add column if not exists dias int;
+
+-- ============================================================
+-- 2026-12-04 · Landing de ventas por ítem (Opción B)
+-- Cada producto/servicio, curso o documento puede elegir
+-- estilo_pagina = 'landing' en vez de la clásica: página larga de
+-- alta conversión (promesa, beneficios, qué incluye, testimonios
+-- del ítem, garantía en palabras y FAQ) con los campos landing_*.
+-- Solo se aplica en sitios Premium/Pro (lo controla el renderer);
+-- la clásica sigue siendo la predeterminada.
+alter table public.productos add column if not exists estilo_pagina text not null default 'clasica';
+alter table public.productos add column if not exists landing_promesa text;
+alter table public.productos add column if not exists landing_beneficios text;
+alter table public.productos add column if not exists landing_incluye text;
+alter table public.productos add column if not exists landing_garantia text;
+alter table public.productos add column if not exists landing_faq text;
+alter table public.productos add column if not exists landing_testimonios text;
+alter table public.cursos add column if not exists estilo_pagina text not null default 'clasica';
+alter table public.cursos add column if not exists landing_promesa text;
+alter table public.cursos add column if not exists landing_beneficios text;
+alter table public.cursos add column if not exists landing_incluye text;
+alter table public.cursos add column if not exists landing_garantia text;
+alter table public.cursos add column if not exists landing_faq text;
+alter table public.cursos add column if not exists landing_testimonios text;
+alter table public.documentos add column if not exists estilo_pagina text not null default 'clasica';
+alter table public.documentos add column if not exists landing_promesa text;
+alter table public.documentos add column if not exists landing_beneficios text;
+alter table public.documentos add column if not exists landing_incluye text;
+alter table public.documentos add column if not exists landing_garantia text;
+alter table public.documentos add column if not exists landing_faq text;
+alter table public.documentos add column if not exists landing_testimonios text;

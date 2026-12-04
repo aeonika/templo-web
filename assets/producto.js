@@ -233,6 +233,28 @@
       codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
     };
   });
+  // Landing de ventas (Opción B): promesa bajo el título, bloques
+  // largos tras el detalle clásico y CTA final que vuelve a la compra
+  // (con turnos, abre el calendario directamente).
+  if (TW.esLandingItem(sitio, p)) {
+    var infoP = main.querySelector(".s-detalle-info");
+    var h1P = infoP ? infoP.querySelector("h1") : null;
+    var promP = TW.promesaLandingHtml(p);
+    if (h1P && promP) h1P.insertAdjacentHTML("afterend", promP);
+    var detP = main.querySelector(".s-detalle");
+    var bloquesP = TW.bloquesLandingHtml(p);
+    if (detP && bloquesP) detP.insertAdjacentHTML("afterend", '<div class="ld-wrap">' + bloquesP + "</div>");
+    if (detP && !agotado) {
+      var precioTxtP = Number(p.precio) > 0 ? TW.precio(precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), TW.monedaNativa(sitio.config)) : "";
+      var wrapP = main.querySelector(".ld-wrap");
+      (wrapP || detP).insertAdjacentHTML("afterend", TW.ctaFinalLandingHtml(precioTxtP));
+      var btnCtaP = main.querySelector(".ld-ir-arriba");
+      if (btnCtaP) btnCtaP.addEventListener("click", function () {
+        if (conTurnos) { abrirModalTurnos(); return; }
+        if (infoP) infoP.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
   var btnDesc = document.getElementById("prod-descargar");
   if (btnDesc) {
     btnDesc.addEventListener("click", async function () {

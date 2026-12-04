@@ -136,6 +136,22 @@
       codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
     };
   });
+  // Landing de ventas (Opción B): promesa bajo el título, bloques
+  // largos al final de la ficha y CTA final hacia la compra (solo
+  // para quien todavia no compro).
+  if (TW.esLandingItem(sitio, doc)) {
+    var h1D = main.querySelector("h1");
+    var promD = TW.promesaLandingHtml(doc);
+    if (h1D && promD) h1D.insertAdjacentHTML("afterend", promD);
+    var contD = main.querySelector("section .contenedor");
+    var bloquesD = TW.bloquesLandingHtml(doc);
+    if (contD && bloquesD) contD.insertAdjacentHTML("beforeend", '<div class="ld-wrap">' + bloquesD + "</div>");
+    if (contD && !gratis && !acceso) {
+      contD.insertAdjacentHTML("beforeend", TW.ctaFinalLandingHtml(TW.precio(precioRef != null ? precioRef : doc.precio, TW.monedaNativa(sitio.config))));
+      var btnCtaD = main.querySelector(".ld-ir-arriba");
+      if (btnCtaD) btnCtaD.addEventListener("click", function () { var z = main.querySelector(".s-detalle-info") || main.querySelector("section"); if (z) z.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    }
+  }
   var avisoMpD = TW.avisoRetornoMP(sitio);
   if (avisoMpD) main.insertAdjacentHTML("afterbegin", avisoMpD);
   var avisoPpD = TW.avisoRetornoPP(sitio);

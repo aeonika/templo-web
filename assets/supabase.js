@@ -919,6 +919,45 @@
       meses = Number(meses) || 1;
       return meses === 1 ? " /mes" : meses === 12 ? " /año" : (" / " + meses + " meses");
     },
+    // ---------- Landing de ventas por ítem (Opción B, 2026-12-04) ----------
+    // Página larga de alta conversión ELEGIBLE por ítem en el panel
+    // («Estilo de página: Landing de ventas»); solo se aplica en
+    // sitios Premium/Pro y nunca reemplaza a la clásica por defecto.
+    esLandingItem: function (sitio, item) {
+      return !!(item && item.estilo_pagina === "landing" && sitio && (sitio.plan === "premium" || sitio.plan === "pro"));
+    },
+    promesaLandingHtml: function (item) {
+      return item && item.landing_promesa ? '<p class="ld-promesa">' + TW.esc(item.landing_promesa) + "</p>" : "";
+    },
+    bloquesLandingHtml: function (item) {
+      if (!item) return "";
+      var lineas = function (t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
+      var bloques = function (t) { return String(t || "").split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean); };
+      var h = "";
+      var ben = lineas(item.landing_beneficios);
+      if (ben.length) h += '<section class="ld-sec"><h2>Beneficios</h2><ul class="ld-checks">' + ben.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
+      var inc = lineas(item.landing_incluye);
+      if (inc.length) h += '<section class="ld-sec"><h2>Qué incluye</h2><ul class="ld-checks">' + inc.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
+      var tes = bloques(item.landing_testimonios);
+      if (tes.length) h += '<section class="ld-sec"><h2>Lo que dicen quienes ya lo probaron</h2><div class="ld-testis">' + tes.map(function (b) {
+        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        var autor = ls.length > 1 ? ls[ls.length - 1] : "";
+        var texto = ls.length > 1 ? ls.slice(0, -1).join(" ") : (ls[0] || "");
+        return '<figure class="ld-testi"><blockquote>' + TW.esc(texto) + "</blockquote>" + (autor ? "<figcaption>" + TW.esc(autor) + "</figcaption>" : "") + "</figure>";
+      }).join("") + "</div></section>";
+      if (item.landing_garantia) h += '<section class="ld-sec ld-garantia"><h2>\u{1F6E1}️ Garantía</h2><div class="ld-garantia-txt">' + TW.textoRico(item.landing_garantia) + "</div></section>";
+      var faq = bloques(item.landing_faq);
+      if (faq.length) h += '<section class="ld-sec"><h2>Preguntas frecuentes</h2>' + faq.map(function (b) {
+        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        var preg = ls[0] || "";
+        var resp = ls.slice(1).join("\n");
+        return '<details class="ld-faq"><summary>' + TW.esc(preg) + "</summary>" + (resp ? '<div class="ld-faq-r">' + TW.textoRico(resp) + "</div>" : "") + "</details>";
+      }).join("") + "</section>";
+      return h;
+    },
+    ctaFinalLandingHtml: function (precioTxt) {
+      return '<section class="ld-cta">' + (precioTxt ? '<p class="ld-cta-precio">' + TW.esc(precioTxt) + "</p>" : "") + '<button type="button" class="btn btn-acento ld-ir-arriba">Quiero empezar ahora</button><p class="ld-cta-nota">Acceso inmediato al confirmarse el pago.</p></section>';
+    },
     planLimite: function (sitio, tabla) {
       var l = TW.cfgPlan((sitio && sitio.plan) || "premium").limites || {};
       var v = l[tabla];
