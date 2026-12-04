@@ -3496,7 +3496,7 @@
     var metodosSitio = TW.metodosDeSitio(configSitio);
     cont.innerHTML =
       "<div class='p-bloque c-resumen'>" +
-        "<div class='c-url'><span class='c-url-texto'>" + esc(urlAbsoluta) + "</span>" +
+        "<div class='c-url'><span class='c-url-texto'>" + esc(urlAbsoluta).replace(/\//g, "/<wbr>") + "</span>" +
         "<button class='btn btn-fantasma btn-chico' type='button' id='c-copiar'>Copiar</button>" +
         "<a class='btn btn-fantasma btn-chico' href='" + urlSitio + "' target='_blank' rel='noopener'>Abrir</a>" +
         "<span class='c-plan" + (sitio.plan === "premium" ? " c-plan-premium" : "") + "'>Plan " + esc(sitio.plan) + "</span>" +
@@ -3577,7 +3577,7 @@
       "<input type='text' name='og_imagen_url' id='c-og' class='c-url-input' value='" + esc(sitio.og_imagen_url || "") + "' placeholder='https://…' hidden>" +
       "<span class='c-ayuda' id='c-og-estado'>Tamaño sugerido: 1200 × 630 px. Solo se usa en las vistas previas: no cambia la portada de tu sitio.</span></div></div>" +
       "<div class='p-bloque'><h3>Dirección de tu sitio</h3>" +
-      "<p class='p-ayuda'>Tu dirección es <b>" + esc(urlAbsoluta) + "</b>. Cambiar la última parte es posible, pero tiene consecuencias: el botón de cambiar primero te muestra las advertencias.</p>" +
+      "<p class='p-ayuda'>Tu dirección es <b>" + esc(urlAbsoluta).replace(/\//g, "/<wbr>") + "</b>. Cambiar la última parte es posible, pero tiene consecuencias: el botón de cambiar primero te muestra las advertencias.</p>" +
       "<div class='c-dir-fila'><input type='text' id='c-slug-nuevo' value='" + esc(sitio.slug) + "' pattern='[a-z0-9-]{3,40}' autocomplete='off' readonly>" +
       "<button class='p-slug-lapiz' type='button' data-slug-lapiz data-slug-info='sitio' title='Editar la dirección' aria-label='Editar la dirección'>" + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' + "</button>" +
       "<button class='btn btn-fantasma' type='button' id='c-slug-revisar'>Cambiar dirección…</button></div>" +
