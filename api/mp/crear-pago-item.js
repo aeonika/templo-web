@@ -65,6 +65,10 @@ module.exports = async function (req, res) {
     if (!esCobrable(p, cfg)) {
       return res.status(400).json({ error: "Este ítem no se paga por anticipado." });
     }
+    if (p.pago_auto === false) {
+      return res.status(400).json({ error: "Este ítem no acepta pago automático: pagalo con los métodos de la tienda." });
+    }
+    
     if (turnoId) {
       if (p.tipo !== "servicio") return res.status(400).json({ error: "Este ítem no usa turnos" });
       const { data: t } = await admin.from("turnos").select("id, estado")
@@ -82,17 +86,25 @@ module.exports = async function (req, res) {
     itemSlug = p.slug || p.id;
     columna = "producto_id";
   } else if (tipo === "curso") {
-    const { data: c } = await admin.from("cursos").select("id, titulo, precio, slug")
+    const { data: c } = await admin.from("cursos").select("id, titulo, precio, slug, pago_auto")
       .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
     if (!c) return res.status(404).json({ error: "Curso inexistente" });
+    if (c.pago_auto === false) {
+      return res.status(400).json({ error: "Este ítem no acepta pago automático: pagalo con los métodos de la tienda." });
+    }
+    
     precio = c.precio != null ? Number(c.precio) : 0;
     titulo = c.titulo || "Curso";
     itemSlug = c.slug || c.id;
     columna = "curso_id";
   } else {
-    const { data: d } = await admin.from("documentos").select("id, titulo, precio, slug")
+    const { data: d } = await admin.from("documentos").select("id, titulo, precio, slug, pago_auto")
       .eq("id", itemId).eq("sitio_id", sitioId).maybeSingle();
     if (!d) return res.status(404).json({ error: "Documento inexistente" });
+    if (d.pago_auto === false) {
+      return res.status(400).json({ error: "Este ítem no acepta pago automático: pagalo con los métodos de la tienda." });
+    }
+    
     precio = d.precio != null ? Number(d.precio) : 0;
     titulo = d.titulo || "Documento";
     itemSlug = d.slug || d.id;

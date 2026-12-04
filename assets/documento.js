@@ -92,19 +92,27 @@
   }
 
   var pagosHtml = "";
-  var comprobanteHtml = "";
   if (!gratis && !acceso) {
     var metodos = TW.metodosEfectivos(doc, sitio.config);
-    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, { monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config });
-    if (usuario) {
-      comprobanteHtml = TW.bloqueMP(sitio) + TW.bloquePP(sitio) + '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
+    // Un solo boton «Pagar»: dentro del modal van las opciones
+    // automaticas (MP en el pais de la tienda, PayPal en
+    // Internacional), los metodos manuales y el comprobante.
+    var compDocHtml = usuario
+      ? '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
-        '<p class="s-comp-estado" id="comp-estado"></p></div>';
-    } else {
-      comprobanteHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
-    }
+        '<p class="s-comp-estado" id="comp-estado"></p></div>'
+      : '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, {
+      monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config,
+      auto: {
+        mp: !!sitio.mp_conectado && doc.pago_auto !== false,
+        pp: !!sitio.pp_conectado && doc.pago_auto !== false,
+        pais: (sitio.config && sitio.config.pais) || "AR"
+      },
+      comprobante: compDocHtml
+    });
   }
 
   var infoDoc =
@@ -114,7 +122,7 @@
     (precioRef != null && !gratis ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + campoCodigoHtml +
     (acceso && !gratis ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
     '<div class="s-detalle-acciones">' + accionesHtml + "</div>" +
-    pagosHtml + comprobanteHtml;
+    pagosHtml;
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/' + encodeURIComponent(slug) + '#documentos">← Todos los documentos</a></p>' +
@@ -122,23 +130,16 @@
       ? '<div class="s-detalle"><div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="ddoc-fondo"></div><img class="s-detalle-img" id="ddoc-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(doc.imagen_url, 900)) + '" alt=""></div><button type="button" class="s-lupa" id="ddoc-lupa" aria-label="Ver imagen en tamano completo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button></div><div class="s-detalle-info">' + infoDoc + "</div></div>"
       : infoDoc) +
     "</div></section>";
-  TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  TW.conectarZonaPago(main.querySelector(".pg"), sitio.config && sitio.config.pais, function () {
+    return {
+      sitio_id: sitio.id, tipo: "documento", item_id: doc.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
   var avisoMpD = TW.avisoRetornoMP(sitio);
   if (avisoMpD) main.insertAdjacentHTML("afterbegin", avisoMpD);
   var avisoPpD = TW.avisoRetornoPP(sitio);
   if (avisoPpD) main.insertAdjacentHTML("afterbegin", avisoPpD);
-  TW.conectarBloqueMP(main, function () {
-    return {
-      sitio_id: sitio.id, tipo: "documento", item_id: doc.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
-  TW.conectarBloquePP(main, function () {
-    return {
-      sitio_id: sitio.id, tipo: "documento", item_id: doc.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
   try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();
   function abrirVisorDoc() { if (TW.lightbox) TW.lightbox([TW.imgUrl(doc.imagen_url, 1600)], 0); }

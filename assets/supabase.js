@@ -917,20 +917,24 @@
     // icono, junto con las instrucciones del item.
     htmlPagosInteractivo: function (metodos, paisSitio, instrucciones, ctx) {
       metodos = metodos || [];
-      if (!metodos.length && !instrucciones) return "";
+      var auto = (ctx && ctx.auto) || null;
+      var hayAuto = !!(auto && (auto.mp || auto.pp));
+      if (!metodos.length && !instrucciones && !hayAuto && !(ctx && ctx.comprobante)) return "";
       TW._pagos = TW._pagos || {};
       TW._pgN = (TW._pgN || 0) + 1;
       var clave = "pg" + TW._pgN;
-      TW._pagos[clave] = { metodos: metodos, ctx: ctx || null };
+      TW._pagos[clave] = { metodos: metodos, ctx: ctx || null, auto: auto };
       var paises = [];
       metodos.forEach(function (m) { var p = m.pais || "INT"; if (paises.indexOf(p) === -1) paises.push(p); });
+      if (auto && auto.mp) { var pMp = auto.pais || "AR"; if (paises.indexOf(pMp) === -1) paises.push(pMp); }
+      if (auto && auto.pp && paises.indexOf("INT") === -1) paises.push("INT");
       paises.sort(function (a, b) {
         var pa = a === (paisSitio || "AR") ? 0 : (a === "INT" ? 2 : 1);
         var pb = b === (paisSitio || "AR") ? 0 : (b === "INT" ? 2 : 1);
         return pa - pb;
       });
       return '<div class="s-pagos pg" data-pg="' + clave + '">' +
-        '<button class="btn btn-acento pg-abrir" type="button">' + (metodos.length ? "Pagar" : "Cómo pagar") + "</button>" +
+        '<button class="btn btn-acento pg-abrir" type="button">' + ((metodos.length || hayAuto) ? "Pagar" : "Cómo pagar") + "</button>" +
         '<div class="pg-modal-fondo" hidden><div class="pg-modal" role="dialog" aria-modal="true" aria-label="Métodos de pago">' +
         '<div class="pg-modal-cab"><p class="s-pagos-t">Cómo pagar</p>' +
         '<button class="pg-cerrar" type="button" aria-label="Cerrar">✕</button></div>' +
@@ -939,6 +943,7 @@
           : (paises.length === 1 ? '<p class="pg-modal-sub">Pagás desde ' + TW.esc(TW.nombrePais(paises[0])) + ":</p>" : "")) +
         '<div class="pg-metodos"></div>' +
         (instrucciones ? '<p class="s-pagos-nota">' + TW.esc(instrucciones) + "</p>" : "") +
+        (ctx && ctx.comprobante ? '<div class="pg-comp">' + ctx.comprobante + "</div>" : "") +
         "</div></div></div>";
     },
     // Festejo con confeti LOCALIZADO junto al aviso de pago
@@ -1138,6 +1143,55 @@
         }
       });
     },
+    // Botones de pago automatico dentro del modal de pago, en el
+    // grupo del pais que corresponde: Mercado Pago en el pais de la
+    // tienda (su cuenta es de ese pais) y PayPal en Internacional.
+    autoHtmlPara: function (entrada, pais) {
+      var auto = entrada && entrada.auto;
+      if (!auto) return "";
+      var h = "";
+      if (auto.mp && pais === (auto.pais || "AR")) {
+        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn mp-pagar">' + TW.logoMetodoHtml("Mercado Pago") + "<span>Pagar con Mercado Pago</span></button>" +
+          '<p class="mp-msg s-pagos-nota" hidden></p>' +
+          '<p class="s-pagos-nota">Se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+      }
+      if (auto.pp && pais === "INT") {
+        h += '<p class="s-pagos-sub">Pago automático</p><div class="mp-pago"><button type="button" class="btn s-pago-btn pp-pagar">' + TW.logoMetodoHtml("PayPal") + "<span>Pagar con PayPal</span></button>" +
+          '<p class="pp-msg s-pagos-nota" hidden></p>' +
+          '<p class="s-pagos-nota">Se acredita en el momento y tu acceso se activa solo, sin esperar la revisión del comprobante.</p></div>';
+      }
+      return h;
+    },
+    // Cablea una zona de pago unificada: el modal (paises y metodos)
+    // mas los botones automaticos que se pintan dentro de el. Los
+    // botones automaticos se escuchan por delegacion porque el modal
+    // los vuelve a pintar cada vez que cambia el pais elegido.
+    conectarZonaPago: function (contenedor, paisSitio, armarDatos) {
+      if (!contenedor) return;
+      TW.conectarPagosInteractivo(contenedor, paisSitio);
+      if (!armarDatos || contenedor.dataset.zp) return;
+      contenedor.dataset.zp = "1";
+      contenedor.addEventListener("click", async function (ev) {
+        var bMp = ev.target.closest ? ev.target.closest(".mp-pagar") : null;
+        var bPp = ev.target.closest ? ev.target.closest(".pp-pagar") : null;
+        var btn = bMp || bPp;
+        if (!btn || btn.disabled) return;
+        var wrap = btn.closest(".mp-pago");
+        var msg = wrap ? wrap.querySelector(bMp ? ".mp-msg" : ".pp-msg") : null;
+        var original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = "<span>" + (bMp ? "Abriendo Mercado Pago…" : "Abriendo PayPal…") + "</span>";
+        if (msg) { msg.hidden = true; msg.textContent = ""; }
+        try {
+          if (bMp) await TW.pagarConMP(armarDatos());
+          else await TW.pagarConPP(armarDatos());
+        } catch (e) {
+          if (msg) { msg.hidden = false; msg.textContent = e.message; }
+          btn.disabled = false;
+          btn.innerHTML = original;
+        }
+      });
+    },
     conectarPagosInteractivo: function (contenedor, paisSitio) {
       if (!contenedor) return;
       var abrir = contenedor.querySelector(".pg-abrir");
@@ -1150,15 +1204,30 @@
       var botones = fondo.querySelectorAll(".pg-pais");
       function elegir(p) {
         botones.forEach(function (b) { b.classList.toggle("activo", b.dataset.pais === p); });
-        if (destino) destino.innerHTML = TW.htmlMetodosGrupo(metodos.filter(function (m) { return (m.pais || "INT") === p; }), ctx);
+        if (destino) {
+          var delPais = metodos.filter(function (m) { return (m.pais || "INT") === p; });
+          var autoH = TW.autoHtmlPara(entrada, p);
+          destino.innerHTML = autoH +
+            (autoH && delPais.length ? '<p class="s-pagos-sub">O con los métodos de la tienda</p>' : "") +
+            TW.htmlMetodosGrupo(delPais, ctx);
+        }
       }
       function cerrar() { fondo.hidden = true; document.body.style.overflow = ""; }
       abrir.addEventListener("click", function () {
         fondo.hidden = false;
         document.body.style.overflow = "hidden";
-        if (destino && !destino.innerHTML && metodos.length) {
-          var def = (paisSitio && metodos.some(function (m) { return (m.pais || "INT") === paisSitio; })) ? paisSitio : (botones.length ? botones[0].dataset.pais : (metodos[0].pais || "INT"));
-          elegir(def);
+        if (destino && !destino.innerHTML) {
+          var hayAuto = !!(entrada.auto && (entrada.auto.mp || entrada.auto.pp));
+          if (metodos.length || hayAuto) {
+            var def;
+            if (botones.length) def = botones[0].dataset.pais;
+            else if (metodos.length && paisSitio && metodos.some(function (m) { return (m.pais || "INT") === paisSitio; })) def = paisSitio;
+            else if (metodos.length) def = metodos[0].pais || "INT";
+            else if (entrada.auto.mp) def = entrada.auto.pais || "AR";
+            else def = "INT";
+            if (paisSitio && (metodos.some(function (m) { return (m.pais || "INT") === paisSitio; }) || (entrada.auto && entrada.auto.mp && (entrada.auto.pais || "AR") === paisSitio))) def = paisSitio;
+            elegir(def);
+          }
         }
       });
       var btnCerrar = fondo.querySelector(".pg-cerrar");

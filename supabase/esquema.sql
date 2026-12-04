@@ -2502,3 +2502,11 @@ create unique index if not exists solicitudes_planes_pp_orden_uniq
 alter table public.articulos add column if not exists seo_titulo text;
 alter table public.articulos add column if not exists seo_descripcion text;
 alter table public.articulos add column if not exists og_imagen_url text;
+
+-- 2026-12-04: pago automatico (MP/PayPal de la tienda) OPCIONAL por item.
+-- Ademas la zona de pago publica se unifico: un solo boton «Pagar» cuyo
+-- modal despliega las opciones (automatico por pais + manuales +
+-- comprobante); el servidor rechaza el pago automatico si esta apagado.
+alter table public.productos add column if not exists pago_auto boolean not null default true;
+alter table public.cursos add column if not exists pago_auto boolean not null default true;
+alter table public.documentos add column if not exists pago_auto boolean not null default true;

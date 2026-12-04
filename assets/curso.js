@@ -96,29 +96,44 @@
   // ambos, segun curso.pagos_modo (Panel > Cursos). Con las
   // instrucciones de pago del curso, si las cargo.
   var metodosCurso = TW.metodosEfectivos(curso, sitio.config);
-  var mediosHtml = TW.htmlPagosInteractivo(metodosCurso, sitio.config && sitio.config.pais, curso.instrucciones_pago, { monto: precioRef != null ? precioRef : Number(curso.precio), cfg: sitio.config });
   // Formulario para enviar el comprobante de pago (lo revisa el maestro
   // en su panel, seccion Comprobantes; al aprobarlo se activa el acceso).
+  // Va DENTRO del modal de pago, como cierre de la opcion manual.
   var comprobanteHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
     '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
     '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
     '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
     '<p class="s-comp-estado" id="comp-estado"></p></div>';
+  var compZonaHtml = usuario ? comprobanteHtml :
+    '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+  // Un solo boton «Pagar»: el modal despliega las opciones — Mercado
+  // Pago automatico en el pais de la tienda, PayPal automatico en
+  // Internacional, los metodos manuales de cada pais y el comprobante.
+  var mediosHtml = TW.htmlPagosInteractivo(metodosCurso, sitio.config && sitio.config.pais, curso.instrucciones_pago, {
+    monto: precioRef != null ? precioRef : Number(curso.precio), cfg: sitio.config,
+    auto: {
+      mp: !!sitio.mp_conectado && curso.pago_auto !== false,
+      pp: !!sitio.pp_conectado && curso.pago_auto !== false,
+      pais: (sitio.config && sitio.config.pais) || "AR"
+    },
+    comprobante: compZonaHtml
+  });
   var estadoHtml;
   if (esDueno) {
     estadoHtml = "<p>Estás viendo tu propio curso, con acceso completo.</p>";
   } else if (accesoTotal) {
     estadoHtml = "<p>Tenés acceso completo a este curso.</p>";
   } else if (suscripcion && suscripcion.estado === "pendiente") {
-    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml + TW.bloqueMP(sitio) + TW.bloquePP(sitio) + comprobanteHtml;
+    estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml;
   } else if (!usuario) {
     estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
       '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '">Ingresar</a>' +
-      (TW.linkPagoEfectivo(curso) ? '<a class="btn" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "");
+      (TW.linkPagoEfectivo(curso) ? '<a class="btn" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
+      mediosHtml;
   } else {
     estadoHtml = "<p>Todavía no estás suscripto a este curso.</p>" +
       (TW.linkPagoEfectivo(curso) ? '<a class="btn btn-acento" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
-      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + TW.bloqueMP(sitio) + TW.bloquePP(sitio) + comprobanteHtml;
+      '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml;
   }
 
   var progresoHtml = "";
@@ -152,24 +167,16 @@
     "</div>" +
     '<div id="aula-feed"></div>' +
     "</div></section>";
-  TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  TW.conectarZonaPago(main.querySelector(".pg"), sitio.config && sitio.config.pais, function () {
+    return {
+      sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
   var avisoMpC = TW.avisoRetornoMP(sitio);
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);
   var avisoPpC = TW.avisoRetornoPP(sitio);
   if (avisoPpC) main.insertAdjacentHTML("afterbegin", avisoPpC);
-  TW.conectarBloqueMP(main, function () {
-    return {
-      sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
-  TW.conectarBloquePP(main, function () {
-    return {
-      sitio_id: sitio.id, tipo: "curso", item_id: curso.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
-
   var btnSol = document.getElementById("btn-solicitar");
   if (btnSol) {
     btnSol.addEventListener("click", async function () {

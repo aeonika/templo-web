@@ -153,22 +153,39 @@
       accesoCompra = !!(raccP && raccP.data);
     }
   }
-  var pagosHtml = "";
-  if (Number(p.precio) > 0 && cobrable) {
-    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, { monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config });
-  }
-  var comprobanteHtml = "";
+  // El comprobante (o su variante por WhatsApp) cierra el modal de
+  // pago como paso de la opcion manual; las opciones automaticas
+  // (MP / PayPal) viven en los grupos de pais del mismo modal.
+  var compProdHtml = "";
   if (Number(p.precio) > 0 && cobrable) {
     if (usuario) {
-      comprobanteHtml = TW.bloqueMP(sitio) + TW.bloquePP(sitio) + '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
+      compProdHtml = '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste? Enviá tu comprobante:</p>' +
         '<div class="s-comp-fila"><input type="file" id="comp-file" accept="image/*,.pdf">' +
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
         (esDigitalPago ? '<p class="s-pagos-nota">La aprobación puede tardar: el vendedor verifica cada comprobante a mano. Cuando se apruebe, tu descarga se habilita en esta misma página.</p>' : "") +
         '<p class="s-comp-estado" id="comp-estado"></p></div>';
     } else {
-      comprobanteHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+      compProdHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     }
+  }
+  var gestionWa = esDigitalPago && !accesoCompra && !!(sitio.config && sitio.config.gestion_whatsapp) && !!sitio.whatsapp;
+  var comprobanteFinal = gestionWa
+    ? '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste?</p>' +
+      '<a class="btn btn-acento" href="https://wa.me/' + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, pagué el producto digital «" + p.nombre + "». Te envío el comprobante.") + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>' +
+      '<p class="s-pagos-nota">El vendedor verifica tu pago y te entrega el producto por WhatsApp.</p></div>'
+    : compProdHtml;
+  var pagosHtml = "";
+  if (Number(p.precio) > 0 && cobrable) {
+    pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
+      monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config,
+      auto: {
+        mp: !!sitio.mp_conectado && p.pago_auto !== false,
+        pp: !!sitio.pp_conectado && p.pago_auto !== false,
+        pais: (sitio.config && sitio.config.pais) || "AR"
+      },
+      comprobante: comprobanteFinal
+    });
   }
   var modoTurnos = p.turnos_modo || "pago";
   var conTurnos = p.tipo === "servicio" && !!p.turnos && modoTurnos !== "directo";
@@ -191,19 +208,13 @@
     descargaHtml = (Number(p.precio) > 0 ? '<p><span class="s-badge">Ya es tuyo</span></p>' : "") +
       '<div class="s-detalle-acciones"><button class="btn btn-acento" id="prod-descargar" type="button">Descargar</button></div>';
   }
-  var gestionWa = esDigitalPago && !accesoCompra && !!(sitio.config && sitio.config.gestion_whatsapp) && !!sitio.whatsapp;
-  var comprobanteFinal = gestionWa
-    ? '<div class="s-comp"><p class="s-pagos-t">¿Ya pagaste?</p>' +
-      '<a class="btn btn-acento" href="https://wa.me/' + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, pagué el producto digital «" + p.nombre + "». Te envío el comprobante.") + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>' +
-      '<p class="s-pagos-nota">El vendedor verifica tu pago y te entrega el producto por WhatsApp.</p></div>'
-    : comprobanteHtml;
   var bloqueCompra = conTurnos
     ? '<div class="s-detalle-acciones">' + accionHtml + "</div>"
     : descargaHtml
     ? descargaHtml
     : esDigitalPago
-      ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "") + comprobanteFinal
-      : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml + comprobanteHtml;
+      ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "")
+      : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml;
   var turnosHtml = "";
   main.innerHTML =
     '<section class="s-seccion"><div class="contenedor">' +
@@ -214,7 +225,12 @@
     precioHtml + stockHtml + stockLineaDet + coloresHtml + tallesHtml +
     bloqueCompra +
     "</div></div></div></section>" + turnosHtml;
-  TW.conectarPagosInteractivo(main.querySelector(".pg"), sitio.config && sitio.config.pais);
+  TW.conectarZonaPago(main.querySelector(".pg"), sitio.config && sitio.config.pais, function () {
+    return {
+      sitio_id: sitio.id, tipo: "producto", item_id: p.id,
+      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
+    };
+  });
   var btnDesc = document.getElementById("prod-descargar");
   if (btnDesc) {
     btnDesc.addEventListener("click", async function () {
@@ -290,30 +306,25 @@
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + "</strong></p>" +
           "<p><strong>Cómo se reserva:</strong> 1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.</p>" +
           "<div id='m-pagos'></div>" +
-          TW.bloqueMP(sitio) +
-          TW.bloquePP(sitio) +
           "<div class='s-comp'><div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
           "<input type='tel' id='m-comp-wa' placeholder='Tu WhatsApp (con código de área)'>" +
           "<button class='btn btn-acento' id='m-comp-enviar' type='button'>Enviar comprobante y solicitar el turno</button></div>" +
           "<p class='s-comp-estado' id='m-comp-estado'></p></div>";
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
-        zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, { monto: Number(p.precio), cfg: sitio.config });
-        TW.conectarPagosInteractivo(zonaPagos.querySelector(".pg"), sitio.config && sitio.config.pais);
-        TW.conectarBloqueMP(zonaAccion, function () {
-          var waMp = zonaAccion.querySelector("#m-comp-wa").value.trim();
-          if (waMp.replace(/\D/g, "").length < 8) throw new Error("Dejá un WhatsApp válido para que te confirmen el turno.");
-          return {
-            sitio_id: sitio.id, tipo: "producto", item_id: p.id,
-            turno_id: selTurno ? selTurno.id : null, whatsapp: waMp,
-            codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-          };
+        zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
+          monto: Number(p.precio), cfg: sitio.config,
+          auto: {
+            mp: !!sitio.mp_conectado && p.pago_auto !== false,
+            pp: !!sitio.pp_conectado && p.pago_auto !== false,
+            pais: (sitio.config && sitio.config.pais) || "AR"
+          }
         });
-        TW.conectarBloquePP(zonaAccion, function () {
-          var waPp = zonaAccion.querySelector("#m-comp-wa").value.trim();
-          if (waPp.replace(/\D/g, "").length < 8) throw new Error("Dejá un WhatsApp válido para que te confirmen el turno.");
+        TW.conectarZonaPago(zonaPagos.querySelector(".pg"), sitio.config && sitio.config.pais, function () {
+          var waT = zonaAccion.querySelector("#m-comp-wa").value.trim();
+          if (waT.replace(/\D/g, "").length < 8) throw new Error("Dejá un WhatsApp válido para que te confirmen el turno.");
           return {
             sitio_id: sitio.id, tipo: "producto", item_id: p.id,
-            turno_id: selTurno ? selTurno.id : null, whatsapp: waPp,
+            turno_id: selTurno ? selTurno.id : null, whatsapp: waT,
             codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
           };
         });
@@ -524,16 +535,4 @@
   if (avisoMpP) main.insertAdjacentHTML("afterbegin", avisoMpP);
   var avisoPpP = TW.avisoRetornoPP(sitio);
   if (avisoPpP) main.insertAdjacentHTML("afterbegin", avisoPpP);
-  TW.conectarBloqueMP(document, function () {
-    return {
-      sitio_id: sitio.id, tipo: "producto", item_id: p.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
-  TW.conectarBloquePP(document, function () {
-    return {
-      sitio_id: sitio.id, tipo: "producto", item_id: p.id,
-      codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
-    };
-  });
 })();
