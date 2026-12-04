@@ -105,7 +105,7 @@
     '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
     '<p class="s-comp-estado" id="comp-estado"></p></div>';
   var compZonaHtml = usuario ? comprobanteHtml :
-    '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+    '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>ingresá a tu cuenta</a> para enviar el comprobante.</p>';
   // Un solo boton «Pagar»: el modal despliega las opciones — Mercado
   // Pago automatico en el pais de la tienda, PayPal automatico en
   // Internacional, los metodos manuales de cada pais y el comprobante.
@@ -127,7 +127,7 @@
     estadoHtml = "<p>Tu solicitud de acceso está pendiente de aprobación del maestro.</p>" + mediosHtml;
   } else if (!usuario) {
     estadoHtml = "<p>Para suscribirte, primero ingresá o creá tu cuenta.</p>" +
-      '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '">Ingresar</a>' +
+      '<a class="btn btn-acento" href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>Ingresar</a>' +
       (TW.linkPagoEfectivo(curso) ? '<a class="btn" href="' + TW.esc(TW.linkPagoEfectivo(curso)) + '" target="_blank" rel="noopener">Pagar la suscripción</a>' : "") +
       mediosHtml;
   } else {

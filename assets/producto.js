@@ -166,7 +166,7 @@
         (esDigitalPago ? '<p class="s-pagos-nota">La aprobación puede tardar: el vendedor verifica cada comprobante a mano. Cuando se apruebe, tu descarga se habilita en esta misma página.</p>' : "") +
         '<p class="s-comp-estado" id="comp-estado"></p></div>';
     } else {
-      compProdHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+      compProdHtml = '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     }
   }
   var gestionWa = esDigitalPago && !accesoCompra && !!(sitio.config && sitio.config.gestion_whatsapp) && !!sitio.whatsapp;

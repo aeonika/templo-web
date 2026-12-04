@@ -103,7 +103,7 @@
         '<input type="text" id="comp-nota" placeholder="Nota (opcional): servicio, monto…">' +
         '<button class="btn btn-acento" id="comp-enviar" type="button">Enviar comprobante</button></div>' +
         '<p class="s-comp-estado" id="comp-estado"></p></div>'
-      : '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '">ingresá a tu cuenta</a> para enviar el comprobante.</p>';
+      : '<p class="s-pagos-nota">Si ya pagaste, <a href="/panel.html?s=' + encodeURIComponent(slug) + '" data-tw-auth>ingresá a tu cuenta</a> para enviar el comprobante.</p>';
     pagosHtml = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, doc.instrucciones_pago, {
       monto: precioRef != null ? precioRef : Number(doc.precio), cfg: sitio.config,
       auto: {

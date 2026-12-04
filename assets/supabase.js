@@ -181,7 +181,7 @@
       var zona = document.getElementById("s-sesion");
       if (!zona || !sb) return;
       var ses = await TW.sesion();
-      if (!ses) { zona.innerHTML = '<a href="/panel.html' + (sitio && sitio.slug ? "?s=" + encodeURIComponent(sitio.slug) : "") + '">Ingresar</a>'; return; }
+      if (!ses) { zona.innerHTML = '<a href="/panel.html' + (sitio && sitio.slug ? "?s=" + encodeURIComponent(sitio.slug) : "") + '" data-tw-auth>Ingresar</a>'; return; }
       var u = ses.usuario;
       var esDueno = !!(sitio && sitio.dueno_id && sitio.dueno_id === u.id);
       var rol, rolTxt;
@@ -882,10 +882,13 @@
           '<img class="s-qr" src="' + TW.esc(m.url) + '" alt="Código QR de ' + TW.esc(m.servicio || "pago") + '">' + eqDe(m) + "</figure>";
       }).join("") + "</div>" + notasDe(qrs) : "") +
       (conDatos.length ? '<div class="s-datos-lista">' + conDatos.map(function (m) {
-        return '<div class="s-datos"><p class="s-datos-t">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span>" + chipDe(m) + "</p>" +
+        return '<div class="s-datos-item"><button type="button" class="btn s-pago-btn s-datos-abrir">' + TW.logoMetodoHtml(m.servicio) + "<span>" + TW.esc(m.servicio || "Transferencia") + "</span>" + chipDe(m) + '<span class="s-datos-flecha" aria-hidden="true">▾</span></button>' +
+          '<div class="s-datos s-datos-detalle" hidden>' +
+          '<p class="s-datos-proc"><strong>Cómo pagar con ' + TW.esc(m.servicio || "transferencia") + ":</strong></p>" +
+          '<ol class="s-datos-pasos"><li>Transferí el monto a los datos de acá abajo, desde tu banco o billetera.</li><li>Guardá el comprobante de la transferencia (una captura o el PDF).</li><li>Subilo con el botón «Enviar comprobante» de esta misma ventana: el vendedor lo verifica y tu compra se activa.</li></ol>' +
           (m.datos || []).map(function (d) {
             return '<p class="s-datos-fila"><span>' + TW.esc(d.etiqueta) + ":</span> <strong>" + TW.esc(d.valor) + "</strong></p>";
-          }).join("") + eqDe(m) + "</div>";
+          }).join("") + eqDe(m) + "</div></div>";
       }).join("") + "</div>" + notasDe(conDatos) : "");
     },
     // HTML completo: agrupa por pais si hay mas de uno (primero el del
@@ -1179,6 +1182,16 @@
         var wrap = btn.closest(".mp-pago");
         var msg = wrap ? wrap.querySelector(bMp ? ".mp-msg" : ".pp-msg") : null;
         var original = btn.innerHTML;
+        // Sin sesion no hay pago automatico posible (el acceso tiene
+        // que quedar guardado a nombre de alguien): apenas el
+        // visitante toca pagar, se abre el modal de cuenta en el
+        // lugar y, al ingresar o registrarse, el pago continua solo.
+        var ses = null;
+        try { ses = await TW.sb.auth.getSession(); } catch (e) {}
+        if (!(ses && ses.data && ses.data.session)) {
+          TW.modalAuth({ motivo: "pago", alExito: function () { btn.click(); } });
+          return;
+        }
         btn.disabled = true;
         btn.innerHTML = "<span>" + (bMp ? "Abriendo Mercado Pago…" : "Abriendo PayPal…") + "</span>";
         if (msg) { msg.hidden = true; msg.textContent = ""; }
@@ -1186,11 +1199,149 @@
           if (bMp) await TW.pagarConMP(armarDatos());
           else await TW.pagarConPP(armarDatos());
         } catch (e) {
+          if (/Ingresá a tu cuenta/.test(e.message || "")) {
+            btn.disabled = false;
+            btn.innerHTML = original;
+            TW.modalAuth({ motivo: "pago", alExito: function () { btn.click(); } });
+            return;
+          }
           if (msg) { msg.hidden = false; msg.textContent = e.message; }
           btn.disabled = false;
           btn.innerHTML = original;
         }
       });
+    },
+    // Modal de cuenta para las paginas publicas de las tiendas:
+    // ingreso y registro con email o con Google, sin salir de la
+    // pagina. Hereda el aspecto de la tienda porque se pinta con las
+    // mismas variables visuales (--acento, --tarjeta, --borde) que la
+    // pagina ya trae segun su tema. Su texto vende el registro: la
+    // cuenta es la biblioteca donde quedan cursos, libros, documentos
+    // y turnos del comprador. opciones.alExito se llama tras ingresar
+    // (si no viene, se recarga la pagina); opciones.motivo "pago"
+    // muestra la invitacion a completar la compra.
+    modalAuth: function (opciones) {
+      opciones = opciones || {};
+      var fondo = document.getElementById("tw-auth-fondo");
+      if (!fondo) {
+        var marca = document.querySelector(".s-marca");
+        var tienda = marca ? marca.textContent.trim() : "";
+        var gSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-9z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l3.9 3c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>';
+        fondo = document.createElement("div");
+        fondo.id = "tw-auth-fondo";
+        fondo.className = "auth-fondo";
+        fondo.hidden = true;
+        fondo.innerHTML =
+          '<div class="auth-modal" role="dialog" aria-modal="true" aria-label="Tu cuenta">' +
+          '<div class="pg-modal-cab"><p class="s-pagos-t">Tu cuenta' + (tienda ? " en " + TW.esc(tienda) : "") + '</p>' +
+          '<button class="pg-cerrar" type="button" id="auth-cerrar" aria-label="Cerrar">✕</button></div>' +
+          '<p class="auth-intro" id="auth-intro" hidden></p>' +
+          '<div class="auth-beneficios"><p class="auth-benef-t">Tu cuenta es tu biblioteca personal:</p><ul>' +
+          "<li>🎓 <span>Tus <strong>cursos</strong>, con tu progreso guardado</span></li>" +
+          "<li>📚 <span>Tus <strong>libros y documentos</strong> comprados, siempre a mano</span></li>" +
+          "<li>🗓️ <span>Tus <strong>turnos y compras</strong>, todo en un solo lugar</span></li>" +
+          "<li>🔒 <span><strong>Nunca perdés el acceso</strong> a lo que compraste</span></li>" +
+          "</ul></div>" +
+          '<div class="auth-tabs"><button type="button" id="auth-tab-in" class="activo">Ingresar</button><button type="button" id="auth-tab-reg">Crear cuenta</button></div>' +
+          '<form id="auth-form" novalidate>' +
+          '<label class="auth-campo" id="auth-campo-nombre" hidden><span>Tu nombre</span><input type="text" name="nombre" autocomplete="name"></label>' +
+          '<label class="auth-campo"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="tu@email.com"></label>' +
+          '<label class="auth-campo"><span>Contraseña</span><input type="password" name="password" required autocomplete="current-password" placeholder="Mínimo 10 caracteres"></label>' +
+          '<p class="auth-error" id="auth-error" hidden></p>' +
+          '<button class="btn btn-acento auth-submit" type="submit" id="auth-submit">Ingresar</button>' +
+          "</form>" +
+          '<div class="auth-sep"><span>o</span></div>' +
+          '<button class="btn auth-google" type="button" id="auth-google">' + gSvg + "<span>Continuar con Google</span></button>" +
+          '<p class="auth-nota">Es gratis y lleva un minuto. Sin cuenta no podemos guardarte el acceso a tus compras.</p>' +
+          "</div>";
+        document.body.appendChild(fondo);
+        var modo = "in";
+        var err = fondo.querySelector("#auth-error");
+        var btnSubmit = fondo.querySelector("#auth-submit");
+        var campoNombre = fondo.querySelector("#auth-campo-nombre");
+        var inputPass = fondo.querySelector('input[name="password"]');
+        function mostrarError(t) { err.hidden = !t; err.textContent = t || ""; }
+        function fijarModo(m) {
+          modo = m;
+          fondo.querySelector("#auth-tab-in").classList.toggle("activo", m === "in");
+          fondo.querySelector("#auth-tab-reg").classList.toggle("activo", m === "reg");
+          campoNombre.hidden = m === "in";
+          inputPass.setAttribute("autocomplete", m === "in" ? "current-password" : "new-password");
+          btnSubmit.textContent = m === "in" ? "Ingresar" : "Crear mi cuenta";
+          mostrarError("");
+        }
+        fondo.querySelector("#auth-tab-in").addEventListener("click", function () { fijarModo("in"); });
+        fondo.querySelector("#auth-tab-reg").addEventListener("click", function () { fijarModo("reg"); });
+        function cerrar() {
+          fondo.hidden = true;
+          if (!document.querySelector(".pg-modal-fondo:not([hidden])")) document.body.style.overflow = "";
+        }
+        fondo.querySelector("#auth-cerrar").addEventListener("click", cerrar);
+        fondo.addEventListener("click", function (ev) { if (ev.target === fondo) cerrar(); });
+        function exito() {
+          var cb = TW._authAlExito;
+          TW._authAlExito = null;
+          cerrar();
+          if (cb) { try { cb(); } catch (e) {} }
+          else location.reload();
+        }
+        fondo.querySelector("#auth-form").addEventListener("submit", async function (ev) {
+          ev.preventDefault();
+          var f = new FormData(ev.target);
+          var email = String(f.get("email") || "").trim();
+          var password = String(f.get("password") || "");
+          if (!email || email.indexOf("@") < 1) { mostrarError("Escribí un email válido."); return; }
+          btnSubmit.disabled = true;
+          mostrarError("");
+          try {
+            if (modo === "in") {
+              var rIn = await TW.sb.auth.signInWithPassword({ email: email, password: password });
+              if (rIn.error) { mostrarError("Email o contraseña incorrectos. Si todavía no tenés cuenta, tocá «Crear cuenta»."); return; }
+              exito();
+            } else {
+              if (password.length < 10) { mostrarError("La contraseña necesita al menos 10 caracteres."); return; }
+              var rUp = await TW.sb.auth.signUp({ email: email, password: password, options: { data: { nombre: String(f.get("nombre") || "").trim() } } });
+              if (rUp.error) {
+                if (/already|registered|exists/i.test(rUp.error.message || "")) { mostrarError("Ese email ya tiene una cuenta: tocá «Ingresar»."); fijarModo("in"); }
+                else mostrarError("No se pudo crear la cuenta: " + (rUp.error.message || "probá de nuevo"));
+                return;
+              }
+              if (rUp.data && rUp.data.session) { exito(); return; }
+              var rIn2 = await TW.sb.auth.signInWithPassword({ email: email, password: password });
+              if (!rIn2.error) { exito(); return; }
+              mostrarError("Ese email ya tiene una cuenta: ingresá con tu contraseña.");
+              fijarModo("in");
+            }
+          } catch (e) {
+            mostrarError("Hubo un problema de conexión. Probá de nuevo.");
+          } finally {
+            btnSubmit.disabled = false;
+          }
+        });
+        fondo.querySelector("#auth-google").addEventListener("click", async function () {
+          var b = fondo.querySelector("#auth-google");
+          b.disabled = true;
+          mostrarError("");
+          var r = await TW.sb.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } }
+          });
+          if (r.error) { b.disabled = false; mostrarError("El ingreso con Google todavía no está activo."); }
+        });
+      }
+      TW._authAlExito = opciones.alExito || null;
+      var intro = fondo.querySelector("#auth-intro");
+      if (opciones.motivo === "pago") {
+        intro.hidden = false;
+        intro.textContent = "Estás a un paso de completar tu compra: ingresá o creá tu cuenta y seguimos con el pago sin salir de esta página.";
+      } else {
+        intro.hidden = true;
+        intro.textContent = "";
+      }
+      fondo.hidden = false;
+      document.body.style.overflow = "hidden";
+      var em = fondo.querySelector('input[name="email"]');
+      if (em) setTimeout(function () { try { em.focus(); } catch (e) {} }, 60);
     },
     conectarPagosInteractivo: function (contenedor, paisSitio) {
       if (!contenedor) return;
@@ -1684,5 +1835,22 @@
     t.dataset.sinLiviana = "1";
     t.src = src.replace(/\/image\/upload\/w_[^/]+\//, "/image/upload/");
   }, true);
+  // Los enlaces de ingreso de las paginas publicas abren el modal
+  // de cuenta en el lugar (sin ir al panel y perder la compra).
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("[data-tw-auth]") : null;
+    if (!a) return;
+    ev.preventDefault();
+    if (window.TW && TW.modalAuth) TW.modalAuth();
+  });
+  // Los metodos de transferencia muestran sus datos solo al
+  // tocar su boton (no quedan expuestos en la lista de metodos).
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest(".s-datos-abrir") : null;
+    if (!b) return;
+    var item = b.closest(".s-datos-item");
+    var det = item ? item.querySelector(".s-datos-detalle") : null;
+    if (det) { det.hidden = !det.hidden; b.classList.toggle("abierto", !det.hidden); }
+  });
   try { window.TW.capturarRef(); } catch (e) {}
 })();
