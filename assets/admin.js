@@ -357,18 +357,69 @@
     });
   }
 
+  // SEO de la portada: lo que leen Google y las vistas previas de
+  // WhatsApp/Facebook al compartir la pagina principal. El
+  // middleware lo inyecta en el HTML; el navegador lo aplica tambien.
+  async function cargarSeoLanding() {
+    var caja = $("#a-seo");
+    if (!caja) return;
+    var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "seo_landing").maybeSingle();
+    var seo = {};
+    try { seo = JSON.parse((r.data && r.data.valor) || "{}") || {}; } catch (e) { seo = {}; }
+    var OG_DEF = "https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg";
+    caja.innerHTML = "<div class='a-portada'>" +
+      "<h3>SEO de la página principal</h3>" +
+      "<p class='bajada'>El título y la descripción que muestran Google y las vistas previas cuando alguien comparte la portada. La imagen ideal mide 1200 × 630 y pesa menos de 300 KB. Los cambios se ven en las vistas previas en unos minutos.</p>" +
+      (seo.imagen_url || OG_DEF ? "<img class='a-marca-img' style='max-width:300px' src='" + esc(seo.imagen_url || OG_DEF) + "' alt='Imagen social actual'>" : "") +
+      "<div class='a-portada-form'>" +
+      "<input type='text' id='a-seo-titulo' class='a-url' maxlength='70' placeholder='Título (ej.: Emprendika: tu proyecto, en tu propio sitio)' value='" + esc(seo.titulo || "") + "'>" +
+      "<textarea id='a-seo-desc' class='a-url' rows='3' maxlength='200' placeholder='Descripción breve de la plataforma (hasta 200 caracteres)'>" + esc(seo.descripcion || "") + "</textarea>" +
+      "<input type='url' id='a-seo-img' class='a-url' placeholder='https://…' value='" + esc(seo.imagen_url || "") + "' hidden>" +
+      "<label class='btn btn-fantasma'>Subir imagen<input type='file' id='a-seo-file' accept='image/*' hidden></label>" +
+      "<button class='c-url-toggle' data-url-toggle='a-seo-img' type='button'>o pegar una URL</button>" +
+      "<button class='btn btn-primario' id='a-seo-guardar' type='button'>Guardar SEO</button>" +
+      "<button class='btn btn-fantasma' id='a-seo-quitar' type='button'>Usar los de fábrica</button>" +
+      "</div></div>";
+    $("#a-seo-file").addEventListener("change", async function (ev) {
+      var f = ev.target.files[0];
+      if (!f) return;
+      try {
+        aviso(true, "Subiendo imagen…");
+        var d = await subirCloudinary(f, false, { max: 1200 });
+        $("#a-seo-img").value = d.secure_url;
+        aviso(true, "Imagen subida. Tocá «Guardar SEO» para aplicarla.");
+      } catch (e) { aviso(false, "No se pudo subir: " + e.message); }
+    });
+    $("#a-seo-guardar").addEventListener("click", async function () {
+      var datos = {
+        titulo: $("#a-seo-titulo").value.trim(),
+        descripcion: $("#a-seo-desc").value.trim(),
+        imagen_url: $("#a-seo-img").value.trim()
+      };
+      var rr = await TW.sb.from("config_plataforma").upsert({ clave: "seo_landing", valor: JSON.stringify(datos) }, { onConflict: "clave" });
+      if (rr.error) aviso(false, "No se pudo guardar: " + rr.error.message);
+      else { aviso(true, "SEO guardado. Las vistas previas se actualizan en unos minutos."); cargarSeoLanding(); }
+    });
+    $("#a-seo-quitar").addEventListener("click", async function () {
+      var rr = await TW.sb.from("config_plataforma").upsert({ clave: "seo_landing", valor: "" }, { onConflict: "clave" });
+      if (rr.error) aviso(false, "No se pudo guardar: " + rr.error.message);
+      else { aviso(true, "Listo: vuelven el título, la descripción y la imagen de fábrica."); cargarSeoLanding(); }
+    });
+  }
+
   // ============================================================ pestaña Portada: todo el index editable
   function vistaPortada(cont) {
-    cont.innerHTML = "<h2>Página principal</h2><p class='bajada'>Todo lo que se ve en la portada de la plataforma, editable desde acá: imagen, textos de cada módulo, testimonios y el orden de las secciones.</p><div id='a-portada'></div><div id='a-contenido-form'></div><div id='a-testis'></div><div id='a-orden'></div>";
+    cont.innerHTML = "<h2>Página principal</h2><p class='bajada'>Todo lo que se ve en la portada de la plataforma, editable desde acá: imagen, textos de cada módulo, testimonios, el orden de las secciones y el SEO.</p><div id='a-portada'></div><div id='a-seo'></div><div id='a-contenido-form'></div><div id='a-testis'></div><div id='a-orden'></div>";
     cargarPortada();
+    cargarSeoLanding();
     cargarContenido();
     cargarTestis();
     cargarOrden();
   }
 
   var DEF_CONTENIDO = {
-    hero: { titulo: "Tu proyecto, en tu propio", acento: "sitio", bajada: "Tu tienda, tus cursos, tus servicios y tu blog en un solo lugar, sin saber programar.", boton: "Crear mi sitio gratis", link_novedades: "Ver sitios y novedades", link_ejemplo: "Ejemplo real: una tienda de ropa" },
-    vidrio: { nombre: "Tienda Aurora", link: "emprendika.app/aurora", titulo: "Ofertas de la semana", linea: "Pedidos por WhatsApp · envíos en el día", filas: [["Combo desayuno artesanal", "$ 12.500"], ["Velas aromáticas de soja", "$ 6.900"], ["Curso de panadería en video", "Premium"]] },
+    hero: { titulo: "Tu proyecto, en tu propio", acento: "sitio", bajada: "Tu tienda, tus cursos, tus servicios y tu blog en un solo lugar, sin saber programar.", boton: "Crear mi sitio", link_novedades: "Ver sitios y novedades", link_ejemplo: "Ejemplo real: una tienda de ropa" },
+    vidrio: { nombre: "Tienda Aurora", link: "emprendika.vercel.app/aurora", titulo: "Ofertas de la semana", linea: "Pedidos por WhatsApp · envíos en el día", filas: [["Combo desayuno artesanal", "$ 12.500 ARS"], ["Velas aromáticas de soja", "$ 6.900 ARS"], ["Curso de panadería en video", "Premium"]] },
     ejemplos_titulo: "Sitios de ejemplo, hechos con la plataforma",
     para_quien: { titulo: "Un sitio para cada proyecto", bajada: "La misma plataforma, tres formas de usarla. El aspecto premium y el panel simple son los mismos para todos.", tarjetas: [
       { t: "Tiendas y emprendimientos", x: "Tu catálogo con precios y fotos, promociones de la semana y contacto directo por WhatsApp para recibir pedidos." },

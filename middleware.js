@@ -25,7 +25,7 @@ const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 var RESERVADOS = ["panel", "admin", "sitio", "producto", "curso", "documento", "articulo", "s", "api", "assets", "sitemap", "index", "inicio", "home", "ingresar", "login", "registro", "cuenta", "salir", "crear", "planes", "precios", "ayuda", "soporte", "contacto", "blog", "novedades", "afiliados", "explorar", "buscar", "directorio", "comunidad", "terminos", "privacidad", "pagos", "app", "oficial", "emprendika", "tienda", "nosotros", "www", "mail"];
 
 export const config = {
-  matcher: ["/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*", "/articulo/:path*", "/:slug"]
+  matcher: ["/", "/sitio/:path*", "/s/:path*", "/producto/:path*", "/curso/:path*", "/documento/:path*", "/articulo/:path*", "/:slug"]
 };
 
 function esc(s) {
@@ -114,6 +114,36 @@ export default async function middleware(req) {
       return new Response(JSON.stringify({ pais: paisIp }), {
         headers: { "content-type": "application/json", "cache-control": "private, no-store" }
       });
+    }
+    // La portada ("/"): su SEO se edita desde Administracion ->
+    // Portada (clave seo_landing). Se reemplazan las etiquetas que
+    // ya trae el HTML — nada de duplicarlas — y si algo falla, la
+    // pagina sale tal cual esta escrita.
+    if (url.pathname === "/") {
+      var seoF = await fila("config_plataforma", "clave=eq.seo_landing&select=valor");
+      var seoL = null;
+      try { seoL = JSON.parse((seoF && seoF.valor) || "null"); } catch (e) { seoL = null; }
+      var htmlL = await fetch(new URL("/index.html", url.origin)).then(function (r) {
+        return r.ok ? r.text() : null;
+      }).catch(function () { return null; });
+      if (!htmlL) return;
+      var titL = (seoL && plano(seoL.titulo)) || "Emprendika: tu proyecto, en tu propio sitio";
+      var desL = (seoL && cortar(plano(seoL.descripcion), 200)) ||
+        "Cada negocio con su propio sitio web: tiendas, productos, cursos en video protegidos, servicios, blog y documentos. Sin saber programar.";
+      var imgL = (seoL && seoL.imagen_url) ||
+        "https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg";
+      htmlL = htmlL.replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(titL) + "</title>");
+      htmlL = htmlL.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + esc(desL) + '">');
+      htmlL = htmlL.replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + esc(titL) + '">');
+      htmlL = htmlL.replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + esc(desL) + '">');
+      htmlL = htmlL.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="' + esc(imgL) + '">');
+      htmlL = htmlL.replace(/<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + esc(titL) + '">');
+      htmlL = htmlL.replace(/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + esc(desL) + '">');
+      htmlL = htmlL.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="' + esc(imgL) + '">');
+      var hh = new Headers();
+      hh.set("content-type", "text/html; charset=utf-8");
+      hh.set("cache-control", "public, s-maxage=600, stale-while-revalidate=86400");
+      return new Response(htmlL, { status: 200, headers: hh });
     }
     var partes = url.pathname.split("/").filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
