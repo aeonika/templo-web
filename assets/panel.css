@@ -919,8 +919,8 @@ body.con-drawer { overflow: hidden; }
 .nota-premium { position: relative; overflow: hidden; display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(212 175 55 / .55); background: linear-gradient(135deg, rgb(212 175 55 / .18), rgb(212 175 55 / .05)); box-shadow: 0 4px 18px rgb(212 175 55 / .14); font-size: .95rem; line-height: 1.45; }
 .nota-premium::after { content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 42%; background: linear-gradient(100deg, transparent, rgb(255 241 190 / .38), transparent); transform: translateX(-240%) skewX(-18deg); animation: destello-premium 2.8s ease-in-out infinite; pointer-events: none; }
 @keyframes destello-premium { 0% { transform: translateX(-240%) skewX(-18deg); } 55% { transform: translateX(330%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
-.nota-dorada { font-weight: 800; letter-spacing: .01em; background-image: linear-gradient(110deg, #b8860b 0%, #e9b949 32%, #fff3b0 50%, #e9b949 68%, #b8860b 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: brillo-dorado 3s ease-in-out infinite; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
-@keyframes brillo-dorado { 0% { background-position: 125% 0; } 55% { background-position: -125% 0; } 100% { background-position: -125% 0; } }
+.nota-dorada { font-weight: 800; letter-spacing: .01em; background-image: linear-gradient(110deg, #8a5f00 0%, #b8860b 34%, #e9b949 44%, #fff8cf 50%, #e9b949 56%, #b8860b 66%, #8a5f00 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: brillo-dorado 3s ease-in-out infinite; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
+@keyframes brillo-dorado { 0% { background-position: 125% 0; } 45% { background-position: -125% 0; } 100% { background-position: -125% 0; } }
 .g-datos-abrir { width: 100%; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 8px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .g-datos-flecha { margin-left: auto; }
 .g-datos-detalle { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
@@ -940,4 +940,4 @@ body.con-drawer { overflow: hidden; }
    desviacion y se revirtio a pedido de Cristian (2026-12-04). */
 .g-modal .nota-premium { background: linear-gradient(135deg, rgb(212 175 55 / .20), rgb(212 175 55 / .07)); border-color: rgb(212 175 55 / .6); box-shadow: 0 4px 18px rgb(212 175 55 / .16); }
 .g-modal .nota-premium::after { background: linear-gradient(100deg, transparent, rgb(255 248 214 / .55), transparent); }
-.g-modal .nota-dorada { background-image: linear-gradient(110deg, #7a4d00 0%, #a87400 30%, #d9a41f 50%, #a87400 70%, #7a4d00 100%); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .35)); }
+.g-modal .nota-dorada { background-image: linear-gradient(110deg, #7a4d00 0%, #a87400 34%, #e9b949 44%, #fff3b0 50%, #e9b949 56%, #a87400 66%, #7a4d00 100%); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .35)); }

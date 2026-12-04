@@ -688,8 +688,8 @@ html[data-tema="terracota"] body::before { box-shadow: inset 0 0 190px color-mix
 .nota-premium::after { content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 42%; background: linear-gradient(100deg, transparent, rgb(255 241 190 / .38), transparent); transform: translateX(-240%) skewX(-18deg); animation: destello-premium 2.8s ease-in-out infinite; pointer-events: none; }
 @keyframes destello-premium { 0% { transform: translateX(-240%) skewX(-18deg); } 55% { transform: translateX(330%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
 .nota-premium-ico { font-size: 1.05rem; line-height: 1.4; }
-.nota-dorada { font-weight: 800; letter-spacing: .01em; background-image: linear-gradient(110deg, #b8860b 0%, #e9b949 32%, #fff3b0 50%, #e9b949 68%, #b8860b 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: brillo-dorado 3s ease-in-out infinite; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
-@keyframes brillo-dorado { 0% { background-position: 125% 0; } 55% { background-position: -125% 0; } 100% { background-position: -125% 0; } }
+.nota-dorada { font-weight: 800; letter-spacing: .01em; background-image: linear-gradient(110deg, #8a5f00 0%, #b8860b 34%, #e9b949 44%, #fff8cf 50%, #e9b949 56%, #b8860b 66%, #8a5f00 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: brillo-dorado 3s ease-in-out infinite; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
+@keyframes brillo-dorado { 0% { background-position: 125% 0; } 45% { background-position: -125% 0; } 100% { background-position: -125% 0; } }
 .pg-modal .s-pago-btn { min-height: 48px; }
 .pg-modal .s-pago-btn.mp-pagar { background: linear-gradient(180deg, #00a6fb, #3483fa); border-color: transparent; color: #fff; font-weight: 700; box-shadow: 0 6px 18px rgb(52 131 250 / .35); }
 .pg-modal .s-pago-btn.mp-pagar:hover { background: linear-gradient(180deg, #00a6fb, #3483fa); filter: brightness(1.08); }
