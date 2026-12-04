@@ -63,7 +63,8 @@ module.exports = async function (req, res) {
 
   const { data: item } = await admin.from(tabla).select("*").eq("id", id).maybeSingle();
   if (!item) return res.status(404).json({ error: "Contenido no encontrado" });
-  const cloudId = esProducto ? item.entrega_cloudinary_id : item.cloudinary_id;
+  const esAdjunto = esLeccion && !!cuerpo.adjunto;
+  const cloudId = esAdjunto ? item.adjunto_cloudinary_id : (esProducto ? item.entrega_cloudinary_id : item.cloudinary_id);
   if (!cloudId) return res.status(404).json({ error: "Contenido no encontrado" });
 
   const { data: sitio } = await admin.from("sitios").select("dueno_id, plan").eq("id", item.sitio_id).maybeSingle();
@@ -109,9 +110,11 @@ module.exports = async function (req, res) {
     return res.status(403).json({ error: "El sitio no tiene activo el plan premium" });
   }
 
-  const resourceType = esLeccion
-    ? (item.tipo === "documento" ? "raw" : "video")
-    : "raw";
+  const resourceType = esAdjunto
+    ? (item.adjunto_tipo || "raw")
+    : (esLeccion
+      ? (item.tipo === "documento" ? "raw" : "video")
+      : "raw");
   // En Cloudinary, el public_id de un archivo RAW incluye la extension
   // ("carpeta/archivo.pdf") y la descarga privada lo pide completo y
   // sin formato aparte; quitarle la extension da «Resource not found».
@@ -124,6 +127,11 @@ module.exports = async function (req, res) {
     const punto = cloudId.lastIndexOf(".");
     publicId = punto > 0 ? cloudId.slice(0, punto) : cloudId;
     formato = punto > 0 ? cloudId.slice(punto + 1) : "";
+    // El audio se entrega siempre convertido a MP3: Cloudinary
+    // transcodifica el archivo original al entregar, asi el docente
+    // sube lo que tenga (nota de voz, WAV, OGG) y el alumno recibe un
+    // formato liviano que reproduce cualquier navegador.
+    if (esLeccion && !esAdjunto && item.tipo === "audio") formato = "mp3";
   }
 
   cloudinary.config({

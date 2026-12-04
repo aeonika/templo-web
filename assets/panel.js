@@ -2024,16 +2024,20 @@
     },
     lecciones: {
       titulo: "Lecciones", tabla: "lecciones", orden: "orden", nuevoTexto: "Nueva lección",
-      bajada: "Video, audio, documento o texto. Las vistas previas se ven sin suscripción. El resto: subí el archivo como privado (queda el ID de Cloudinary) y solo lo abren los alumnos activos, con enlace temporal.",
+      bajada: "Video, audio, documento o texto. Para video podés pegar el enlace de YouTube o Vimeo (mejor como «no listado») en «URL pública», o subir el archivo abajo. Las vistas previas se ven sin suscripción; el resto del material queda privado y solo lo abren los alumnos del curso, con enlace temporal. El audio se convierte solo a MP3 liviano al entregarse.",
       archivo: { campoUrl: "url_publica", campoId: "cloudinary_id", privadoSegunCheck: "no", titulo: "Archivo de la lección" },
+      archivo2: { campoId: "adjunto_cloudinary_id", campoNombre: "adjunto_nombre", campoTipo: "adjunto_tipo", titulo: "Material adjunto de la lección" },
       campos: [
         { k: "titulo", et: "Título", tipo: "text" },
         { k: "tipo", et: "Tipo", tipo: "select", opciones: [["video", "Video"], ["audio", "Audio"], ["documento", "Documento"], ["texto", "Texto"]] },
         { k: "orden", et: "Orden", tipo: "number" },
-        { k: "url_publica", et: "URL pública (lecciones gratis o preview)", tipo: "text" },
+        { k: "url_publica", et: "URL pública (preview, o enlace de YouTube/Vimeo)", tipo: "text" },
         { k: "cloudinary_id", et: "ID de Cloudinary (lecciones pagas)", tipo: "text" },
         { k: "cuerpo", et: "Texto de la lección (solo tipo texto)", tipo: "textarea-grande", md: true },
-        { k: "es_preview", et: "Es vista previa gratuita", tipo: "check" }
+        { k: "es_preview", et: "Es vista previa gratuita", tipo: "check" },
+        { k: "adjunto_cloudinary_id", tipo: "oculto" },
+        { k: "adjunto_nombre", tipo: "oculto" },
+        { k: "adjunto_tipo", tipo: "oculto" }
       ],
       resumen: function (x) { return x.tipo + (x.es_preview ? " · preview" : ""); }
     }
@@ -2733,7 +2737,13 @@
           '<div class="p-archivo-acciones"><label class="btn btn-fantasma c-subir">Subir archivo<input type="file" id="cr-archivo" hidden></label>' +
           '<button type="button" class="btn btn-fantasma" id="cr-archivo-quitar" hidden>Quitar archivo</button></div>' +
           '<input type="hidden" id="cr-archivo-borrar" value="">' +
-          '<p class="p-nota" id="cr-subida-nota">Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo. El archivo se sube al guardar.</p></div>' : "") +
+          '<p class="p-nota" id="cr-subida-nota">' + (cfg.tabla === "lecciones" ? "En las lecciones de alumnos el archivo queda privado y lo abren solo los alumnos del curso, con enlace temporal; en las vistas previas queda público con link directo." : "Si el contenido es pago, el archivo queda privado y se entrega solo cuando aprobás el comprobante; si es gratis, queda público con link directo.") + ' El archivo se sube al guardar.</p></div>' : "") +
+        (cfg.archivo2 ? '<div class="p-archivo" id="cr-archivo2-card"><h4 class="p-seccion-t">' + cfg.archivo2.titulo + '</h4>' +
+          '<p class="p-archivo-estado" id="cr-archivo2-estado"></p>' +
+          '<div class="p-archivo-acciones"><label class="btn btn-fantasma c-subir">Subir adjunto<input type="file" id="cr-archivo2" hidden></label>' +
+          '<button type="button" class="btn btn-fantasma" id="cr-archivo2-quitar" hidden>Quitar adjunto</button></div>' +
+          '<input type="hidden" id="cr-archivo2-borrar" value="">' +
+          '<p class="p-nota">El material de apoyo de esta lección (un PDF, una planilla, un audio extra). Queda privado: lo descargan los alumnos del curso con un enlace temporal. Se sube al guardar.</p></div>' : "") +
         '<div class="p-acciones"><button class="btn btn-primario" type="submit">Guardar</button>' +
         '<button class="btn btn-fantasma" type="button" id="cr-cancelar">Cancelar</button>' +
         "</div><p class='p-error' id='cr-error'></p></form>";
@@ -2765,7 +2775,7 @@
       if (cardArch && cfg.archivo) {
         var estA = caja.querySelector("#cr-archivo-estado");
         var tieneA = !!(editando && (editando[cfg.archivo.campoId] || editando[cfg.archivo.campoUrl]));
-        estA.textContent = tieneA ? "Archivo cargado ✓ — se entrega según el precio: privado si es pago, público si es gratis." : "Todavía no cargaste ningún archivo.";
+        estA.textContent = tieneA ? (cfg.tabla === "lecciones" ? "Archivo cargado ✓ — privado para los alumnos del curso; público si la lección es vista previa." : "Archivo cargado ✓ — se entrega según el precio: privado si es pago, público si es gratis.") : "Todavía no cargaste ningún archivo.";
         estA.className = "p-archivo-estado" + (tieneA ? " ok" : " falta");
         var bqA = caja.querySelector("#cr-archivo-quitar");
         if (bqA) {
@@ -2783,6 +2793,31 @@
             estA.textContent = "Archivo elegido: " + inpA.files[0].name + " — se sube al guardar.";
             estA.className = "p-archivo-estado ok";
             caja.querySelector("#cr-archivo-borrar").value = "";
+          }
+        });
+      }
+      var cardArch2 = caja.querySelector("#cr-archivo2-card");
+      if (cardArch2 && cfg.archivo2) {
+        var estA2 = caja.querySelector("#cr-archivo2-estado");
+        var tieneA2 = !!(editando && editando[cfg.archivo2.campoId]);
+        estA2.textContent = tieneA2 ? "Adjunto cargado ✓ (" + (editando[cfg.archivo2.campoNombre] || "archivo") + ") — lo descargan los alumnos del curso." : "Todavía no cargaste ningún adjunto.";
+        estA2.className = "p-archivo-estado" + (tieneA2 ? " ok" : " falta");
+        var bqA2 = caja.querySelector("#cr-archivo2-quitar");
+        if (bqA2) {
+          bqA2.hidden = !tieneA2;
+          bqA2.addEventListener("click", function () {
+            caja.querySelector("#cr-archivo2-borrar").value = "1";
+            estA2.textContent = "El adjunto se quita al guardar.";
+            estA2.className = "p-archivo-estado falta";
+            bqA2.hidden = true;
+          });
+        }
+        var inpA2 = caja.querySelector("#cr-archivo2");
+        if (inpA2) inpA2.addEventListener("change", function () {
+          if (inpA2.files && inpA2.files[0]) {
+            estA2.textContent = "Adjunto elegido: " + inpA2.files[0].name + " — se sube al guardar.";
+            estA2.className = "p-archivo-estado ok";
+            caja.querySelector("#cr-archivo2-borrar").value = "";
           }
         });
       }
@@ -2952,6 +2987,18 @@
           }
           var borrA = cfg.archivo ? $("#cr-archivo-borrar") : null;
           if (borrA && borrA.value === "1" && !archivo) { obj[cfg.archivo.campoId] = null; if (cfg.archivo.campoUrl) obj[cfg.archivo.campoUrl] = null; }
+          var archivo2 = cfg.archivo2 ? $("#cr-archivo2").files[0] : null;
+          if (archivo2) {
+            var estAdj = $("#cr-archivo2-estado");
+            if (estAdj) estAdj.textContent = "Subiendo el adjunto a Cloudinary…";
+            var datos2 = await subirCloudinary(archivo2, true, { max: 1600 });
+            var pid2 = datos2.public_id || "";
+            obj[cfg.archivo2.campoId] = datos2.format && pid2.slice(-(datos2.format.length + 1)) !== "." + datos2.format ? pid2 + "." + datos2.format : pid2;
+            obj[cfg.archivo2.campoNombre] = archivo2.name;
+            obj[cfg.archivo2.campoTipo] = datos2.resource_type || "raw";
+          }
+          var borrA2 = cfg.archivo2 ? $("#cr-archivo2-borrar") : null;
+          if (borrA2 && borrA2.value === "1" && !archivo2) { obj[cfg.archivo2.campoId] = null; obj[cfg.archivo2.campoNombre] = null; obj[cfg.archivo2.campoTipo] = null; }
           var r = editando
             ? await TW.sb.from(cfg.tabla).update(obj).eq("id", editando.id)
             : await TW.sb.from(cfg.tabla).insert(obj);
@@ -4907,10 +4954,21 @@
       .eq("alumno_id", user.id).order("creada", { ascending: false });
     var rd = await TW.sb.from("accesos_documentos").select("*, documentos(titulo), sitios(slug, nombre)")
       .eq("alumno_id", user.id).eq("estado", "activa");
+    // Progreso por curso: lecciones totales contra lecciones abiertas.
+    var totalesC = {}, vistasC = {};
+    var activas = (r.data || []).filter(function (s) { return s.estado === "activa"; });
+    if (activas.length) {
+      var idsC = activas.map(function (s) { return s.curso_id; });
+      var rTot = await TW.sb.from("lecciones_indice").select("curso_id").in("curso_id", idsC);
+      (rTot.data || []).forEach(function (l) { totalesC[l.curso_id] = (totalesC[l.curso_id] || 0) + 1; });
+      var rVis = await TW.sb.from("lecciones_progreso").select("curso_id").eq("alumno_id", user.id).in("curso_id", idsC);
+      (rVis.data || []).forEach(function (l) { vistasC[l.curso_id] = (vistasC[l.curso_id] || 0) + 1; });
+    }
     var html = (r.data || []).map(function (s) {
       var sitioS = s.sitios || {};
       return '<div class="p-fila-lista"><div class="crece"><span class="titulo">' + esc((s.cursos && s.cursos.titulo) || "Curso") +
-        '</span><div class="detalle">' + esc(sitioS.nombre || "") + " · estado: " + esc(s.estado) + "</div></div>" +
+        '</span><div class="detalle">' + esc(sitioS.nombre || "") + " · estado: " + esc(s.estado) +
+        (s.estado === "activa" && totalesC[s.curso_id] ? " · progreso: " + (vistasC[s.curso_id] || 0) + " de " + totalesC[s.curso_id] + " lecciones (" + Math.round((vistasC[s.curso_id] || 0) * 100 / totalesC[s.curso_id]) + "%)" : "") + "</div></div>" +
         (s.estado === "activa" ? '<a class="btn btn-primario btn-chico" href="curso/' + encodeURIComponent(sitioS.slug || "") + "/" + s.curso_id + '">Ir al aula</a>' : "") + "</div>";
     }).join("");
     html += (rd.data || []).map(function (a2) {

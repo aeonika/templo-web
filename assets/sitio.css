@@ -348,6 +348,13 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 .aula-estado p { margin: 0; color: var(--muted); flex: 1; }
 .aula-player { background: var(--negro); border-radius: var(--radio); overflow: clip; margin: 20px 0; }
 .aula-player video, .aula-player audio { width: 100%; display: block; }
+.aula-player iframe { width: 100%; aspect-ratio: 16 / 9; display: block; border: 0; }
+.aula-leccion .vista { color: var(--acento); font-weight: 700; flex: none; }
+.aula-progreso { margin-top: 18px; }
+.aula-progreso-barra { background: var(--borde); border-radius: 999px; height: 8px; overflow: hidden; }
+.aula-progreso-barra span { display: block; height: 100%; background: var(--acento); border-radius: 999px; transition: width .4s ease; }
+.aula-progreso p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.aula-adjunto { margin: 14px 0 4px; }
 .aula-player audio { padding: 18px; }
 .aula-texto { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 24px; margin: 20px 0; }
 .aula-lecciones { display: grid; gap: 10px; margin-top: 18px; }

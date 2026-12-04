@@ -79,9 +79,18 @@
     suscripcion = rsu.data || null;
   }
   var accesoTotal = esDueno || (suscripcion && suscripcion.estado === "activa");
+  var esAlumno = !!(suscripcion && suscripcion.estado === "activa");
 
   var rl = await TW.sb.from("lecciones_indice").select("*").eq("curso_id", curso.id).order("orden");
   var lecciones = rl.data || [];
+
+  // Progreso del alumno: que lecciones ya abrio en este curso.
+  var vistas = {};
+  if (usuario && esAlumno) {
+    var rpr = await TW.sb.from("lecciones_progreso").select("leccion_id")
+      .eq("alumno_id", usuario.id).eq("curso_id", curso.id);
+    (rpr.data || []).forEach(function (p) { vistas[p.leccion_id] = true; });
+  }
 
   // Medios de cobro efectivos del curso: los del sitio, los propios o
   // ambos, segun curso.pagos_modo (Panel > Cursos). Con las
@@ -112,6 +121,14 @@
       '<button class="btn" id="btn-solicitar">Solicitar acceso</button>' + mediosHtml + TW.bloqueMP(sitio) + TW.bloquePP(sitio) + comprobanteHtml;
   }
 
+  var progresoHtml = "";
+  if (esAlumno && lecciones.length) {
+    var nv0 = lecciones.filter(function (l) { return vistas[l.id]; }).length;
+    progresoHtml = '<div class="aula-progreso" id="aula-progreso"><div class="aula-progreso-barra"><span style="width:' +
+      Math.round(nv0 * 100 / lecciones.length) + '%"></span></div>' +
+      '<p>Tu progreso: <strong id="aula-progreso-txt">' + nv0 + " de " + lecciones.length + " lecciones</strong></p></div>";
+  }
+
   main.innerHTML =
     '<section class="aula-cabecera"><div class="contenedor">' +
     '<p><a href="/' + encodeURIComponent(slug) + '#cursos">← Todos los cursos</a></p>' +
@@ -122,11 +139,13 @@
     (precioRef != null ? '<p class="s-ref-dto">Con tu descuento de afiliado (' + refDet.descuento_pct + '%): <strong>' + TW.precio(precioRef, TW.monedaNativa(sitio.config)) + '</strong></p>' : "") + campoCodigoHtml +
     '<div class="aula-estado">' + estadoHtml + "</div>" +
     '<div id="aula-player"></div>' +
+    progresoHtml +
     '<div class="aula-lecciones">' +
     lecciones.map(function (l, i) {
       var libre = l.es_preview || accesoTotal;
       return '<button class="aula-leccion" data-leccion="' + l.id + '">' +
         '<span class="num">' + (i + 1) + '</span><span>' + TW.esc(l.titulo) + "</span>" +
+        (vistas[l.id] ? '<span class="vista" title="Ya la abriste">✓</span>' : "") +
         (libre ? "" : '<span class="candado">🔒</span>') +
         '<span class="tipo">' + (l.es_preview ? "Vista previa · " : "") + l.tipo + "</span></button>";
     }).join("") +
@@ -204,6 +223,40 @@
 
   // Reproductor
   var player = document.getElementById("aula-player");
+
+  // Videos de YouTube/Vimeo pegados como enlace: se incrustan con el
+  // dominio sin cookies y sin recomendaciones de otros canales, para
+  // que el alumno no salga del aula al terminar el video.
+  function embedDe(url) {
+    if (!url) return null;
+    var m = url.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);
+    if (m) return "https://www.youtube-nocookie.com/embed/" + m[1] + "?rel=0&modestbranding=1&playsinline=1";
+    var v = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (v) return "https://player.vimeo.com/video/" + v[1] + "?title=0&byline=0&portrait=0&dnt=1";
+    return null;
+  }
+
+  async function marcarVista(id) {
+    if (!esAlumno || vistas[id]) return;
+    vistas[id] = true;
+    var btn = main.querySelector('[data-leccion="' + id + '"]');
+    if (btn && !btn.querySelector(".vista")) {
+      var s = document.createElement("span");
+      s.className = "vista"; s.title = "Ya la abriste"; s.textContent = "✓";
+      btn.insertBefore(s, btn.querySelector(".tipo") || null);
+    }
+    var nv = lecciones.filter(function (l) { return vistas[l.id]; }).length;
+    var txt = document.getElementById("aula-progreso-txt");
+    if (txt) txt.textContent = nv + " de " + lecciones.length + " lecciones";
+    var barra = document.querySelector("#aula-progreso .aula-progreso-barra span");
+    if (barra && lecciones.length) barra.style.width = Math.round(nv * 100 / lecciones.length) + "%";
+    try {
+      await TW.sb.from("lecciones_progreso").upsert(
+        { alumno_id: usuario.id, leccion_id: id, curso_id: curso.id, sitio_id: sitio.id },
+        { onConflict: "alumno_id,leccion_id" });
+    } catch (e) {}
+  }
+
   main.addEventListener("click", async function (ev) {
     var btn = ev.target.closest("[data-leccion]");
     if (!btn) return;
@@ -218,21 +271,41 @@
     var r = await TW.sb.from("lecciones").select("*").eq("id", id).maybeSingle();
     if (!r.data) { player.innerHTML = '<p class="aula-aviso">No se pudo cargar la lección.</p>'; return; }
     var lec = r.data;
+    var html = "";
     if (lec.tipo === "texto") {
-      player.innerHTML = '<div class="aula-texto"><h3>' + TW.esc(lec.titulo) + "</h3>" + TW.textoRico(lec.cuerpo) + "</div>";
-      return;
-    }
-    var url = lec.url_publica || null;
-    if (!url && lec.cloudinary_id) url = await TW.urlFirmada({ leccion_id: lec.id });
-    if (!url) { player.innerHTML = '<p class="aula-aviso">El material de esta lección no está disponible.</p>'; return; }
-    if (lec.tipo === "video") {
-      player.innerHTML = '<div class="aula-player"><video controls playsinline src="' + TW.esc(url) + '"></video></div>';
-    } else if (lec.tipo === "audio") {
-      player.innerHTML = '<div class="aula-player"><audio controls src="' + TW.esc(url) + '"></audio></div>';
+      html = '<div class="aula-texto"><h3>' + TW.esc(lec.titulo) + "</h3>" + TW.textoRico(lec.cuerpo) + "</div>";
     } else {
-      window.open(url, "_blank");
-      player.innerHTML = '<p class="aula-aviso">El documento se abrió en otra pestaña.</p>';
+      var emb = lec.tipo === "video" ? embedDe(lec.url_publica) : null;
+      if (emb) {
+        html = '<div class="aula-player"><iframe src="' + emb + '" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + TW.esc(lec.titulo) + '"></iframe></div>';
+      } else {
+        var url = lec.url_publica || null;
+        if (!url && lec.cloudinary_id) url = await TW.urlFirmada({ leccion_id: lec.id });
+        if (!url) { player.innerHTML = '<p class="aula-aviso">El material de esta lección no está disponible.</p>'; return; }
+        if (lec.tipo === "video") {
+          html = '<div class="aula-player"><video controls playsinline src="' + TW.esc(url) + '"></video></div>';
+        } else if (lec.tipo === "audio") {
+          html = '<div class="aula-player"><audio controls src="' + TW.esc(url) + '"></audio></div>';
+        } else {
+          window.open(url, "_blank");
+          html = '<p class="aula-aviso">El documento se abrió en otra pestaña.</p>';
+        }
+      }
     }
+    if (lec.adjunto_cloudinary_id) {
+      html += '<div class="aula-adjunto"><button type="button" class="btn btn-fantasma" data-adjunto="' + lec.id + '">📎 Material de esta lección: ' + TW.esc(lec.adjunto_nombre || "descargar archivo") + "</button></div>";
+    }
+    player.innerHTML = html;
+    marcarVista(id);
+    var bAdj = player.querySelector("[data-adjunto]");
+    if (bAdj) bAdj.addEventListener("click", async function () {
+      var t0 = bAdj.textContent;
+      bAdj.disabled = true; bAdj.textContent = "Preparando la descarga…";
+      var rf = await TW.urlFirmada({ leccion_id: lec.id, adjunto: true }, true);
+      if (rf && rf.url) window.open(rf.url, "_blank");
+      bAdj.textContent = (rf && rf.url) ? t0 : "No se pudo preparar la descarga";
+      bAdj.disabled = false;
+    });
   });
   try { await Promise.race([pSesionSitio, new Promise(function (r) { setTimeout(r, 900); })]); } catch (e) {}
   TW.finSplashFuentes();

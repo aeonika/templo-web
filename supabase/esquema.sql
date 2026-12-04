@@ -138,8 +138,34 @@ create table if not exists public.lecciones (
   cuerpo text not null default '',
   es_preview boolean not null default false,
   orden int not null default 0,
-  creado timestamptz not null default now()
+  creado timestamptz not null default now(),
+  adjunto_cloudinary_id text,
+  adjunto_nombre text,
+  adjunto_tipo text
 );
+alter table public.lecciones add column if not exists adjunto_cloudinary_id text;
+alter table public.lecciones add column if not exists adjunto_nombre text;
+alter table public.lecciones add column if not exists adjunto_tipo text;
+
+-- Progreso del alumno: una fila por lección abierta. Cada alumno
+-- gestiona solo las suyas (RLS por auth.uid()).
+create table if not exists public.lecciones_progreso (
+  alumno_id uuid not null,
+  leccion_id uuid not null references public.lecciones (id) on delete cascade,
+  curso_id uuid not null,
+  sitio_id uuid not null,
+  vista_en timestamptz not null default now(),
+  primary key (alumno_id, leccion_id)
+);
+alter table public.lecciones_progreso enable row level security;
+grant select, insert, update, delete on public.lecciones_progreso to authenticated;
+grant all on public.lecciones_progreso to service_role;
+drop policy if exists progreso_propio_select on public.lecciones_progreso;
+drop policy if exists progreso_propio_insert on public.lecciones_progreso;
+drop policy if exists progreso_propio_update on public.lecciones_progreso;
+create policy progreso_propio_select on public.lecciones_progreso for select to authenticated using (alumno_id = auth.uid());
+create policy progreso_propio_insert on public.lecciones_progreso for insert to authenticated with check (alumno_id = auth.uid());
+create policy progreso_propio_update on public.lecciones_progreso for update to authenticated using (alumno_id = auth.uid()) with check (alumno_id = auth.uid());
 
 -- Indice publico de lecciones: solo metadatos (sin cloudinary_id).
 -- La vista la posee postgres y no hereda el RLS de la tabla: por eso
