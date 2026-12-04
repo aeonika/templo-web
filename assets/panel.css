@@ -939,5 +939,5 @@ body.con-drawer { overflow: hidden; }
    tenga contraste, no pintar la caja: la caja marron oscura fue una
    desviacion y se revirtio a pedido de Cristian (2026-12-04). */
 .g-modal .nota-premium { background: linear-gradient(135deg, rgb(212 175 55 / .20), rgb(212 175 55 / .07)); border-color: rgb(212 175 55 / .6); box-shadow: 0 4px 18px rgb(212 175 55 / .16); }
-.g-modal .nota-premium::after { background: linear-gradient(100deg, transparent, rgb(255 248 214 / .55), transparent); }
+.g-modal .nota-premium::after { width: 55%; background: linear-gradient(100deg, transparent, rgb(212 175 55 / .38) 30%, rgb(255 236 160 / .85) 50%, rgb(212 175 55 / .38) 70%, transparent); animation-duration: 3.6s; }
 .g-modal .nota-dorada { background-image: linear-gradient(110deg, #7a4d00 0%, #a87400 34%, #e9b949 44%, #fff3b0 50%, #e9b949 56%, #a87400 66%, #7a4d00 100%); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .35)); }
