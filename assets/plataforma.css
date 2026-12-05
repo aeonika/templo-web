@@ -280,3 +280,14 @@ html { scroll-behavior: smooth; }
 
 /* Planes para el extranjero: el precio en dolares es exacto (sin el signo de aproximado) y con presencia plena. */
 #planes .s-precio-usd { opacity: 1; font-weight: 600; }
+
+/* Tarjetas de ejemplo de la sección de productos digitales (landing) */
+.digital-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 24px 0 6px; }
+.digital-card { background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 14px; padding: 18px 20px; text-align: left; }
+.digital-card .dc-sitio { font-size: 13px; color: var(--color-muted); margin-bottom: 6px; }
+.digital-card h3 { margin: 0 0 4px; }
+.digital-card .dc-tipo { font-size: 14px; color: var(--color-ink-2); margin: 0 0 12px; }
+.digital-card .dc-precio { font-size: 22px; font-weight: 700; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.digital-card .dc-btn { display: block; text-align: center; background: var(--color-accent); color: var(--color-accent-ink); font-weight: 600; padding: 11px; border-radius: 10px; }
+.digital-card .dc-nota { font-size: 13px; color: var(--color-muted); margin: 10px 0 0; }
+@media (max-width: 700px) { .digital-fotos { grid-template-columns: 1fr; } }
