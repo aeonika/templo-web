@@ -2596,3 +2596,24 @@ alter table public.documentos add column if not exists landing_incluye text;
 alter table public.documentos add column if not exists landing_garantia text;
 alter table public.documentos add column if not exists landing_faq text;
 alter table public.documentos add column if not exists landing_testimonios text;
+
+-- 2026-12-04 · Landing de ventas: interruptores por bloque
+-- (landing_ver_*) en las tres tablas de ítems — apagar un bloque
+-- lo oculta sin borrar su contenido — y testimonios estructurados:
+-- landing_testimonios pasa a guardar un JSON [{texto, nombre, foto}]
+-- (el renderer sigue aceptando el formato texto legado).
+alter table public.productos add column if not exists landing_ver_beneficios boolean not null default true;
+alter table public.productos add column if not exists landing_ver_incluye boolean not null default true;
+alter table public.productos add column if not exists landing_ver_testimonios boolean not null default true;
+alter table public.productos add column if not exists landing_ver_garantia boolean not null default true;
+alter table public.productos add column if not exists landing_ver_faq boolean not null default true;
+alter table public.cursos add column if not exists landing_ver_beneficios boolean not null default true;
+alter table public.cursos add column if not exists landing_ver_incluye boolean not null default true;
+alter table public.cursos add column if not exists landing_ver_testimonios boolean not null default true;
+alter table public.cursos add column if not exists landing_ver_garantia boolean not null default true;
+alter table public.cursos add column if not exists landing_ver_faq boolean not null default true;
+alter table public.documentos add column if not exists landing_ver_beneficios boolean not null default true;
+alter table public.documentos add column if not exists landing_ver_incluye boolean not null default true;
+alter table public.documentos add column if not exists landing_ver_testimonios boolean not null default true;
+alter table public.documentos add column if not exists landing_ver_garantia boolean not null default true;
+alter table public.documentos add column if not exists landing_ver_faq boolean not null default true;

@@ -1921,3 +1921,7 @@ button.t-cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento, #b98a1e); }
 .ld-cta-precio { font-size: 1.7rem; font-weight: 800; margin: 0 0 10px; }
 .ld-cta .btn { font-size: 1.05rem; padding: 13px 28px; }
 .ld-cta-nota { margin: 10px 0 0; color: var(--muted); font-size: .92rem; }
+.ld-testi-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ld-testi-cab figcaption { margin: 0; }
+.ld-testi-foto { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.ld-testi-ini { width: 44px; height: 44px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: color-mix(in srgb, var(--acento) 22%, var(--tarjeta)); color: var(--acento); border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--borde)); }

@@ -76,6 +76,67 @@
       return o;
     });
   }
+  // Editor de testimonios de la landing de ventas: filas con
+  // texto, nombre y foto opcional (subida o URL). Se lee del DOM,
+  // como la galeria, y se guarda como JSON en landing_testimonios.
+  function filaTestimonioHtml(t) {
+    t = t || {};
+    return '<div class="tm-fila">' +
+      '<div class="tm-fila-top"><span class="tm-fila-tit">Testimonio</span><button type="button" class="btn btn-fantasma btn-chico" data-tm-del>Quitar</button></div>' +
+      '<label>Texto<textarea class="tm-texto" rows="2" placeholder="Lo que dijo el cliente\u2026">' + esc(t.texto || "") + '</textarea></label>' +
+      '<label>Nombre<input type="text" class="tm-nombre" value="' + esc(t.nombre || "") + '" placeholder="Ej.: Mar\u00EDa G."></label>' +
+      '<div class="c-campo">Foto (opcional)<span class="c-img"><img class="c-mini c-img-prev tm-foto-prev" src="' + esc(t.foto || "") + '" alt=""' + (t.foto ? "" : " hidden") + '>' +
+      '<label class="btn btn-fantasma c-subir">Subir foto<input type="file" class="c-img-file tm-foto-file" data-max="400" accept="image/*" hidden></label>' +
+      '<input type="text" class="tm-foto-url" value="' + esc(t.foto || "") + '" placeholder="o peg\u00E1 la URL de la foto"></span>' +
+      '<span class="c-ayuda tm-foto-estado"></span></div>' +
+      "</div>";
+  }
+  function crearEditorTestimonios(el, iniciales) {
+    if (!el) return;
+    var filas = el.querySelector(".tm-filas");
+    function agregar(t) {
+      var d = document.createElement("div");
+      d.innerHTML = filaTestimonioHtml(t);
+      var fila = d.firstChild;
+      filas.appendChild(fila);
+      var file = fila.querySelector(".tm-foto-file");
+      file.addEventListener("change", function () {
+        var arch = file.files[0];
+        if (!arch) return;
+        var est = fila.querySelector(".tm-foto-estado");
+        if (est) est.textContent = "Comprimiendo y subiendo\u2026";
+        subirCloudinary(arch, false, { max: 400 }).then(function (datos) {
+          fila.querySelector(".tm-foto-url").value = datos.secure_url;
+          var prev = fila.querySelector(".tm-foto-prev");
+          prev.src = datos.secure_url; prev.hidden = false;
+          if (est) est.textContent = "Foto subida \u2713";
+        }).catch(function (e2) { if (est) est.textContent = "No se pudo subir: " + e2.message; });
+      });
+      fila.querySelector(".tm-foto-url").addEventListener("input", function () {
+        var prev = fila.querySelector(".tm-foto-prev");
+        prev.src = this.value; prev.hidden = !this.value;
+      });
+    }
+    (iniciales || []).forEach(agregar);
+    if (!el._tmConectado) {
+      el._tmConectado = true;
+      el.addEventListener("click", function (ev) {
+        if (ev.target.closest("[data-tm-add]")) { agregar({}); return; }
+        var del = ev.target.closest("[data-tm-del]");
+        if (del) { var f = del.closest(".tm-fila"); if (f) f.remove(); }
+      });
+    }
+  }
+  function leerTestimoniosDe(el) {
+    if (!el) return [];
+    return Array.prototype.map.call(el.querySelectorAll(".tm-fila"), function (f) {
+      return {
+        texto: f.querySelector(".tm-texto").value.trim(),
+        nombre: f.querySelector(".tm-nombre").value.trim(),
+        foto: f.querySelector(".tm-foto-url").value.trim()
+      };
+    }).filter(function (t) { return t.texto; });
+  }
   // Modal compartido para crear y editar una tarjeta de metodo.
   // Paso 1: el pais (los servicios que se ofrecen son los de ese
   // pais). Paso 2: el servicio de ese pais (u «Otro» con nombre
@@ -1926,10 +1987,15 @@
         { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
+        { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_beneficios", et: "Beneficios (uno por línea)", tipo: "textarea", ph: "Ej.: Un método claro, sin vueltas\nAcompañamiento en el grupo" },
+        { k: "landing_ver_incluye", et: "Mostrar qué incluye", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_incluye", et: "Qué incluye (uno por línea)", tipo: "textarea", ph: "Ej.: El material completo en PDF\nAcceso de por vida" },
+        { k: "landing_ver_garantia", et: "Mostrar garantía", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_garantia", et: "Garantía en palabras (opcional)", tipo: "textarea", ph: "Ej.: Si en 7 días sentís que no es para vos, me escribís y te devuelvo la plata." },
-        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "textarea", desc: "Un testimonio por bloque, separados por una línea en blanco: primero el texto y en la última línea el nombre. Ej.: «Me cambió la forma de trabajar.» / María G." },
+        { k: "landing_ver_testimonios", et: "Mostrar testimonios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
+        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "testimonios", desc: "Testimonios reales de tus clientes: el texto, el nombre y, si tenés, su foto. Sin foto se muestran sus iniciales." },
+        { k: "landing_ver_faq", et: "Mostrar preguntas frecuentes", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_faq", et: "Preguntas frecuentes (opcional)", tipo: "textarea", desc: "Una pregunta por bloque, separadas por una línea en blanco: primero la pregunta y abajo la respuesta." },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
@@ -1973,10 +2039,15 @@
         { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
+        { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_beneficios", et: "Beneficios (uno por línea)", tipo: "textarea", ph: "Ej.: Un método claro, sin vueltas\nAcompañamiento en el grupo" },
+        { k: "landing_ver_incluye", et: "Mostrar qué incluye", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_incluye", et: "Qué incluye (uno por línea)", tipo: "textarea", ph: "Ej.: El material completo en PDF\nAcceso de por vida" },
+        { k: "landing_ver_garantia", et: "Mostrar garantía", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_garantia", et: "Garantía en palabras (opcional)", tipo: "textarea", ph: "Ej.: Si en 7 días sentís que no es para vos, me escribís y te devuelvo la plata." },
-        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "textarea", desc: "Un testimonio por bloque, separados por una línea en blanco: primero el texto y en la última línea el nombre. Ej.: «Me cambió la forma de trabajar.» / María G." },
+        { k: "landing_ver_testimonios", et: "Mostrar testimonios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
+        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "testimonios", desc: "Testimonios reales de tus clientes: el texto, el nombre y, si tenés, su foto. Sin foto se muestran sus iniciales." },
+        { k: "landing_ver_faq", et: "Mostrar preguntas frecuentes", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_faq", et: "Preguntas frecuentes (opcional)", tipo: "textarea", desc: "Una pregunta por bloque, separadas por una línea en blanco: primero la pregunta y abajo la respuesta." },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook).", seccion: "Avanzado" },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
@@ -2037,10 +2108,15 @@
         { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
+        { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_beneficios", et: "Beneficios (uno por línea)", tipo: "textarea", ph: "Ej.: Un método claro, sin vueltas\nAcompañamiento en el grupo" },
+        { k: "landing_ver_incluye", et: "Mostrar qué incluye", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_incluye", et: "Qué incluye (uno por línea)", tipo: "textarea", ph: "Ej.: El material completo en PDF\nAcceso de por vida" },
+        { k: "landing_ver_garantia", et: "Mostrar garantía", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_garantia", et: "Garantía en palabras (opcional)", tipo: "textarea", ph: "Ej.: Si en 7 días sentís que no es para vos, me escribís y te devuelvo la plata." },
-        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "textarea", desc: "Un testimonio por bloque, separados por una línea en blanco: primero el texto y en la última línea el nombre. Ej.: «Me cambió la forma de trabajar.» / María G." },
+        { k: "landing_ver_testimonios", et: "Mostrar testimonios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
+        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "testimonios", desc: "Testimonios reales de tus clientes: el texto, el nombre y, si tenés, su foto. Sin foto se muestran sus iniciales." },
+        { k: "landing_ver_faq", et: "Mostrar preguntas frecuentes", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_faq", et: "Preguntas frecuentes (opcional)", tipo: "textarea", desc: "Una pregunta por bloque, separadas por una línea en blanco: primero la pregunta y abajo la respuesta." },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
@@ -2069,10 +2145,15 @@
         { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
+        { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_beneficios", et: "Beneficios (uno por línea)", tipo: "textarea", ph: "Ej.: Un método claro, sin vueltas\nAcompañamiento en el grupo" },
+        { k: "landing_ver_incluye", et: "Mostrar qué incluye", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_incluye", et: "Qué incluye (uno por línea)", tipo: "textarea", ph: "Ej.: El material completo en PDF\nAcceso de por vida" },
+        { k: "landing_ver_garantia", et: "Mostrar garantía", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_garantia", et: "Garantía en palabras (opcional)", tipo: "textarea", ph: "Ej.: Si en 7 días sentís que no es para vos, me escribís y te devuelvo la plata." },
-        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "textarea", desc: "Un testimonio por bloque, separados por una línea en blanco: primero el texto y en la última línea el nombre. Ej.: «Me cambió la forma de trabajar.» / María G." },
+        { k: "landing_ver_testimonios", et: "Mostrar testimonios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
+        { k: "landing_testimonios", et: "Testimonios de este ítem (opcional)", tipo: "testimonios", desc: "Testimonios reales de tus clientes: el texto, el nombre y, si tenés, su foto. Sin foto se muestran sus iniciales." },
+        { k: "landing_ver_faq", et: "Mostrar preguntas frecuentes", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
         { k: "landing_faq", et: "Preguntas frecuentes (opcional)", tipo: "textarea", desc: "Una pregunta por bloque, separadas por una línea en blanco: primero la pregunta y abajo la respuesta." },
         { k: "seo_titulo", et: "Título SEO (opcional)", tipo: "text", ph: "Vacío = el nombre + el de tu sitio", desc: "El título que muestran Google y las vistas previas al compartir (WhatsApp, Facebook)." },
         { k: "seo_descripcion", et: "Descripción corta SEO (opcional)", tipo: "textarea", ph: "Vacío = el comienzo de la descripción", desc: "La frase que acompaña al título al compartir y en Google (unas 160 letras). Si la dejás vacía, se arma sola desde la descripción." },
@@ -2263,6 +2344,12 @@
         '<button type="button" class="btn btn-fantasma btn-chico" data-g-add>+ Agregar imagen</button>' +
         '<span class="c-ayuda">' + (c.ayuda || "Imágenes extra que se ven en la pantalla de detalle, además de la principal.") + '</span></div></div>';
     }
+    if (c.tipo === "testimonios") {
+      return '<div class="c-campo">' + c.et +
+        '<div class="tm-editor" data-testimonios><div class="tm-filas"></div>' +
+        '<button type="button" class="btn btn-fantasma btn-chico" data-tm-add>+ Agregar testimonio</button>' +
+        '<span class="c-ayuda">' + (c.desc || "") + '</span></div></div>';
+    }
     if (c.tipo === "talles2") {
       return '<div class="c-campo">' + c.et +
         '<div class="t-editor" data-talles><div class="t-plantillas" data-t-plantillas></div><div class="t-filas"></div>' +
@@ -2310,6 +2397,11 @@
       else if (c.tipo === "galeria") {
         var eg = form.querySelector("[data-galeria] .g-filas");
         obj[c.k] = eg ? leerFilasGaleria(eg) : [];
+      }
+      else if (c.tipo === "testimonios") {
+        var et2 = form.querySelector("[data-testimonios]");
+        var listaT = et2 ? leerTestimoniosDe(et2) : [];
+        obj[c.k] = listaT.length ? JSON.stringify(listaT) : "";
       }
       else if (c.md) {
         var ed = form.querySelector('[data-rico-campo="' + c.k + '"]');
@@ -2523,6 +2615,10 @@
         filas.appendChild(t.firstChild);
       });
       conectarGaleria(filas, editor.querySelector("[data-g-add]"), Number(editor.dataset.gMax || 8));
+    }
+    function prepararTestimonios(caja, iniciales) {
+      var editor = caja.querySelector("[data-testimonios]");
+      if (editor) crearEditorTestimonios(editor, iniciales);
     }
     function prepararTalles(caja, iniciales) {
       var editor = caja.querySelector("[data-talles]");
@@ -2955,6 +3051,7 @@
       if (cfg.bloqueEditorWire && editando) cfg.bloqueEditorWire(caja, editando);
       prepararMetodos(caja, editando && Array.isArray(editando.metodos_pago) ? editando.metodos_pago : []);
       prepararGaleria(caja, editando && Array.isArray(editando.galeria) ? editando.galeria : []);
+      prepararTestimonios(caja, editando ? TW.testimoniosDe(editando.landing_testimonios) : []);
       iniciarQuillEn(caja);
       if (cfg.tabla === "productos") {
         prepararCats(caja);

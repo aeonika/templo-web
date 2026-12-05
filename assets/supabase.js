@@ -929,25 +929,45 @@
     promesaLandingHtml: function (item) {
       return item && item.landing_promesa ? '<p class="ld-promesa">' + TW.esc(item.landing_promesa) + "</p>" : "";
     },
+    // Testimonios de la landing: acepta el JSON estructurado
+    // [{texto, nombre, foto}] que guarda el editor nuevo y el
+    // formato texto legado (bloques separados por linea en blanco,
+    // nombre en la ultima linea).
+    testimoniosDe: function (valor) {
+      var norm = function (t) {
+        t = t || {};
+        return { texto: String(t.texto || "").trim(), nombre: String(t.nombre || "").trim(), foto: String(t.foto || "").trim() };
+      };
+      if (Array.isArray(valor)) return valor.map(norm).filter(function (t) { return t.texto; });
+      var txt = String(valor || "").trim();
+      if (!txt) return [];
+      if (txt.charAt(0) === "[") {
+        try { var arr = JSON.parse(txt); if (Array.isArray(arr)) return arr.map(norm).filter(function (t) { return t.texto; }); } catch (e) {}
+      }
+      return txt.split(/\n\s*\n/).map(function (b) {
+        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!ls.length) return null;
+        return { texto: ls.length > 1 ? ls.slice(0, -1).join(" ") : ls[0], nombre: ls.length > 1 ? ls[ls.length - 1] : "", foto: "" };
+      }).filter(Boolean);
+    },
     bloquesLandingHtml: function (item) {
       if (!item) return "";
       var lineas = function (t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
       var bloques = function (t) { return String(t || "").split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean); };
       var h = "";
       var ben = lineas(item.landing_beneficios);
-      if (ben.length) h += '<section class="ld-sec"><h2>Beneficios</h2><ul class="ld-checks">' + ben.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
+      if (item.landing_ver_beneficios !== false && ben.length) h += '<section class="ld-sec"><h2>Beneficios</h2><ul class="ld-checks">' + ben.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
       var inc = lineas(item.landing_incluye);
-      if (inc.length) h += '<section class="ld-sec"><h2>Qué incluye</h2><ul class="ld-checks">' + inc.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
-      var tes = bloques(item.landing_testimonios);
-      if (tes.length) h += '<section class="ld-sec"><h2>Lo que dicen quienes ya lo probaron</h2><div class="ld-testis">' + tes.map(function (b) {
-        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-        var autor = ls.length > 1 ? ls[ls.length - 1] : "";
-        var texto = ls.length > 1 ? ls.slice(0, -1).join(" ") : (ls[0] || "");
-        return '<figure class="ld-testi"><blockquote>' + TW.esc(texto) + "</blockquote>" + (autor ? "<figcaption>" + TW.esc(autor) + "</figcaption>" : "") + "</figure>";
+      if (item.landing_ver_incluye !== false && inc.length) h += '<section class="ld-sec"><h2>Qué incluye</h2><ul class="ld-checks">' + inc.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
+      var tes = TW.testimoniosDe(item.landing_testimonios);
+      if (item.landing_ver_testimonios !== false && tes.length) h += '<section class="ld-sec"><h2>Lo que dicen quienes ya lo probaron</h2><div class="ld-testis">' + tes.map(function (t) {
+        var ini = t.nombre ? t.nombre.split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join("").toUpperCase() : "\u201D";
+        var avatar = t.foto ? '<img class="ld-testi-foto" src="' + TW.esc(t.foto) + '" alt="">' : '<span class="ld-testi-ini" aria-hidden="true">' + TW.esc(ini) + "</span>";
+        return '<figure class="ld-testi"><div class="ld-testi-cab">' + avatar + (t.nombre ? "<figcaption>" + TW.esc(t.nombre) + "</figcaption>" : "") + "</div><blockquote>" + TW.esc(t.texto) + "</blockquote></figure>";
       }).join("") + "</div></section>";
-      if (item.landing_garantia) h += '<section class="ld-sec ld-garantia"><h2>\u{1F6E1}️ Garantía</h2><div class="ld-garantia-txt">' + TW.textoRico(item.landing_garantia) + "</div></section>";
+      if (item.landing_ver_garantia !== false && item.landing_garantia) h += '<section class="ld-sec ld-garantia"><h2>\u{1F6E1}️ Garantía</h2><div class="ld-garantia-txt">' + TW.textoRico(item.landing_garantia) + "</div></section>";
       var faq = bloques(item.landing_faq);
-      if (faq.length) h += '<section class="ld-sec"><h2>Preguntas frecuentes</h2>' + faq.map(function (b) {
+      if (item.landing_ver_faq !== false && faq.length) h += '<section class="ld-sec"><h2>Preguntas frecuentes</h2>' + faq.map(function (b) {
         var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
         var preg = ls[0] || "";
         var resp = ls.slice(1).join("\n");

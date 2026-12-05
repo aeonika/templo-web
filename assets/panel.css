@@ -950,3 +950,10 @@ body.con-drawer { overflow: hidden; }
 .g-modal .nota-dorada { background-image: linear-gradient(110deg, #7a4d00 0%, #a87400 34%, #e9b949 44%, #fff3b0 50%, #e9b949 56%, #a87400 66%, #7a4d00 100%); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .35)); }
 
 .g-plan .s-precio-usd { opacity: 1; font-weight: 600; }
+
+/* Editor de testimonios de la landing de ventas (filas texto/nombre/foto) */
+.tm-filas { display: grid; gap: 10px; margin-bottom: 10px; }
+.tm-fila { border: 1px solid var(--borde, #ddd); border-radius: 12px; padding: 12px 14px; background: var(--tarjeta, #fff); display: grid; gap: 8px; }
+.tm-fila-top { display: flex; justify-content: space-between; align-items: center; }
+.tm-fila-tit { font-weight: 700; font-size: .9rem; }
+.tm-fila textarea, .tm-fila input[type="text"] { width: 100%; box-sizing: border-box; }
