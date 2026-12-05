@@ -957,3 +957,13 @@ body.con-drawer { overflow: hidden; }
 .tm-fila-top { display: flex; justify-content: space-between; align-items: center; }
 .tm-fila-tit { font-weight: 700; font-size: .9rem; }
 .tm-fila textarea, .tm-fila input[type="text"] { width: 100%; box-sizing: border-box; }
+
+/* Editor de items: secciones colapsables + chips de navegacion
+   (optimizacion UI/UX 2026-12-04: encontrar rapido, poco scroll) */
+.p-seccion-t[data-sec-toggle] { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+.p-sec-chev { font-size: .8em; opacity: .55; transition: transform .18s ease; }
+.p-seccion.cerrada .p-sec-chev { transform: rotate(-90deg); }
+.p-seccion.cerrada > :not(.p-seccion-t) { display: none !important; }
+.p-form-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.p-form-chip { border: 1px solid var(--borde, #ddd); background: var(--tarjeta, #fff); color: inherit; border-radius: 999px; padding: 5px 12px; font-size: .82rem; cursor: pointer; }
+.p-form-chip:hover { border-color: var(--acento, #7c4dc4); }

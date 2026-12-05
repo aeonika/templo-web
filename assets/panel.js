@@ -2927,15 +2927,32 @@
       cfg.campos.forEach(function (c) {
         var htmlCampo = campoHtml(c, c.k === "flash" ? !!(editando && editando.oferta_hasta) : (editando ? editando[c.k] : undefined));
         if (c.seccion && (!bloqueActual || bloqueActual.titulo !== c.seccion)) {
-          bloqueActual = { titulo: c.seccion, campos: [] };
+          bloqueActual = { titulo: c.seccion, campos: [], defs: [] };
           bloques.push(bloqueActual);
         }
-        if (!bloqueActual) { bloqueActual = { titulo: null, campos: [] }; bloques.push(bloqueActual); }
+        if (!bloqueActual) { bloqueActual = { titulo: null, campos: [], defs: [] }; bloques.push(bloqueActual); }
         bloqueActual.campos.push(htmlCampo);
+        bloqueActual.defs.push(c);
       });
+      // Secciones colapsables (optimizacion UI/UX 2026-12-04): el
+      // formulario de items es largo; quedan abiertas las de uso
+      // diario y cualquiera que ya tenga datos cargados, y el resto
+      // se abre con un toque desde el titulo o desde los chips.
+      var SIEMPRE_ABIERTAS = ["Lo básico", "Precio y stock", "Estado"];
+      var bloqueCerrado = function (b) {
+        if (!b.titulo || SIEMPRE_ABIERTAS.indexOf(b.titulo) >= 0) return false;
+        if (!editando) return true;
+        return !b.defs.some(function (c) {
+          var v = editando[c.k];
+          if (v === undefined || v === null || v === "") return false;
+          if (Array.isArray(v)) return v.length > 0;
+          var d = c.def !== undefined ? c.def : (typeof v === "boolean" ? false : "");
+          return String(v) !== String(d);
+        });
+      };
       var bloqueHtml = function (b) {
         return b.titulo
-          ? '<div class="p-seccion"><h4 class="p-seccion-t">' + b.titulo + "</h4>" + b.campos.join("") + "</div>"
+          ? '<div class="p-seccion' + (bloqueCerrado(b) ? " cerrada" : "") + '"><h4 class="p-seccion-t" data-sec-toggle>' + b.titulo + '<span class="p-sec-chev" aria-hidden="true">\u25BE</span></h4>' + b.campos.join("") + "</div>"
           : b.campos.join("");
       };
       var partesForm;
@@ -2949,7 +2966,12 @@
       } else {
         partesForm = bloques.map(bloqueHtml);
       }
-      caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3>" +
+      var chipsHtml = bloques.filter(function (b) { return b.titulo; }).length > 2
+        ? '<nav class="p-form-nav">' + bloques.filter(function (b) { return b.titulo; }).map(function (b) {
+            return '<button type="button" class="p-form-chip" data-sec-ir="' + b.titulo + '">' + b.titulo + "</button>";
+          }).join("") + "</nav>"
+        : "";
+      caja.innerHTML = "<h3>" + (editando ? "Editar" : (cfg.nuevoTexto || "Nuevo")) + "</h3>" + chipsHtml +
         (cfg.formAccion && editando ? '<p class="p-form-accion"><button type="button" class="btn btn-primario" id="cr-form-accion">' + cfg.formAccion.texto + "</button></p>" : "") +
         (cfg.bloqueEditor && editando ? cfg.bloqueEditor(editando) : "") +
         "<form id='cr-f'>" +
@@ -3052,6 +3074,36 @@
       prepararMetodos(caja, editando && Array.isArray(editando.metodos_pago) ? editando.metodos_pago : []);
       prepararGaleria(caja, editando && Array.isArray(editando.galeria) ? editando.galeria : []);
       prepararTestimonios(caja, editando ? TW.testimoniosDe(editando.landing_testimonios) : []);
+      if (!caja._uxFormOk) {
+        caja._uxFormOk = true;
+        caja.addEventListener("click", function (ev) {
+          var chip = ev.target.closest("[data-sec-ir]");
+          if (chip) {
+            var destino = Array.prototype.find.call(caja.querySelectorAll(".p-seccion"), function (sec) {
+              var t = sec.querySelector(".p-seccion-t");
+              return t && t.textContent.replace(/\s*\u25BE\s*$/, "").trim() === chip.getAttribute("data-sec-ir");
+            });
+            if (destino) { destino.classList.remove("cerrada"); destino.scrollIntoView({ behavior: "smooth", block: "start" }); }
+            return;
+          }
+          var tit = ev.target.closest("[data-sec-toggle]");
+          if (tit) { var sec2 = tit.closest(".p-seccion"); if (sec2) sec2.classList.toggle("cerrada"); }
+        });
+      }
+      var selEstilo = caja.querySelector('select[name="estilo_pagina"]');
+      if (selEstilo) {
+        var secLanding = selEstilo.closest(".p-seccion");
+        var aplicarEstilo = function () {
+          var esLanding = selEstilo.value === "landing";
+          if (!secLanding) return;
+          if (esLanding) secLanding.classList.remove("cerrada");
+          secLanding.querySelectorAll(":scope > label, :scope > .c-campo, :scope > .c-switch-fila").forEach(function (el) {
+            if (!el.contains(selEstilo)) el.style.display = esLanding ? "" : "none";
+          });
+        };
+        selEstilo.addEventListener("change", aplicarEstilo);
+        aplicarEstilo();
+      }
       iniciarQuillEn(caja);
       if (cfg.tabla === "productos") {
         prepararCats(caja);
