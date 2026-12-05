@@ -11,9 +11,13 @@
 // Supabase (lectura publica; la clave anon es publica por diseno,
 // es la misma que ya viaja en config.js) e inyectamos en el <head>
 // el titulo, la descripcion, Open Graph, Twitter Card, la URL
-// canonica y el JSON-LD que corresponde. Si cualquier paso falla,
-// devolvemos undefined y la pagina sale tal cual estaba: el SEO
-// nunca puede romper un sitio.
+// canonica y el JSON-LD que corresponde. Ademas inyecta el
+// contenido principal (nombre, descripcion y enlaces a los items)
+// como HTML semantico dentro de <main> — prerender liviano: el
+// mismo contenido para todos, sin deteccion de bots; el JS de cada
+// pagina lo reemplaza al montar la vista real. Si cualquier paso
+// falla, devolvemos undefined y la pagina sale tal cual estaba: el
+// SEO nunca puede romper un sitio.
 // ============================================================
 
 const SUPA = "https://zmzvrtojrvgqsummglxh.supabase.co";
@@ -58,6 +62,46 @@ async function fila(tabla, query) {
     var datos = await r.json();
     return Array.isArray(datos) && datos.length ? datos[0] : null;
   } catch (e) { return null; }
+}
+
+async function filas(tabla, query) {
+  try {
+    var r = await fetch(SUPA + "/rest/v1/" + tabla + "?" + query, {
+      headers: { apikey: ANON, Authorization: "Bearer " + ANON }
+    });
+    if (!r.ok) return [];
+    var datos = await r.json();
+    return Array.isArray(datos) ? datos : [];
+  } catch (e) { return []; }
+}
+
+function precioTxt(precio, moneda) {
+  if (precio == null || isNaN(Number(precio))) return "";
+  return " \u2014 $" + Number(precio).toLocaleString("es-AR") + (moneda ? " " + moneda : "");
+}
+
+function itemLi(href, nombre, precio, moneda) {
+  var t = plano(nombre);
+  if (!t) return "";
+  return '<li><a href="' + esc(href) + '">' + esc(t + precioTxt(precio, moneda)) + "</a></li>";
+}
+
+function seccionLinks(titulo, lis) {
+  if (!lis) return "";
+  return "<h2>" + esc(titulo) + "</h2><ul>" + lis + "</ul>";
+}
+
+function parrafos(texto, tope) {
+  var crudo = String(texto == null ? "" : texto);
+  var partes = crudo.split(/\n\s*\n/).map(function (p) { return plano(p); }).filter(Boolean);
+  if (!partes.length && crudo) { var u = plano(crudo); if (u) partes = [u]; }
+  var salida = "", total = 0;
+  for (var i = 0; i < partes.length; i++) {
+    total += partes[i].length;
+    if (total > tope) { salida += "<p>" + esc(cortar(partes[i], Math.max(200, tope - (total - partes[i].length)))) + "</p>"; break; }
+    salida += "<p>" + esc(partes[i]) + "</p>";
+  }
+  return salida;
 }
 
 function inyectar(html, m) {
@@ -161,7 +205,7 @@ export default async function middleware(req) {
 
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
-      "&select=id,nombre,descripcion,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta");
+      "&select=id,nombre,descripcion,quienes_somos,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : seccion === "documento" ? "d" : "a") + "=" + encodeURIComponent(itemId);
@@ -266,10 +310,76 @@ export default async function middleware(req) {
         availability: "https://schema.org/InStock" };
     }
 
+
+    async function armarPrerender() {
+      var origen = url.origin;
+      if (esSitio) {
+        var listas = await Promise.all([
+          filas("productos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,nombre,precio,precio_oferta,oferta_hasta,moneda,tipo&order=orden&limit=100"),
+          filas("cursos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,titulo,precio,moneda&limit=100"),
+          filas("documentos_indice", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&select=id,slug,titulo,precio&limit=100"),
+          filas("articulos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,titulo&order=creado.desc&limit=50")
+        ]);
+        var lisProd = "", lisServ = "";
+        listas[0].forEach(function (p) {
+          var precioP = p.precio;
+          if (p.precio_oferta != null && p.precio != null && Number(p.precio_oferta) < Number(p.precio) &&
+              (!p.oferta_hasta || new Date(p.oferta_hasta).getTime() > Date.now())) precioP = p.precio_oferta;
+          var li = itemLi(origen + "/producto/" + slug + "/" + (p.slug || p.id || ""), p.nombre, precioP, p.moneda);
+          if (p.tipo === "servicio") lisServ += li; else lisProd += li;
+        });
+        var lisCur = "", lisDoc = "", lisArt = "";
+        listas[1].forEach(function (c) { lisCur += itemLi(origen + "/curso/" + slug + "/" + (c.slug || c.id || ""), c.titulo, c.precio, c.moneda); });
+        listas[2].forEach(function (d) { lisDoc += itemLi(origen + "/documento/" + slug + "/" + (d.slug || d.id || ""), d.titulo, d.precio, null); });
+        listas[3].forEach(function (a) { lisArt += itemLi(origen + "/articulo/" + slug + "/" + (a.slug || a.id || ""), a.titulo, null, null); });
+        var b = '<div id="prerender-seo"><h1>' + esc(plano(sitio.nombre)) + "</h1>";
+        if (plano(sitio.descripcion)) b += "<p>" + esc(cortar(plano(sitio.descripcion), 1200)) + "</p>";
+        if (plano(sitio.quienes_somos)) b += parrafos(sitio.quienes_somos, 2000);
+        b += seccionLinks("Productos", lisProd);
+        b += seccionLinks("Servicios", lisServ);
+        b += seccionLinks("Cursos", lisCur);
+        b += seccionLinks("Documentos", lisDoc);
+        b += seccionLinks("Art\u00edculos", lisArt);
+        b += '<p><a href="' + origen + '/explorar">M\u00e1s tiendas y proyectos en Emprendika</a></p></div>';
+        return b;
+      }
+      // Detalle: el item actual + enlaces a los demas items de la tienda.
+      var tablaRel = seccion === "producto" ? "productos" : seccion === "curso" ? "cursos" : seccion === "articulo" ? "articulos" : "documentos_indice";
+      var colsRel = seccion === "producto" ? "id,slug,nombre,precio,moneda" : seccion === "articulo" ? "id,slug,titulo" : "id,slug,titulo,precio,moneda";
+      var filtroRel = seccion === "documento" ? "" : "&publicado=eq.true";
+      var rels = await filas(tablaRel, "sitio_id=eq." + encodeURIComponent(sitio.id) + filtroRel + "&select=" + colsRel + "&limit=30");
+      var lisRel = "";
+      rels.forEach(function (r) {
+        var relId = r.slug || r.id; if (!relId || (item && r.slug && r.slug === item.slug)) return;
+        lisRel += itemLi(origen + "/" + seccion + "/" + slug + "/" + relId, r.nombre || r.titulo, r.precio, r.moneda);
+      });
+      var nombreItem = item.nombre || item.titulo || "";
+      var d2 = '<div id="prerender-seo"><p><a href="' + origen + "/" + esc(slug) + '">\u2190 ' + esc(plano(sitio.nombre)) + "</a></p>";
+      d2 += "<h1>" + esc(plano(nombreItem)) + "</h1>";
+      var precioItem = seccion === "producto" ? precio : item.precio;
+      if (precioItem != null && !isNaN(Number(precioItem))) d2 += "<p>" + esc(precioTxt(precioItem, item.moneda || "ARS").replace(/^ \u2014 /, "")) + "</p>";
+      if (seccion === "articulo") d2 += parrafos(item.cuerpo || item.extracto || "", 9000);
+      else if (item.descripcion || item.extracto) d2 += parrafos(item.descripcion || item.extracto, 6000);
+      d2 += seccionLinks("M\u00e1s de " + plano(sitio.nombre), lisRel);
+      d2 += "</div>";
+      return d2;
+    }
+
+    // ---------- prerender liviano del contenido principal
+    // Se arma con las mismas tablas publicas que ya consulta el
+    // sitemap; si algo falla, la pagina sale solo con los metadatos.
+    var preHtml = "";
+    try { preHtml = await armarPrerender(); } catch (e) { preHtml = ""; }
+
     var headers = new Headers();
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("cache-control", "public, s-maxage=600, stale-while-revalidate=86400");
-    return new Response(inyectar(html, m), { status: 200, headers: headers });
+    var htmlFinal = inyectar(html, m);
+    if (preHtml) {
+      htmlFinal = htmlFinal.replace(/(<main id="s-main">)[\s\S]*?(<\/main>)/,
+        function (mm, abre, cierra) { return abre + preHtml + cierra; });
+    }
+    return new Response(htmlFinal, { status: 200, headers: headers });
   } catch (e) {
     return;
   }

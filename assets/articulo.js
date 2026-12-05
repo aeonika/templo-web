@@ -3,6 +3,8 @@
 // identidad del sitio. El SEO lo inyecta el middleware.
 (async function () {
   var main = document.getElementById("s-main");
+  var preSeo = document.getElementById("prerender-seo");
+  if (preSeo) preSeo.remove(); // el prerender del middleware ya cumplio: la vista real lo reemplaza
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
   var artId = params.get("a");

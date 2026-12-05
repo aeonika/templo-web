@@ -77,6 +77,10 @@
       "source": "/cuanto-cuesta-una-tienda-online"
     },
     {
+      "destination": "/explorar.html",
+      "source": "/explorar"
+    },
+    {
       "destination": "/sitio.html?s=:slug",
       "source": "/:slug"
     }

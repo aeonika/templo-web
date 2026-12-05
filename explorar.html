@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explorar tiendas y proyectos | Emprendika</title>
+<meta name="description" content="Directorio de tiendas, cursos, servicios y proyectos creados con Emprendika: descubrí negocios reales y visitá su sitio.">
+<link rel="canonical" href="https://emprendika.vercel.app/explorar">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Emprendika">
+<meta property="og:title" content="Explorar tiendas y proyectos | Emprendika">
+<meta property="og:description" content="Directorio de tiendas, cursos, servicios y proyectos creados con Emprendika.">
+<meta property="og:url" content="https://emprendika.vercel.app/explorar">
+<meta property="og:image" content="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Explorar tiendas y proyectos | Emprendika">
+<meta name="twitter:description" content="Directorio de tiendas, cursos, servicios y proyectos creados con Emprendika.">
+<meta name="twitter:image" content="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://zmzvrtojrvgqsummglxh.supabase.co">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/plataforma.css">
+<style>
+  .exp-hero { padding: 150px 0 10px; }
+  .exp-hero h1 { font-size: clamp(30px, 5vw, 44px); margin: 0 0 10px; }
+  .exp-grupo { padding: 26px 0 6px; }
+  .exp-grupo h2 { font-size: 24px; margin: 0 0 16px; }
+  .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 900px) { .exp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .exp-grid { grid-template-columns: 1fr; } }
+  .exp-card { display: block; background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: 22px; color: inherit; text-decoration: none; transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+  .exp-card:hover { transform: translateY(-3px); border-color: var(--color-accent); box-shadow: var(--shadow-card); }
+  .exp-card-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .exp-logo { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-rule); flex: none; }
+  .exp-card h3 { margin: 0; font-size: 19px; }
+  .exp-rubro { color: var(--color-accent); font-size: 13px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+  .exp-desc { color: var(--color-muted); line-height: 1.55; margin: 0 0 12px; }
+  .exp-ir { font-weight: 600; color: var(--color-accent); }
+  .exp-estado { color: var(--color-muted); padding: 30px 0 60px; }
+</style>
+<noscript><style>#splash{display:none}</style></noscript>
+</head>
+<body>
+<header class="nav">
+  <a class="marca" href="/"><span class="marca-nombre">Emprendika</span></a>
+  <nav class="nav-links">
+    <a href="/explorar">Explorar</a>
+    <a href="/#planes">Planes</a>
+    <a href="/#como">Cómo funciona</a>
+  </nav>
+  <div class="nav-acciones">
+    <a class="btn btn-fantasma" href="panel.html">Ingresar</a>
+    <a class="btn btn-primario" href="panel.html#registro">Crear mi sitio</a>
+  </div>
+</header>
+
+<main>
+  <section class="exp-hero">
+    <div class="contenedor">
+      <h1>Explorar tiendas y proyectos</h1>
+      <p class="banda-bajada">Todos los sitios publicados en Emprendika, agrupados por rubro. Entrá a cualquiera: cada uno vende, cobra y entrega desde su propia página.</p>
+    </div>
+  </section>
+  <section class="banda" style="padding-top:10px">
+    <div class="contenedor" id="explorar-contenido">
+      <p class="exp-estado">Cargando los sitios…</p>
+    </div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie-contenido">
+    <p class="marca marca-nombre">Emprendika</p>
+    <p class="pie-linea">Una plataforma de Aeonika para negocios, maestros y profesionales.</p>
+    <p class="pie-linea">Directorio: <a href="/explorar">Explorar tiendas y proyectos</a></p>
+    <p class="pie-creditos">© 2026 Emprendika — Todos los derechos reservados. · <a href="/terminos.html">Condiciones del Servicio</a> · <a href="/privacidad.html">Política de Privacidad</a></p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="assets/supabase.js"></script>
+<script src="assets/explorar.js"></script>
+</body>
+</html>

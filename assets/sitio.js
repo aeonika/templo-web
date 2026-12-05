@@ -3,6 +3,8 @@
 // y arma la pagina con los datos de Supabase.
 (async function () {
   var main = document.getElementById("s-main");
+  var preSeo = document.getElementById("prerender-seo");
+  if (preSeo) preSeo.remove(); // el prerender del middleware ya cumplio: la vista real lo reemplaza
   var nav = document.getElementById("s-nav");
   var footer = document.getElementById("s-footer");
   var params = new URLSearchParams(location.search);

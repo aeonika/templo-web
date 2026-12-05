@@ -37,6 +37,7 @@ module.exports = async (req, res) => {
     urls.push({ loc: base + "/alternativa-a-mercado-shops", pri: "0.9", mod: null });
     urls.push({ loc: base + "/emprendika-vs-tiendanube", pri: "0.9", mod: null });
     urls.push({ loc: base + "/cuanto-cuesta-una-tienda-online", pri: "0.9", mod: null });
+    urls.push({ loc: base + "/explorar", pri: "0.7", mod: null });
     sitios.forEach(function (s) {
       urls.push({ loc: base + "/" + s.slug, pri: "0.8", mod: s.creado });
     });
