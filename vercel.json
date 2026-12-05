@@ -65,6 +65,18 @@
       "source": "/articulo/:slug/:articulo"
     },
     {
+      "destination": "/alternativa-a-mercado-shops.html",
+      "source": "/alternativa-a-mercado-shops"
+    },
+    {
+      "destination": "/emprendika-vs-tiendanube.html",
+      "source": "/emprendika-vs-tiendanube"
+    },
+    {
+      "destination": "/cuanto-cuesta-una-tienda-online.html",
+      "source": "/cuanto-cuesta-una-tienda-online"
+    },
+    {
       "destination": "/sitio.html?s=:slug",
       "source": "/:slug"
     }
