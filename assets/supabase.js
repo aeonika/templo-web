@@ -272,7 +272,7 @@
       var desc = sitio.footer_texto || sitio.descripcion || "";
       var marca = '<div class="s-pie-marca">' +
         '<a class="s-pie-marca-cab" href="' + base + '">' +
-        (sitio.logo_url ? '<img src="' + TW.esc(TW.imgUrl(sitio.logo_url, 200)) + '" alt="">' : "") +
+        (sitio.logo_url ? '<img src="' + TW.esc(TW.imgUrl(sitio.logo_url, 200)) + '" alt="' + TW.esc(sitio.nombre) + '">' : "") +
         "<span>" + TW.esc(sitio.nombre) + "</span></a>" +
         (desc ? '<p class="s-pie-desc">' + TW.esc(desc.length > 180 ? desc.slice(0, 177).trim() + "…" : desc) + "</p>" : "") +
         (social ? '<div class="s-pie-social">' + social + "</div>" : "") + "</div>";
@@ -962,7 +962,7 @@
       var tes = TW.testimoniosDe(item.landing_testimonios);
       if (item.landing_ver_testimonios !== false && tes.length) h += '<section class="ld-sec"><h2>Lo que dicen quienes ya lo probaron</h2><div class="ld-testis">' + tes.map(function (t) {
         var ini = t.nombre ? t.nombre.split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join("").toUpperCase() : "\u201D";
-        var avatar = t.foto ? '<img class="ld-testi-foto" src="' + TW.esc(t.foto) + '" alt="">' : '<span class="ld-testi-ini" aria-hidden="true">' + TW.esc(ini) + "</span>";
+        var avatar = t.foto ? '<img class="ld-testi-foto" src="' + TW.esc(t.foto) + '" alt="' + TW.esc(t.nombre || "") + '">' : '<span class="ld-testi-ini" aria-hidden="true">' + TW.esc(ini) + "</span>";
         return '<figure class="ld-testi"><div class="ld-testi-cab">' + avatar + (t.nombre ? "<figcaption>" + TW.esc(t.nombre) + "</figcaption>" : "") + "</div><blockquote>" + TW.esc(t.texto) + "</blockquote></figure>";
       }).join("") + "</div></section>";
       if (item.landing_ver_garantia !== false && item.landing_garantia) h += '<section class="ld-sec ld-garantia"><h2>\u{1F6E1}️ Garantía</h2><div class="ld-garantia-txt">' + TW.textoRico(item.landing_garantia) + "</div></section>";
@@ -1764,7 +1764,7 @@
           contItems.innerHTML = items.map(function (it, idx) {
             var prod = catalogo[it.id];
             return '<div class="car-item">' +
-              (prod.imagen ? '<img src="' + TW.esc(TW.imgUrl(prod.imagen, 200)) + '" alt="">' : "") +
+              (prod.imagen ? '<img src="' + TW.esc(TW.imgUrl(prod.imagen, 200)) + '" alt="' + TW.esc(prod.nombre) + '">' : "") +
               '<div class="car-item-info"><p class="car-item-nombre">' + TW.esc(prod.nombre) + "</p>" +
               '<p class="car-item-meta">' + (it.color ? "Color " + TW.esc(it.color) + " · " : "") + (it.talle ? "Talle " + TW.esc(it.talle) + " · " : "") + (prod.precio != null ? TW.esc(TW.precio(prod.precio, prod.moneda)) + " c/u" : "Precio a consultar") + "</p>" +
               '<div class="car-cant"><button type="button" data-car-menos="' + idx + '" aria-label="Quitar uno">−</button><span>' + it.cant + '</span><button type="button" data-car-mas="' + idx + '" aria-label="Agregar uno">+</button></div></div>' +

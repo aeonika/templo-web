@@ -136,9 +136,9 @@
   imagenes = imagenes.slice(0, 3);
   var galeriaHtml = "";
   if (imagenes.length) {
-    galeriaHtml = '<div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="dprod-fondo"></div><img class="s-detalle-img" id="dprod-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(imagenes[0], 1100)) + '" alt=""></div>' +
+    galeriaHtml = '<div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="dprod-fondo"></div><img class="s-detalle-img" id="dprod-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(imagenes[0], 1100)) + '" alt="' + TW.esc(p.nombre) + '"></div>' +
       (imagenes.length > 1 ? '<div class="s-galeria">' + imagenes.map(function (u, i) {
-        return '<button type="button" class="s-galeria-btn' + (i === 0 ? " activa" : "") + '" data-dprod-src="' + TW.esc(TW.imgUrl(u, 1100)) + '"><img src="' + TW.esc(TW.imgUrl(u, 200)) + '" alt=""></button>';
+        return '<button type="button" class="s-galeria-btn' + (i === 0 ? " activa" : "") + '" data-dprod-src="' + TW.esc(TW.imgUrl(u, 1100)) + '"><img src="' + TW.esc(TW.imgUrl(u, 200)) + '" alt="' + TW.esc(p.nombre) + '"></button>';
       }).join("") + "</div>" : "") + '<button type="button" class="s-lupa" id="dprod-lupa" aria-label="Ver imagen en tamano completo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>';
   }
 

@@ -127,7 +127,7 @@
     '<section class="s-seccion"><div class="contenedor">' +
     '<p><a href="/' + encodeURIComponent(slug) + '#documentos">← Todos los documentos</a></p>' +
     (doc.imagen_url
-      ? '<div class="s-detalle"><div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="ddoc-fondo"></div><img class="s-detalle-img" id="ddoc-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(doc.imagen_url, 900)) + '" alt=""></div><button type="button" class="s-lupa" id="ddoc-lupa" aria-label="Ver imagen en tamano completo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button></div><div class="s-detalle-info">' + infoDoc + "</div></div>"
+      ? '<div class="s-detalle"><div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="ddoc-fondo"></div><img class="s-detalle-img" id="ddoc-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(doc.imagen_url, 900)) + '" alt="' + TW.esc(doc.titulo) + '"></div><button type="button" class="s-lupa" id="ddoc-lupa" aria-label="Ver imagen en tamano completo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button></div><div class="s-detalle-info">' + infoDoc + "</div></div>"
       : infoDoc) +
     "</div></section>";
   TW.conectarZonaPago(main.querySelector(".pg"), sitio.config && sitio.config.pais, function () {

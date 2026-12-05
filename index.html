@@ -310,7 +310,7 @@ setTimeout(window.__finSplash, 8000);
     if (cfgT.testimonios_titulo) document.getElementById("testis-titulo").textContent = cfgT.testimonios_titulo;
     document.getElementById("testimonios").hidden = false;
     document.getElementById("l-testis-track").innerHTML = itemsT.map(function (t) {
-      return '<figure class="l-testi"><img src="' + TW.esc(t.imagen_url) + '" alt="" loading="lazy">' +
+      return '<figure class="l-testi"><img src="' + TW.esc(t.imagen_url) + '" alt="' + TW.esc(t.texto || "Testimonio") + '" loading="lazy">' +
         (t.texto && t.pie !== false ? "<figcaption>" + TW.esc(t.texto) + "</figcaption>" : "") + "</figure>";
     }).join("");
     document.getElementById("l-testis-dots").innerHTML = itemsT.length > 1 ? itemsT.map(function (t, i) {
@@ -585,7 +585,7 @@ setTimeout(window.__finSplash, 8000);
     var s = p.sitios || {};
     var fecha = new Date(p.creada).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
     return '<article class="feed-item">' +
-      (p.imagen_url ? '<img class="feed-img" src="' + TW.esc(p.imagen_url) + '" alt="">' : "") +
+      (p.imagen_url ? '<img class="feed-img" src="' + TW.esc(p.imagen_url) + '" alt="' + TW.esc((p.texto || "Publicación").slice(0, 80)) + '">' : "") +
       '<div class="feed-cuerpo"><p class="feed-meta"><a href="/' + TW.esc(s.slug || "") + '">' +
       TW.esc(s.nombre || "Un sitio") + '</a> · ' + fecha + '</p>' +
       '<p class="feed-texto">' + TW.esc(p.texto) + "</p></div></article>";
