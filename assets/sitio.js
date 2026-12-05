@@ -126,7 +126,7 @@
       '<p><a href="' + base + '#articulos">← Volver</a></p>' +
       "<h1>" + TW.esc(a.titulo) + "</h1>" +
       '<p class="fecha">' + new Date(a.creado).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) + "</p>" +
-      (a.imagen_url ? '<img class="s-foto" src="' + TW.esc(TW.imgUrl(a.imagen_url, 800)) + '" alt="' + TW.esc(a.titulo) + '">' : "") +
+      (a.imagen_url ? '<img class="s-foto" src="' + TW.esc(TW.imgUrl(a.imagen_url, 800)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '">' : "") +
       TW.textoRico(a.cuerpo) + "</div></section>";
     return;
   }
@@ -222,7 +222,7 @@
       acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     }
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
-      (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt="' + TW.esc(p.nombre) + '"></a>' : "") +
+      (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt="' + TW.esc(p.imagen_alt || p.nombre) + '"></a>' : "") +
       '<div class="s-tarjeta-cuerpo"><p class="s-tipo">' + tipo + "</p><h3>" + TW.esc(p.nombre) + "</h3>" +
       "<p class=\"s-desc\">" + TW.esc(TW.textoPlano(p.descripcion)) + "</p>" +
       precioHtml + stockHtml + coloresHtml + tallesHtml + stockLineaHtml +
@@ -378,7 +378,7 @@
     BLOQUES.promociones = seccion("promociones", "Promociones", "", '<div class="s-promos">' +
       rPromo.data.map(function (pr) {
         return '<div class="s-promo">' +
-          (pr.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(pr.imagen_url, 600)) + '" alt="' + TW.esc(pr.nombre) + '">' : "") +
+          (pr.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(pr.imagen_url, 600)) + '" alt="' + TW.esc(pr.imagen_alt || pr.titulo) + '">' : "") +
           "<div><h3>" + TW.esc(pr.titulo) + "</h3><p>" + TW.esc(TW.textoPlano(pr.descripcion)) + "</p></div>" +
           (pr.link ? '<a class="btn btn-acento" href="' + TW.esc(pr.link) + '" target="_blank" rel="noopener">Ver</a>' : "") +
           "</div>";
@@ -406,7 +406,7 @@
     BLOQUES.cursos = seccion("cursos", "Cursos y talleres", "Clases en video y audio, para mirar a tu ritmo.", '<div class="s-grilla">' +
       rCursos.data.map(function (c) {
         return '<article class="s-tarjeta">' +
-          (c.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(c.imagen_url, 600)) + '" alt="' + TW.esc(c.titulo || c.nombre || "") + '">' : "") +
+          (c.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(c.imagen_url, 600)) + '" alt="' + TW.esc(c.imagen_alt || c.titulo || c.nombre || "") + '">' : "") +
           '<div class="s-tarjeta-cuerpo"><h3>' + TW.esc(c.titulo) + '</h3><p class="s-desc">' + TW.esc(TW.textoPlano(c.descripcion)) + "</p>" +
           (c.precio != null ? '<p class="s-precio">' + TW.precio(c.precio, TW.monedaNativa(sitio.config)) + "</p>" : "") +
           '<a class="btn btn-acento" href="/curso/' + encodeURIComponent(slug) + "/" + encodeURIComponent(c.slug || c.id) + '">Ver el curso</a>' +
@@ -419,7 +419,7 @@
     BLOQUES.articulos = seccion("articulos", "Artículos", "", '<div class="s-lista">' +
       rArt.data.map(function (a2) {
         return '<article class="s-articulo">' +
-          (a2.imagen_url ? '<img class="s-articulo-img" src="' + TW.esc(TW.imgUrl(a2.imagen_url, 600)) + '" alt="' + TW.esc(a2.titulo) + '">' : "") +
+          (a2.imagen_url ? '<img class="s-articulo-img" src="' + TW.esc(TW.imgUrl(a2.imagen_url, 600)) + '" alt="' + TW.esc(a2.imagen_alt || a2.titulo) + '">' : "") +
           '<div class="s-articulo-cuerpo"><p class="fecha">' +
           new Date(a2.creado).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) + "</p>" +
           '<h3><a href="/articulo/' + encodeURIComponent(slug) + "/" + encodeURIComponent(a2.slug) + '">' + TW.esc(a2.titulo) + "</a></h3>" +
@@ -445,7 +445,7 @@
         var urlDetalle = "/documento/" + encodeURIComponent(sitio.slug) + "/" + encodeURIComponent(d.slug || d.id);
         var estado = !gratis && misAccesos[d.id] ? '<span class="s-badge">Tuyo</span>' : "";
         var portada = d.imagen_url
-          ? '<img class="s-libro-portada" src="' + TW.esc(TW.imgUrl(d.imagen_url, 400)) + '" alt="' + TW.esc(d.titulo) + '">'
+          ? '<img class="s-libro-portada" src="' + TW.esc(TW.imgUrl(d.imagen_url, 400)) + '" alt="' + TW.esc(d.imagen_alt || d.titulo) + '">'
           : '<span class="s-libro-portada s-libro-tapa"><span>' + TW.esc(d.titulo) + "</span></span>";
         return '<article class="s-libro"><a class="s-libro-escena" href="' + urlDetalle + '" aria-label="' + TW.esc(d.titulo) + '"><span class="s-libro-3d"><span class="s-libro-atras"></span><span class="s-libro-lomo"></span><span class="s-libro-paginas"></span>' + portada + '<span class="s-libro-brillo"></span></span></a>' +
           '<div class="s-libro-info"><h3><a href="' + urlDetalle + '">' + TW.esc(d.titulo) + "</a></h3>" +
@@ -462,7 +462,7 @@
         return '<article class="s-feed-item"><p class="fecha">' +
           new Date(p.creada).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" }) + "</p>" +
           "<p>" + TW.esc(p.texto) + "</p>" +
-          (p.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(p.imagen_url, 700)) + '" alt="' + TW.esc(p.nombre) + '">' : "") + "</article>";
+          (p.imagen_url ? '<img src="' + TW.esc(TW.imgUrl(p.imagen_url, 700)) + '" alt="' + TW.esc(p.imagen_alt || p.nombre) + '">' : "") + "</article>";
       }).join("") + "</div>");
   }
 
