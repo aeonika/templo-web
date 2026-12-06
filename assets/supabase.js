@@ -1011,10 +1011,19 @@
       return (modo === "propios" || modo === "ambos") ? p.link_pago : null;
     },
     // Texto del boton principal de un servicio: el del item si lo tiene,
-    // si no el del sitio, si no el de siempre. Ese boton abre WhatsApp.
+    // si no el del sitio, si no un texto segun lo que el boton hace en
+    // ese contexto: reservar (con turnos), pagar (modo pago con precio)
+    // o consultar por WhatsApp.
     textoBotonServicio: function (sitio, prod) {
       var t = (prod && prod.boton_texto) || (sitio && sitio.config && sitio.config.texto_boton_servicio) || "";
-      return String(t).trim() || "Consultar por WhatsApp";
+      t = String(t).trim();
+      if (t) return t;
+      if (prod && prod.tipo === "servicio") {
+        var modo = prod.turnos_modo || "pago";
+        if (prod.turnos && modo !== "directo") return "Reservar turno";
+        if (modo === "pago" && Number(prod.precio) > 0) return "Pagar";
+      }
+      return "Consultar por WhatsApp";
     },
     // Dominio de cada servicio para traer su icono (favicon). Si el
     // servicio no esta en el mapa, se muestra la inicial como icono.
