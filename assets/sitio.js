@@ -230,7 +230,13 @@
       precioHtml + stockHtml + coloresHtml + tallesHtml + stockLineaHtml +
       '<div class="s-tarjeta-acciones">' + acciones + '</div></div></article>';
   }
+  var TEXTOS_SEC = (sitio.config && sitio.config.secciones_textos) || {};
   function seccion(id, titulo, bajada, contenido) {
+    // Textos personalizados del dueno (panel > Mi sitio > Textos de las
+    // secciones). Si un campo quedo vacio, vale el texto por defecto de
+    // la llamada: no se distingue "vacio a proposito" de "sin editar".
+    var tx = TEXTOS_SEC[id];
+    if (tx) { if (tx.titulo) titulo = TW.esc(tx.titulo); if (tx.bajada !== undefined && tx.bajada !== null && tx.bajada !== "") bajada = TW.esc(tx.bajada); }
     if (!contenido) return "";
     return '<section class="s-seccion" id="' + id + '"><div class="contenedor"><h2>' +
       titulo + "</h2>" + (bajada ? '<p class="bajada">' + bajada + "</p>" : "") + contenido + "</div></section>";

@@ -3841,6 +3841,19 @@
     var iconosPanel = [["vela", "Vela"], ["luna", "Luna"], ["estrella", "Estrella"], ["carta", "Carta de tarot"], ["libro", "Libro"], ["cristal", "Cristal"], ["ojo", "Ojo"], ["llave", "Llave"], ["pocion", "Poción"], ["planta", "Planta"], ["camion", "Envíos"], ["paquete", "Paquete"], ["remera", "Ropa"], ["comida", "Comida"], ["tarjeta", "Tarjeta / pagos"], ["billete", "Efectivo"], ["reloj", "Horario"], ["pin", "Ubicación"], ["escudo", "Garantía"], ["etiqueta", "Ofertas"], ["regalo", "Regalo"], ["calendario", "Reservas / turnos"], ["check", "Check"], ["corazon", "Corazón"], ["casa", "Local"]];
     var rasgosSitio = Array.isArray(sitio.rasgos) ? sitio.rasgos : [];
     var configSitio = sitio.config || {};
+    // Textos editables de las secciones: los mismos titulos y bajadas
+    // que sitio.js usa por defecto en cada llamada a seccion().
+    var seccionesTextosDefs = [
+      ["destacados", "Destacados", ""],
+      ["productos", "Productos y servicios", ""],
+      ["cursos", "Cursos y talleres", "Clases en video y audio, para mirar a tu ritmo."],
+      ["articulos", "Artículos", ""],
+      ["documentos", "Documentos", "Material de estudio del maestro."],
+      ["promociones", "Promociones", ""],
+      ["novedades", "Novedades", ""],
+      ["contacto", "Contacto", ""]
+    ];
+    var seccionesTextosSitio = (configSitio && configSitio.secciones_textos) || {};
     var rubrosDefs = [["general", "General"], ["ropa", "Indumentaria / ropa"], ["calzado", "Calzado"], ["comida", "Comida y bebidas"], ["servicios", "Servicios"], ["digital", "Productos digitales"]];
     var tallesDefs = [["letras", "En letras (XS, S, M, L, XL…)"], ["numeros", "En números (38, 40, 42…)"], ["ninguno", "Mi tienda no usa talles"]];
     // Los mismos dibujos SVG que usa el sitio publico (ICONOS en sitio.js).
@@ -4116,6 +4129,13 @@
       "<label>Nombre de la sección <input type='text' name='equipo_titulo' value='" + esc(sitio.equipo_titulo || "") + "' placeholder='Equipo'></label>" +
       "<div id='c-equipo' class='ts-grid'>" + (equipoSitioP.length ? equipoSitioP.map(tarjetaEquipo).join("") : tarjetaEquipo(null)) + "</div>" +
       "<button type='button' class='btn btn-fantasma' id='c-equipo-agregar'>+ Agregar foto</button></div>" +
+      "<div class='p-bloque'><h3>Textos de las secciones</h3><p class='p-ayuda'>El título y la descripción que encabezan cada sección de tu sitio. Si dejás un campo vacío, se usa el texto por defecto.</p>" +
+      seccionesTextosDefs.map(function (sd) {
+        var guardado = seccionesTextosSitio[sd[0]] || {};
+        return "<div class='p-dos'><label>" + sd[1] + " · Título <input type='text' name='sect_titulo_" + sd[0] + "' value='" + esc(guardado.titulo || "") + "' placeholder='" + esc(sd[1]) + "'></label>" +
+          "<label>" + sd[1] + " · Descripción <input type='text' name='sect_bajada_" + sd[0] + "' value='" + esc(guardado.bajada || "") + "' placeholder='" + esc(sd[2] || "Sin descripción (opcional)") + "'></label></div>";
+      }).join("") +
+      "</div>" +
       "</div>" +
       "<div class='p-bloque'><label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Sitio publicado</span><span class='mod-desc'>Visible para tus visitantes; si lo apagás, solo vos lo ves al editar</span></span>" +
       "<input type='checkbox' class='mod-switch' name='publicado'" + (sitio.publicado ? " checked" : "") + "></label>" +
@@ -4664,6 +4684,18 @@
           texto_boton_servicio: (f.get("texto_boton_servicio") || "").trim() || null,
           gestion_whatsapp: !!f.get("gestion_whatsapp"),
           confeti_compras: !!f.get("confeti_compras"),
+          secciones_textos: (function () {
+            var o = {};
+            seccionesTextosDefs.forEach(function (sd) {
+              var ti = (f.get("sect_titulo_" + sd[0]) || "").trim();
+              var ba = (f.get("sect_bajada_" + sd[0]) || "").trim();
+              var entrada = {};
+              if (ti) entrada.titulo = ti;
+              if (ba) entrada.bajada = ba;
+              if (ti || ba) o[sd[0]] = entrada;
+            });
+            return o;
+          })(),
           pais: f.get("pais") || "AR",
           moneda: f.get("moneda") || "ARS",
           monedas: (function () { var l = f.getAll("moneda_aceptada"); var mn = f.get("moneda") || "ARS"; if (l.indexOf(mn) < 0) l.unshift(mn); return l; })(),
