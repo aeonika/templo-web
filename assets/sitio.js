@@ -217,7 +217,7 @@
     var acciones = btnCarrito
       ? (linkPago ? boton + stepper + btnCarrito : stepper + btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
-    if (p.tipo === "servicio" && p.turnos && (p.turnos_modo || "pago") !== "directo" && !agotado) {
+    if ((p.tipo === "servicio" && p.turnos && (p.turnos_modo || "pago") !== "directo" && !agotado) || (p.tipo === "servicio" && !p.turnos && (p.turnos_modo || "pago") === "pago" && Number(p.precio) > 0 && (TW.cobrable ? TW.cobrable(p, sitio.config) : true) && !agotado)) {
       acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     }
     if (p.tipo === "digital" && !agotado) {
