@@ -2030,15 +2030,15 @@
         { k: "oferta_hasta", et: "La oferta flash termina", tipo: "fecha" },
         { k: "turnos", et: "Acepta reservas de turnos", tipo: "switch", seccion: "Turnos", desc: "Con las reservas activas, el cliente reserva desde el calendario de turnos: los días, los horarios y la duración de cada turno se cargan con el botón «Gestionar turnos» de esta misma caja. El selector de «Botón principal» se adapta a este tilde: decide si la reserva se paga o se coordina por WhatsApp." },
         { k: "boton_texto", et: "Texto del botón principal (opcional)", tipo: "text", ph: "Vacío = el de tu sitio", seccion: "Botón principal", desc: "Lo que dice el botón grande del servicio: «Reservar turno», «Pedir presupuesto»… Si lo dejás vacío usa el texto de tu sitio (Mi sitio → Tienda), y si tampoco cargaste uno, «Consultar por WhatsApp»." },
-        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago online o comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Es la única decisión de cobro del servicio: si el modo dice pago, se cobra en la página — con Mercado Pago o PayPal si tu tienda los tiene conectados (pago automático, sin comprobante), o con tus métodos manuales y comprobante. Si dice WhatsApp, no se cobra. Las opciones se adaptan a si el servicio usa turnos o no (abajo del selector te lo indica)." },
-        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Es parte del modo «pago» del botón principal. Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
-        { k: "pp_activo", et: "Acepta PayPal", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem al exterior con PayPal (por ejemplo, un producto físico que no enviás fuera del país, o un servicio que solo prestás local). Mercado Pago y tus métodos manuales no se afectan." },
-        { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
+        { k: "turnos_modo", et: "Qué hace el botón principal", tipo: "select", def: "pago", opciones: [["pago", "Reservar turno: calendario, pago y comprobante"], ["whatsapp", "Coordinar por WhatsApp: calendario y mensaje"], ["directo", "Solo WhatsApp, sin calendario"]], desc: "Es la única decisión de cobro del servicio: si el modo dice pago, se cobra; si dice WhatsApp, no. Las opciones se adaptan a si el servicio usa turnos o no (abajo del selector te lo indica)." },
         { k: "destacado", et: "Destacado en la vidriera", tipo: "switch", clase: "es-destacado", desc: "El servicio aparece en la sección de destacados de tu sitio.", seccion: "Venta y entrega" },
         { k: "link_pago", et: "Link de pago (Mercado Pago, Stripe…)", tipo: "text" },
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
+        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
+        { k: "pp_activo", et: "Acepta PayPal", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem al exterior con PayPal (por ejemplo, un producto físico que no enviás fuera del país, o un servicio que solo prestás local). Mercado Pago y tus métodos manuales no se afectan." },
+        { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
         { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
@@ -2503,17 +2503,6 @@
     var tb = q.getModule("toolbar");
     if (!tb) return;
     tb.container.classList.add("barra-rico");
-    // Blindaje anti doble click: el segundo click de un doble click no
-    // debe activar botones de la barra. Si al hacer doble click sobre
-    // una palabra el segundo click roza «Negrita» (queda justo encima
-    // de la primera linea del editor), lo que se escribe despues salia
-    // en negrita sin querer.
-    if (!tb.container.dataset.sinDoble) {
-      tb.container.dataset.sinDoble = "1";
-      tb.container.addEventListener("click", function (e) {
-        if (e.detail > 1) { e.preventDefault(); e.stopImmediatePropagation(); }
-      }, true);
-    }
     tb.addHandler("pleca", function () {
       var rango = q.getSelection(true);
       var idx = rango ? rango.index : q.getLength();
@@ -3154,20 +3143,6 @@
           }
         };
         if (selTipo) { selTipo.addEventListener("change", syncTipos); syncTipos(); }
-        // Blindaje: si el item editado es de un tipo que este selector
-        // no ofrece (ej. un servicio abierto desde Productos), el
-        // selector caia en silencio a la primera opcion y al guardar
-        // lo reclasificaba. Ahora el tipo real queda como opcion
-        // bloqueada y el guardado lo respeta tal cual estaba.
-        if (selTipo && editando && editando.tipo && !selTipo.querySelector('option[value="' + editando.tipo + '"]')) {
-          var opReal = document.createElement("option");
-          opReal.value = editando.tipo;
-          opReal.textContent = editando.tipo === "servicio" ? "Servicio (se gestiona desde Servicios)" : editando.tipo;
-          selTipo.appendChild(opReal);
-          selTipo.value = editando.tipo;
-          selTipo.disabled = true;
-          syncTipos();
-        }
         if (selTipo && TW.cfgPlan && !TW.cfgPlan(planDelSitio()).digitales) {
           var optDig = selTipo.querySelector('option[value="digital"]');
           if (optDig && !(editando && editando.tipo === "digital")) {
@@ -3188,8 +3163,8 @@
       var selTurnosModo = caja.querySelector('[name="turnos_modo"]');
       var swTurnos = caja.querySelector('[name="turnos"]');
       if (selTurnosModo && swTurnos) {
-        var OPS_T = "<option value='pago'>Reservar turno: calendario, pago online o comprobante</option><option value='whatsapp'>Coordinar por WhatsApp: calendario y mensaje</option><option value='directo'>Solo WhatsApp, sin calendario</option>";
-        var OPS_S = "<option value='pago'>Pagar por adelantado en la página: Mercado Pago, PayPal o comprobante</option><option value='directo'>Coordinar por WhatsApp</option>";
+        var OPS_T = "<option value='pago'>Reservar turno: calendario, pago y comprobante</option><option value='whatsapp'>Coordinar por WhatsApp: calendario y mensaje</option><option value='directo'>Solo WhatsApp, sin calendario</option>";
+        var OPS_S = "<option value='pago'>Pagar por adelantado: pago y comprobante en la página</option><option value='directo'>Coordinar por WhatsApp</option>";
         var notaModo = document.createElement("p");
         notaModo.className = "c-desc";
         var wModo = selTurnosModo.closest("label, .c-campo, .c-switch-fila") || selTurnosModo.parentElement;
@@ -3219,11 +3194,11 @@
           if (swTurnos.checked) {
             selTurnosModo.innerHTML = OPS_T;
             selTurnosModo.value = ["pago", "whatsapp", "directo"].indexOf(actual) >= 0 ? actual : "pago";
-            notaModo.textContent = "Con las reservas activas: el cliente elige el turno en el calendario, y el modo decide si lo paga en la página — online con Mercado Pago o PayPal si tu tienda los tiene conectados, o con tus métodos manuales y comprobante — o si lo coordina por WhatsApp. Los días, horarios y la duración están en «Gestionar turnos».";
+            notaModo.textContent = "Con las reservas activas: el cliente elige el turno en el calendario, y el modo decide si lo paga o lo coordina por WhatsApp. Los días, horarios y la duración están en «Gestionar turnos».";
           } else {
             selTurnosModo.innerHTML = OPS_S;
             selTurnosModo.value = actual === "pago" ? "pago" : "directo";
-            notaModo.textContent = "Sin reservas no hay calendario: en modo pago el cliente paga por adelantado en la página — online con Mercado Pago o PayPal si tu tienda los tiene conectados, o con tus métodos manuales y comprobante — y en modo directo coordina por WhatsApp.";
+            notaModo.textContent = "Sin reservas no hay calendario: el botón cobra por adelantado en la página o coordina por WhatsApp.";
           }
           if (btnGest) btnGest.disabled = !swTurnos.checked;
           if (notaGest) notaGest.textContent = swTurnos.checked ? "Días y horarios, la duración y los turnos creados: todo desde el botón." : "Activá las reservas para poder gestionar los turnos de este servicio.";
@@ -3270,11 +3245,6 @@
           obj.slug = slugFinal;
         }
         if (fijo) Object.assign(obj, fijo);
-        // Blindaje de tipo: un item cuyo tipo no pertenece a esta
-        // seccion (ej. un servicio) jamas se reclasifica al guardar
-        // desde aca; los cambios entre tipos propios de la seccion
-        // (fisico/digital) siguen permitidos.
-        if (editando && editando.tipo && cfg.tipos && cfg.tipos.indexOf(editando.tipo) === -1) obj.tipo = editando.tipo;
         var cImgReq = cfg.campos.filter(function (c3) { return c3.k === "imagen_url"; })[0];
         if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
@@ -3958,7 +3928,8 @@
         "<label class='btn btn-fantasma c-subir'>Subir foto<input type='file' class='eq-file' accept='image/*' hidden></label>" +
         "<label>Título <input type='text' class='eq-titulo' value='" + esc(e ? (e.titulo || "") : "") + "' placeholder='Marina · Fundadora, o «Así trabajamos»'></label>" +
         "<label>Texto <input type='text' class='eq-texto' value='" + esc(e ? (e.texto || "") : "") + "' placeholder='Qué hace, o qué muestra la foto (opcional)'></label>" +
-        "<p class='p-ayuda eq-estado'></p></div>";
+        "<p class='p-ayuda eq-estado'></p>" +
+        "<button type='button' class='btn btn-fantasma eq-quitar-btn'>Quitar tarjeta</button></div>";
     }
     var metodosSitio = TW.metodosDeSitio(configSitio);
     cont.innerHTML =
@@ -4567,7 +4538,7 @@
     });
     if (contEquipo) {
       contEquipo.addEventListener("click", function (ev) {
-        var quitar = ev.target.closest(".eq-quitar");
+        var quitar = ev.target.closest(".eq-quitar, .eq-quitar-btn");
         if (quitar) quitar.closest(".eq-card").remove();
       });
       contEquipo.addEventListener("change", function (ev) {
@@ -4832,7 +4803,7 @@
         var d = el.dataset.prev;
         var slots = [], mal = false, sobras = [];
         (semana[d] || []).forEach(function (t) {
-          var ini = aMin(t[0]), fin = aMinFin(ini, t[1]);
+          var ini = aMin(t[0]), fin = aMin(t[1]);
           if (fin <= ini) { mal = true; return; }
           var ultimoFin = ini;
           for (var m = ini; m + dur <= fin; m += dur) { slots.push([m, m + dur]); ultimoFin = m + dur; }
@@ -4847,8 +4818,7 @@
     }
     function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }
     function aMin(hhmm) { var p = String(hhmm).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
-    function aHora(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
-    function aMinFin(ini, hhmm) { var m = aMin(hhmm); return m < ini ? m + 1440 : m; }
+    function aHora(min) { return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
     function candidatos() {
       var dur = durVal();
       var nSem = Number(document.getElementById("ts-sem-n").value) || 4;
@@ -4859,10 +4829,10 @@
         var f = new Date(hoy); f.setDate(f.getDate() + i);
         var tramos = semana[f.getDay()] || [];
         tramos.forEach(function (t) {
-          var ini = aMin(t[0]), fin = aMinFin(ini, t[1]);
+          var ini = aMin(t[0]), fin = aMin(t[1]);
           for (var m = ini; m + dur <= fin; m += dur) {
             var dt = new Date(f); dt.setHours(Math.floor(m / 60), m % 60, 0, 0);
-            if (dt > ahora) out.push({ fecha: isoF(dt), hora: aHora(m) });
+            if (dt > ahora) out.push({ fecha: isoF(f), hora: aHora(m) });
           }
         });
       }
