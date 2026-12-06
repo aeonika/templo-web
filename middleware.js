@@ -266,13 +266,19 @@ export default async function middleware(req) {
         : cortar(plano(item.descripcion) || (item.nombre + " en " + sitio.nombre + "."), 170);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.tipoOg = "product";
-      m.jsonld = { "@context": "https://schema.org", "@type": "Product",
-        name: item.nombre, description: m.desc, url: canon };
-      if (m.imagen) m.jsonld.image = m.imagen;
-      if (precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
-        price: Number(precio), priceCurrency: item.moneda || "ARS",
-        availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
-          ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
+      // Sin precio no hay offers: un Product sin offers/review/
+      // aggregateRating es error critico en Search Console, asi que
+      // directamente no emitimos JSON-LD (la pagina conserva igual
+      // su titulo, descripcion y Open Graph).
+      if (precio != null) {
+        m.jsonld = { "@context": "https://schema.org", "@type": "Product",
+          name: item.nombre, description: m.desc, url: canon };
+        if (m.imagen) m.jsonld.image = m.imagen;
+        m.jsonld.offers = { "@type": "Offer", url: canon,
+          price: Number(precio), priceCurrency: item.moneda || "ARS",
+          availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
+            ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
+      }
     } else if (seccion === "curso") {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
       m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
@@ -302,12 +308,16 @@ export default async function middleware(req) {
         : cortar(plano(item.descripcion) || (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.tipoOg = "product";
-      m.jsonld = { "@context": "https://schema.org", "@type": "Product",
-        name: item.titulo, description: m.desc, url: canon };
-      if (m.imagen) m.jsonld.image = m.imagen;
-      if (item.precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
-        price: Number(item.precio), priceCurrency: item.moneda || "ARS",
-        availability: "https://schema.org/InStock" };
+      // Igual que en productos: sin precio no emitimos el Product
+      // (quedaria sin offers y Search Console lo marca critico).
+      if (item.precio != null) {
+        m.jsonld = { "@context": "https://schema.org", "@type": "Product",
+          name: item.titulo, description: m.desc, url: canon };
+        if (m.imagen) m.jsonld.image = m.imagen;
+        m.jsonld.offers = { "@type": "Offer", url: canon,
+          price: Number(item.precio), priceCurrency: item.moneda || "ARS",
+          availability: "https://schema.org/InStock" };
+      }
     }
 
 
