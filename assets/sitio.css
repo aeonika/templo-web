@@ -73,6 +73,14 @@ html { scrollbar-gutter: stable; }
   --t-salvia-borde: #d5dec4;
   --t-salvia-acento: #3f7031;
   --t-salvia-acento-texto: #ffffff;
+  --t-escarlata-fondo: #0a0a0b;
+  --t-escarlata-fondo-2: #111114;
+  --t-escarlata-tarjeta: #16161a;
+  --t-escarlata-texto: #f4f2f2;
+  --t-escarlata-muted: #a3a0a3;
+  --t-escarlata-borde: #26262b;
+  --t-escarlata-acento: #e02030;
+  --t-escarlata-acento-texto: #ffffff;
   --t-indigo-fondo: #f6f7f9;
   --t-indigo-fondo-2: #eceef2;
   --t-indigo-tarjeta: #ffffff;
@@ -202,6 +210,7 @@ html[data-tema="terracota"] { --fondo: var(--t-terracota-fondo); --fondo-2: var(
 html[data-tema="amanecer"] { --fondo: var(--t-amanecer-fondo); --fondo-2: var(--t-amanecer-fondo-2); --tarjeta: var(--t-amanecer-tarjeta); --texto: var(--t-amanecer-texto); --muted: var(--t-amanecer-muted); --borde: var(--t-amanecer-borde); --acento: var(--t-amanecer-acento); --acento-texto: var(--t-amanecer-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
 html[data-tema="lavanda"] { --fondo: var(--t-lavanda-fondo); --fondo-2: var(--t-lavanda-fondo-2); --tarjeta: var(--t-lavanda-tarjeta); --texto: var(--t-lavanda-texto); --muted: var(--t-lavanda-muted); --borde: var(--t-lavanda-borde); --acento: var(--t-lavanda-acento); --acento-texto: var(--t-lavanda-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
 html[data-tema="salvia"] { --fondo: var(--t-salvia-fondo); --fondo-2: var(--t-salvia-fondo-2); --tarjeta: var(--t-salvia-tarjeta); --texto: var(--t-salvia-texto); --muted: var(--t-salvia-muted); --borde: var(--t-salvia-borde); --acento: var(--t-salvia-acento); --acento-texto: var(--t-salvia-acento-texto); --fuente-titulos: "Cinzel", serif; --radio: 12px; }
+html[data-tema="escarlata"] { --fondo: var(--t-escarlata-fondo); --fondo-2: var(--t-escarlata-fondo-2); --tarjeta: var(--t-escarlata-tarjeta); --texto: var(--t-escarlata-texto); --muted: var(--t-escarlata-muted); --borde: var(--t-escarlata-borde); --acento: var(--t-escarlata-acento); --acento-texto: var(--t-escarlata-acento-texto); --fuente-titulos: "Poppins", system-ui, sans-serif; --radio: 20px; }
 html[data-tema="indigo"] { --fondo: var(--t-indigo-fondo); --fondo-2: var(--t-indigo-fondo-2); --tarjeta: var(--t-indigo-tarjeta); --texto: var(--t-indigo-texto); --muted: var(--t-indigo-muted); --borde: var(--t-indigo-borde); --acento: var(--t-indigo-acento); --acento-texto: var(--t-indigo-acento-texto); --fuente-titulos: "Poppins", system-ui, sans-serif; --radio: 12px; }
 html[data-tema="marino"] { --fondo: var(--t-marino-fondo); --fondo-2: var(--t-marino-fondo-2); --tarjeta: var(--t-marino-tarjeta); --texto: var(--t-marino-texto); --muted: var(--t-marino-muted); --borde: var(--t-marino-borde); --acento: var(--t-marino-acento); --acento-texto: var(--t-marino-acento-texto); --fuente-titulos: "Poppins", system-ui, sans-serif; --radio: 12px; }
 html[data-tema="grafito"] { --fondo: var(--t-grafito-fondo); --fondo-2: var(--t-grafito-fondo-2); --tarjeta: var(--t-grafito-tarjeta); --texto: var(--t-grafito-texto); --muted: var(--t-grafito-muted); --borde: var(--t-grafito-borde); --acento: var(--t-grafito-acento); --acento-texto: var(--t-grafito-acento-texto); --fuente-titulos: "Poppins", system-ui, sans-serif; --radio: 12px; }
