@@ -195,11 +195,12 @@
   var conTurnos = p.tipo === "servicio" && !!p.turnos && modoTurnos !== "directo";
   var pagoEnModal = conTurnos && modoTurnos === "pago" && Number(p.precio) > 0 && cobrable;
   var servicioPagoPagina = p.tipo === "servicio" && (p.turnos_modo || "pago") === "pago" && Number(p.precio) > 0 && cobrable && !conTurnos && !linkPago;
+  var pagoEnPagina = esDigitalPago || servicioPagoPagina;
   var accionHtml = agotado
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
     : (linkPago
       ? '<a class="btn' + (esDigitalPago ? "" : " btn-acento") + '" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
-      : (wa && !esDigitalPago && !servicioPagoPagina ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar por WhatsApp") + "</a>" : ""));
+      : (wa && !pagoEnPagina ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar por WhatsApp") + "</a>" : ""));
 
   if (conTurnos && !agotado) {
     accionHtml = '<button class="btn btn-acento" id="p-reservar" type="button">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</button>";
@@ -217,7 +218,7 @@
     ? '<div class="s-detalle-acciones">' + accionHtml + "</div>"
     : descargaHtml
     ? descargaHtml
-    : esDigitalPago
+    : pagoEnPagina
       ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "")
       : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml;
   var turnosHtml = "";

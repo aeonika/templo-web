@@ -217,11 +217,10 @@
     var acciones = btnCarrito
       ? (linkPago ? boton + stepper + btnCarrito : stepper + btnCarrito + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>')
       : boton + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
-    if ((p.tipo === "servicio" && p.turnos && (p.turnos_modo || "pago") !== "directo" && !agotado) || (p.tipo === "servicio" && !p.turnos && (p.turnos_modo || "pago") === "pago" && Number(p.precio) > 0 && (TW.cobrable ? TW.cobrable(p, sitio.config) : true) && !agotado)) {
-      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
-    }
-    if (p.tipo === "digital" && !agotado) {
-      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
+    var servicioADetalle = p.tipo === "servicio" && !agotado && ((p.turnos && (p.turnos_modo || "pago") !== "directo") || (!p.turnos && (p.turnos_modo || "pago") === "pago" && Number(p.precio) > 0 && (TW.cobrable ? TW.cobrable(p, sitio.config) : true)));
+    var etiquetaDetalle = servicioADetalle ? TW.textoBotonServicio(sitio, p) : (p.tipo === "digital" && !agotado ? ((sitio.config && sitio.config.texto_boton_digital) || "Adquiérelo ya") : null);
+    if (etiquetaDetalle !== null) {
+      acciones = '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(etiquetaDetalle) + "</a>" + '<a class="btn" href="' + urlDetalle + '">Ver detalle</a>';
     }
     return '<article class="s-tarjeta' + (agotado ? " s-agotada" : "") + '" data-categoria="' + TW.esc(p.categoria || "") + '">' +
       (p.imagen_url ? '<a href="' + urlDetalle + '"><img src="' + TW.esc(TW.imgUrl(p.imagen_url, 600)) + '" alt="' + TW.esc(p.imagen_alt || p.nombre) + '"></a>' : "") +
