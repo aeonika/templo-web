@@ -276,7 +276,7 @@
   if (btnReservar && conTurnos) {
     var barraR = document.createElement("div");
     barraR.className = "pg-sticky";
-    barraR.innerHTML = (Number(p.precio) > 0 ? '<span class="pg-sticky-precio">' + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</span>" : "") +
+    barraR.innerHTML = (Number(p.precio) > 0 ? '<span class="pg-sticky-precio">' + TW.precio(precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), TW.monedaNativa(sitio.config)) + "</span>" : "") +
       '<button class="btn btn-acento pg-sticky-btn" type="button">' + TW.esc(btnReservar.textContent.trim() || "Reservar") + "</button>";
     document.body.appendChild(barraR);
     barraR.querySelector(".pg-sticky-btn").addEventListener("click", abrirModalTurnos);
@@ -341,7 +341,7 @@
           : "Elegí el día y la hora, pagá y subí el comprobante: tu turno se confirma cuando el dueño lo aprueba.")
         : "Elegí el día y la hora: el dueño confirma tu reserva.");
     cuerpo.innerHTML =
-      (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</p>" : "") +
+      (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), TW.monedaNativa(sitio.config)) + "</p>" : "") +
       "<p class='t-nota'>" + flujoTxt + "</p>" +
       (tzDistintoHead ? "<p class='t-nota t-leyenda'>🕐 Los horarios son de " + zonaSitio[1] + "; al elegir un turno, ves el equivalente en tu horario.</p>" : "") +
       "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='m-cal-prev' aria-label='Mes anterior'>‹</button><strong id='m-cal-mes'></strong><button type='button' class='t-cal-nav' id='m-cal-next' aria-label='Mes siguiente'>›</button></div>" +
@@ -405,7 +405,7 @@
         });
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
-          monto: Number(p.precio), cfg: sitio.config, precioUsd: Number(p.precio_usd) > 0 ? Number(p.precio_usd) : null,
+          monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config, precioUsd: precioUsdP,
           auto: {
             mp: !!sitio.mp_conectado && p.pago_auto !== false && p.mp_activo !== false,
             pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,
