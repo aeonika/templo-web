@@ -2503,6 +2503,17 @@
     var tb = q.getModule("toolbar");
     if (!tb) return;
     tb.container.classList.add("barra-rico");
+    // Blindaje anti doble click: el segundo click de un doble click no
+    // debe activar botones de la barra. Si al hacer doble click sobre
+    // una palabra el segundo click roza «Negrita» (queda justo encima
+    // de la primera linea del editor), lo que se escribe despues salia
+    // en negrita sin querer.
+    if (!tb.container.dataset.sinDoble) {
+      tb.container.dataset.sinDoble = "1";
+      tb.container.addEventListener("click", function (e) {
+        if (e.detail > 1) { e.preventDefault(); e.stopImmediatePropagation(); }
+      }, true);
+    }
     tb.addHandler("pleca", function () {
       var rango = q.getSelection(true);
       var idx = rango ? rango.index : q.getLength();
