@@ -278,7 +278,7 @@
     var avatarHtml = (sitio.avatar_url && !(sitio.config && sitio.config.avatar_visible === false)) ? '<img class="s-avatar" src="' + TW.esc(TW.imgUrl(sitio.avatar_url, 200)) + '" alt="' + TW.esc(sitio.nombre) + '">' : "";
     if (sitio.foto_url) {
       html += '<section class="s-hero s-hero--portada" id="quienes">' +
-        '<img class="s-portada-img" src="' + TW.esc(TW.imgUrl(sitio.foto_url, 1400)) + '" alt="">' +
+        '<img class="s-portada-img" src="' + TW.esc(TW.imgUrl(sitio.foto_url, 1920, "auto:good")) + '" alt="">' +
         '<div class="contenedor s-hero-in"><div class="s-hero-texto">' +
         avatarHtml +
         "<h1>" + TW.esc(sitio.nombre) + "</h1>" +

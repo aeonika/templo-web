@@ -92,11 +92,13 @@
     // automaticos. Estira el ancho de banda del plan gratuito (las
     // tarjetas no necesitan la foto a 1200px). Las URL que no son de
     // Cloudinary, y las que ya traen transformacion, van sin tocar.
-    imgUrl: function (url, ancho) {
+    // El tercer parametro (calidad) es opcional: permite pedir una
+    // calidad puntual (ej. "auto:good") en imagenes grandes, como la portada.
+    imgUrl: function (url, ancho, calidad) {
       if (!url || typeof url !== "string") return url;
       if (url.indexOf("res.cloudinary.com") < 0 || url.indexOf("/image/upload/") < 0) return url;
       if (url.indexOf("/image/upload/w_") >= 0) return url;
-      return url.replace("/image/upload/", "/image/upload/w_" + ancho + ",q_auto,f_auto/");
+      return url.replace("/image/upload/", "/image/upload/w_" + ancho + ",q_" + (calidad || "auto") + ",f_auto/");
     },
     esc: function (s) {
       return String(s == null ? "" : s)

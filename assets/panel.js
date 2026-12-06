@@ -4204,7 +4204,7 @@
       var arch = foFile.files[0];
       if (!arch) return;
       if (foEst) foEst.textContent = "Comprimiendo y subiendo…";
-      subirCloudinary(arch, false, { max: 1600 }).then(function (datos) {
+      subirCloudinary(arch, false, { max: 2560 }).then(function (datos) {
         foUrl.value = datos.secure_url;
         if (foImg) { foImg.src = datos.secure_url; foImg.hidden = false; }
         if (foEst) foEst.textContent = "Foto subida y comprimida. Tocá «Guardar sitio» para aplicarla.";
