@@ -3154,6 +3154,20 @@
           }
         };
         if (selTipo) { selTipo.addEventListener("change", syncTipos); syncTipos(); }
+        // Blindaje: si el item editado es de un tipo que este selector
+        // no ofrece (ej. un servicio abierto desde Productos), el
+        // selector caia en silencio a la primera opcion y al guardar
+        // lo reclasificaba. Ahora el tipo real queda como opcion
+        // bloqueada y el guardado lo respeta tal cual estaba.
+        if (selTipo && editando && editando.tipo && !selTipo.querySelector('option[value="' + editando.tipo + '"]')) {
+          var opReal = document.createElement("option");
+          opReal.value = editando.tipo;
+          opReal.textContent = editando.tipo === "servicio" ? "Servicio (se gestiona desde Servicios)" : editando.tipo;
+          selTipo.appendChild(opReal);
+          selTipo.value = editando.tipo;
+          selTipo.disabled = true;
+          syncTipos();
+        }
         if (selTipo && TW.cfgPlan && !TW.cfgPlan(planDelSitio()).digitales) {
           var optDig = selTipo.querySelector('option[value="digital"]');
           if (optDig && !(editando && editando.tipo === "digital")) {
@@ -3256,6 +3270,11 @@
           obj.slug = slugFinal;
         }
         if (fijo) Object.assign(obj, fijo);
+        // Blindaje de tipo: un item cuyo tipo no pertenece a esta
+        // seccion (ej. un servicio) jamas se reclasifica al guardar
+        // desde aca; los cambios entre tipos propios de la seccion
+        // (fisico/digital) siguen permitidos.
+        if (editando && editando.tipo && cfg.tipos && cfg.tipos.indexOf(editando.tipo) === -1) obj.tipo = editando.tipo;
         var cImgReq = cfg.campos.filter(function (c3) { return c3.k === "imagen_url"; })[0];
         if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
