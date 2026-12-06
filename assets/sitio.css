@@ -1994,3 +1994,12 @@ html[data-maqueta="editorial"] .ld-promesa { font-family: "Playfair Display", Ge
 @media (min-width: 861px) and (max-width: 1400px) {
   .s-nav:has(.s-links > :nth-child(8)) .s-links .s-rol { border-color: var(--acento-texto); color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
 }
+
+/* Premium: foto de perfil del hero mas grande (el circulo de 110px
+   quedaba chico frente a la portada). */
+html[data-maqueta="premium"] .s-avatar { width: 128px; height: 128px; }
+html[data-maqueta="premium"] .s-hero--portada .s-avatar { width: 168px; height: 168px; }
+@media (max-width: 640px) {
+  html[data-maqueta="premium"] .s-avatar { width: 104px; height: 104px; }
+  html[data-maqueta="premium"] .s-hero--portada .s-avatar { width: 132px; height: 132px; }
+}
