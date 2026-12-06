@@ -1951,3 +1951,30 @@ html[data-maqueta="abismo"] .s-detalle .s-precio, html[data-maqueta="abismo"] .s
 .ld-promesa { font-family: var(--fuente-titulos); }
 html[data-maqueta="editorial"] .ld-sec h2 { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .18em; font-size: 15px; border-top: 3px solid var(--texto); padding-top: 12px; }
 html[data-maqueta="editorial"] .ld-promesa { font-family: "Playfair Display", Georgia, serif; }
+
+/* Premium: el menú hamburguesa se veía chico porque los enlaces de la
+   maqueta (14.5px, color muted, pensados para la barra de escritorio) le
+   ganan por especificidad al menú lateral compartido. Con esto el menú
+   de Premium se ve como el de Aurora — panel del color del tema y
+   enlaces grandes — respetando los colores propios de la maqueta. */
+@media (max-width: 860px) {
+  html[data-maqueta="premium"] .s-nav .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
+  html[data-maqueta="premium"] .s-nav .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
+  html[data-maqueta="premium"] .s-nav .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
+  html[data-maqueta="premium"] .s-nav .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
+  html[data-maqueta="premium"] .s-nav .s-links .s-sesion a { border-bottom: none; }
+}
+@media (min-width: 861px) and (max-width: 1024px) {
+  html[data-maqueta="premium"] .s-nav .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
+  html[data-maqueta="premium"] .s-nav .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
+  html[data-maqueta="premium"] .s-nav .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
+  html[data-maqueta="premium"] .s-nav .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
+  html[data-maqueta="premium"] .s-nav .s-links .s-sesion a { border-bottom: none; }
+}
+@media (min-width: 861px) and (max-width: 1400px) {
+  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
+  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
+  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
+  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
+  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links .s-sesion a { border-bottom: none; }
+}
