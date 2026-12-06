@@ -4802,7 +4802,7 @@
         var d = el.dataset.prev;
         var slots = [], mal = false, sobras = [];
         (semana[d] || []).forEach(function (t) {
-          var ini = aMin(t[0]), fin = aMinFin(t[1]);
+          var ini = aMin(t[0]), fin = aMinFin(ini, t[1]);
           if (fin <= ini) { mal = true; return; }
           var ultimoFin = ini;
           for (var m = ini; m + dur <= fin; m += dur) { slots.push([m, m + dur]); ultimoFin = m + dur; }
@@ -4818,7 +4818,7 @@
     function durVal() { return Math.max(5, Math.round(Number(document.getElementById("ts-dur").value)) || 60); }
     function aMin(hhmm) { var p = String(hhmm).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
     function aHora(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
-    function aMinFin(hhmm) { var m = aMin(hhmm); return m === 0 ? 1440 : m; }
+    function aMinFin(ini, hhmm) { var m = aMin(hhmm); return m < ini ? m + 1440 : m; }
     function candidatos() {
       var dur = durVal();
       var nSem = Number(document.getElementById("ts-sem-n").value) || 4;
@@ -4829,10 +4829,10 @@
         var f = new Date(hoy); f.setDate(f.getDate() + i);
         var tramos = semana[f.getDay()] || [];
         tramos.forEach(function (t) {
-          var ini = aMin(t[0]), fin = aMinFin(t[1]);
+          var ini = aMin(t[0]), fin = aMinFin(ini, t[1]);
           for (var m = ini; m + dur <= fin; m += dur) {
             var dt = new Date(f); dt.setHours(Math.floor(m / 60), m % 60, 0, 0);
-            if (dt > ahora) out.push({ fecha: isoF(f), hora: aHora(m) });
+            if (dt > ahora) out.push({ fecha: isoF(dt), hora: aHora(m) });
           }
         });
       }
