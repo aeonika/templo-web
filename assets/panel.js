@@ -3931,6 +3931,55 @@
         "<p class='p-ayuda eq-estado'></p>" +
         "<button type='button' class='btn btn-fantasma eq-quitar-btn'>Quitar tarjeta</button></div>";
     }
+    function cuerpoModulo(key) {
+      var h = "";
+      var sectKey = key === "feed" ? "novedades" : key;
+      var sd = null;
+      seccionesTextosDefs.forEach(function (x) { if (x[0] === sectKey) sd = x; });
+      if (sd) {
+        var g = seccionesTextosSitio[sectKey] || {};
+        h += "<div class='p-dos'><label>Título de la sección <input type='text' name='sect_titulo_" + sectKey + "' value='" + esc(g.titulo || "") + "' placeholder='" + esc(sd[1]) + "'></label>" +
+          "<label>Descripción <input type='text' name='sect_bajada_" + sectKey + "' value='" + esc(g.bajada || "") + "' placeholder='" + esc(sd[2] || "Sin descripción (opcional)") + "'></label></div>";
+      }
+      if (key === "quienes") {
+        h += "<p class='p-ayuda'>Tu foto y tu historia se editan en la pestaña «Identidad». Acá van tus puntos fuertes: las tarjetas con icono que se ven bajo tu presentación. Escribí el texto y tocá un icono para elegirlo. Hasta 6.</p>" +
+          "<div class='p-acciones'><button type='button' class='btn btn-fantasma' data-ctab='identidad'>Editar mi presentación</button></div>" +
+          "<div id='c-rasgos' class='pf-grid'>" + (rasgosSitio.length ? rasgosSitio.map(tarjetaPunto).join("") : tarjetaPunto(null)) + "</div>" +
+          "<button type='button' class='btn btn-fantasma' id='c-rasgo-agregar'>+ Agregar punto fuerte</button>";
+      }
+      if (key === "destacados") {
+        h += "<p class='p-ayuda'>Los destacados se eligen en el editor de cada ítem: productos, servicios, cursos, documentos y artículos tienen su interruptor «Destacado». Acá solo lo prendés, lo ordenás y le ponés título.</p>";
+      }
+      var irVista = { productos: [["productos", "Editar productos"], ["servicios", "Editar servicios"]], cursos: [["cursos", "Editar cursos y lecciones"]], articulos: [["articulos", "Editar artículos"]], documentos: [["documentos", "Editar documentos"]], promociones: [["promociones", "Editar promociones"]], feed: [["feed", "Editar el feed"]] }[key];
+      if (irVista) h += "<div class='p-acciones'>" + irVista.map(function (par) { return "<button type='button' class='btn btn-fantasma' data-ir-vista='" + par[0] + "'>" + par[1] + "</button>"; }).join("") + "</div>";
+      if (key === "testimonios") {
+        h += "<label>Nombre de la sección <input type='text' name='testimonios_titulo' value='" + esc(sitio.testimonios_titulo || "") + "' placeholder='Testimonios'></label>" +
+          "<p class='p-ayuda'>Fotos verticales (9:16) en un carrusel que avanza solo cada 4 segundos: capturas de pantalla, clientes contentos, indicaciones de envío. Hasta 5 fotos.</p>" +
+          "<div id='c-testis' class='ts-grid'>" + (testisSitio.length ? testisSitio.map(tarjetaTesti).join("") : tarjetaTesti(null)) + "</div>" +
+          "<button type='button' class='btn btn-fantasma' id='c-testi-agregar'>+ Agregar foto</button>";
+      }
+      if (key === "equipo") {
+        h += "<label>Nombre de la sección <input type='text' name='equipo_titulo' value='" + esc(sitio.equipo_titulo || "") + "' placeholder='Equipo'></label>" +
+          "<p class='p-ayuda'>Fotos de las personas de tu equipo o de cómo se trabaja en tu negocio, cada una con su título y un texto corto. Hasta 8 fotos. El nombre puede ser «Equipo», «Nosotros», «Así trabajamos» o lo que quieras.</p>" +
+          "<div id='c-equipo' class='ts-grid'>" + (equipoSitioP.length ? equipoSitioP.map(tarjetaEquipo).join("") : tarjetaEquipo(null)) + "</div>" +
+          "<button type='button' class='btn btn-fantasma' id='c-equipo-agregar'>+ Agregar foto</button>";
+      }
+      if (key === "contacto") {
+        h += "<div class='p-dos'><label>WhatsApp (solo números, con código de país) <input type='text' name='whatsapp' value='" + esc(sitio.whatsapp || "") + "'></label>" +
+          "<label>Email de contacto <input type='text' name='email' value='" + esc(sitio.email || "") + "'></label></div>" +
+          "<h4 class='mod-sub'>Redes sociales</h4><p class='p-ayuda'>Pegá la dirección completa de cada red (por ejemplo https://instagram.com/tucuenta). Aparecen con su icono en el pie de tu sitio, junto a tus datos de contacto. Dejá vacío lo que no uses.</p>" +
+          "<div class='p-dos'><label>Instagram <input type='text' name='red_instagram' value='" + esc(redesSitio.instagram || "") + "' placeholder='https://instagram.com/…'></label>" +
+          "<label>Facebook <input type='text' name='red_facebook' value='" + esc(redesSitio.facebook || "") + "' placeholder='https://facebook.com/…'></label></div>" +
+          "<div class='p-dos'><label>TikTok <input type='text' name='red_tiktok' value='" + esc(redesSitio.tiktok || "") + "' placeholder='https://tiktok.com/@…'></label>" +
+          "<label>YouTube <input type='text' name='red_youtube' value='" + esc(redesSitio.youtube || "") + "' placeholder='https://youtube.com/@…'></label></div>" +
+          "<h4 class='mod-sub'>Datos de la sección</h4><p class='p-ayuda'>Dirección, teléfono, horario y el mapa de Google de esta sección, junto a tu WhatsApp, tu email y tus redes. Para el mapa, pegá el enlace de inserción de Google Maps (en Maps: Compartir → Insertar un mapa) o dejalo vacío y se genera solo desde tu dirección.</p>" +
+          "<div class='p-dos'><label>Dirección del local <input type='text' name='direccion' value='" + esc(sitio.direccion || "") + "' placeholder='Av. Siempreviva 742, Ciudad'></label>" +
+          "<label>Teléfono <input type='text' name='telefono' value='" + esc(sitio.telefono || "") + "' placeholder='011 4444-4444'></label></div>" +
+          "<div class='p-dos'><label>Horario de atención <input type='text' name='horario' value='" + esc(sitio.horario || "") + "' placeholder='Lun a Vie · 9 a 18 h'></label>" +
+          "<label>Mapa de Google (enlace de inserción) <input type='text' name='mapa_url' value='" + esc(sitio.mapa_url || "") + "' placeholder='https://www.google.com/maps/embed?…'></label></div>";
+      }
+      return h || "<p class='p-ayuda'>Este módulo no tiene ajustes propios.</p>";
+    }
     var metodosSitio = TW.metodosDeSitio(configSitio);
     cont.innerHTML =
       "<div class='p-bloque c-resumen'>" +
@@ -3944,10 +3993,8 @@
       "<form id='f-sitio' class='c-form'>" +
       "<div class='c-tabs' role='tablist' aria-label='Secciones de Mi sitio'>" +
       "<button type='button' class='c-tab activa' data-ctab='identidad'>Identidad</button>" +
-      "<button type='button' class='c-tab' data-ctab='contacto'>Contacto</button>" +
       "<button type='button' class='c-tab' data-ctab='tienda'>Tienda y cobros</button>" +
-      "<button type='button' class='c-tab' data-ctab='secciones'>Secciones</button>" +
-      "<button type='button' class='c-tab' data-ctab='contenido'>Contenido</button></div>" +
+      "<button type='button' class='c-tab' data-ctab='modulos'>Módulos</button></div>" +
       "<div class='c-tab-panel' data-cpanel='identidad'>" +
       "<div class='p-bloque'><h3>Identidad</h3>" +
       "<label>Nombre <input type='text' name='nombre' value='" + esc(sitio.nombre) + "'></label>" +
@@ -4035,21 +4082,6 @@
       "</div>" +
       "<p class='p-ok' id='ok-slug'></p></div>" +
       "</div>" +
-      "<div class='c-tab-panel' data-cpanel='contacto' hidden>" +
-      "<div class='p-bloque'><h3>Contacto</h3>" +
-      "<div class='p-dos'><label>WhatsApp (solo números, con código de país) <input type='text' name='whatsapp' value='" + esc(sitio.whatsapp || "") + "'></label>" +
-      "<label>Email de contacto <input type='text' name='email' value='" + esc(sitio.email || "") + "'></label></div>" +
-      "<h3>Redes sociales</h3><p class='p-ayuda'>Pegá la dirección completa de cada red (por ejemplo https://instagram.com/tucuenta). Aparecen con su icono en el pie de tu sitio, junto a tus datos de contacto. Dejá vacío lo que no uses.</p>" +
-      "<div class='p-dos'><label>Instagram <input type='text' name='red_instagram' value='" + esc(redesSitio.instagram || "") + "' placeholder='https://instagram.com/…'></label>" +
-      "<label>Facebook <input type='text' name='red_facebook' value='" + esc(redesSitio.facebook || "") + "' placeholder='https://facebook.com/…'></label></div>" +
-      "<div class='p-dos'><label>TikTok <input type='text' name='red_tiktok' value='" + esc(redesSitio.tiktok || "") + "' placeholder='https://tiktok.com/@…'></label>" +
-      "<label>YouTube <input type='text' name='red_youtube' value='" + esc(redesSitio.youtube || "") + "' placeholder='https://youtube.com/@…'></label></div>" +
-      "<h3>Sección Contacto</h3><p class='p-ayuda'>Estos datos alimentan la sección «Contacto» de tu sitio (prendela en Módulos visibles): dirección, teléfono, horario y el mapa de Google, junto a tu WhatsApp, tu email y tus redes. Para el mapa, pegá el enlace de inserción de Google Maps (en Maps: Compartir → Insertar un mapa) o dejalo vacío y se genera solo desde tu dirección.</p>" +
-      "<div class='p-dos'><label>Dirección del local <input type='text' name='direccion' value='" + esc(sitio.direccion || "") + "' placeholder='Av. Siempreviva 742, Ciudad'></label>" +
-      "<label>Teléfono <input type='text' name='telefono' value='" + esc(sitio.telefono || "") + "' placeholder='011 4444-4444'></label></div>" +
-      "<div class='p-dos'><label>Horario de atención <input type='text' name='horario' value='" + esc(sitio.horario || "") + "' placeholder='Lun a Vie · 9 a 18 h'></label>" +
-      "<label>Mapa de Google (enlace de inserción) <input type='text' name='mapa_url' value='" + esc(sitio.mapa_url || "") + "' placeholder='https://www.google.com/maps/embed?…'></label></div></div>" +
-      "</div>" +
       "<div class='c-tab-panel' data-cpanel='tienda' hidden>" +
       "<div class='p-bloque'><h3>Tienda</h3>" +
       "<p class='p-ayuda'>El rubro y el sistema de talles ajustan tu catálogo: en cada producto podés cargar talles con su stock, categorías, precio de oferta y ofertas flash con cuenta regresiva.</p>" +
@@ -4094,8 +4126,8 @@
       "<div class='p-bloque'><h3>Avisos de compra</h3>" +
       "<label><input type='checkbox' name='confeti_compras'" + (configSitio.confeti_compras !== false ? " checked" : "") + "> Festejar con confeti cuando una compra automática (Mercado Pago o PayPal) se aprueba: una lluvia corta junto al aviso de pago aprobado, en la página del ítem</label></div>" +
       "</div>" +
-      "<div class='c-tab-panel' data-cpanel='secciones' hidden>" +
-      "<div class='p-bloque'><h3>Módulos visibles</h3><p class='p-ayuda'>Arrastrá las filas desde el agarre ⠿ para cambiar el orden en que las secciones aparecen en tu sitio. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
+      "<div class='c-tab-panel' data-cpanel='modulos' hidden>" +
+      "<div class='p-bloque'><h3>Constructor de módulos</h3><p class='p-ayuda'>Cada sección de tu sitio es un módulo: prendelo o apagalo con el interruptor, arrastralo desde el agarre ⠿ para cambiar el orden en que aparece y tocá «Editar» para cambiar su título, su descripción y su contenido, todo en el mismo lugar. Tu presentación («Quién soy») va siempre primera.</p><div id='c-modulos'>" +
       (function () {
         var ordenGuardado = (configSitio && Array.isArray(configSitio.orden)) ? configSitio.orden : [];
         var claveOrden = function (m) { return m[0] === "feed" ? "novedades" : m[0]; };
@@ -4111,32 +4143,15 @@
         return filas.map(function (f) {
           var m = f.m;
           var fija = m[0] === "quienes";
-          return "<label class='mod-fila'" + (fija ? "" : " data-orden='" + claveOrden(m) + "'") + ">" +
+          return "<div class='mod-fila mod-card'" + (fija ? "" : " data-orden='" + claveOrden(m) + "'") + ">" +
+            "<div class='mod-cab'>" +
             (fija ? "<span class='mod-grip mod-grip-fija' title='Siempre primera'>•</span>" : "<span class='mod-grip' title='Arrastrá para ordenar'>⠿</span>") +
             "<span class='mod-info'><span class='mod-nombre'>" + m[1] + "</span><span class='mod-desc'>" + m[2] + "</span></span>" +
-            "<input type='checkbox' class='mod-switch' name='mod_" + m[0] + "'" + (mods[m[0]] !== false ? " checked" : "") + "></label>";
+            "<button type='button' class='btn btn-fantasma btn-chico mod-editar'>Editar</button>" +
+            "<input type='checkbox' class='mod-switch' name='mod_" + m[0] + "'" + (mods[m[0]] !== false ? " checked" : "") + "></div>" +
+            "<div class='mod-detalle' hidden>" + cuerpoModulo(m[0]) + "</div></div>";
         }).join("");
       })() + "</div></div>" +
-      "<div class='p-bloque'><h3>Textos de las secciones</h3><p class='p-ayuda'>El título y la descripción que encabezan cada sección de tu sitio. Si dejás un campo vacío, se usa el texto por defecto.</p>" +
-      seccionesTextosDefs.map(function (sd) {
-        var guardado = seccionesTextosSitio[sd[0]] || {};
-        return "<div class='p-dos'><label>" + sd[1] + " · Título <input type='text' name='sect_titulo_" + sd[0] + "' value='" + esc(guardado.titulo || "") + "' placeholder='" + esc(sd[1]) + "'></label>" +
-          "<label>" + sd[1] + " · Descripción <input type='text' name='sect_bajada_" + sd[0] + "' value='" + esc(guardado.bajada || "") + "' placeholder='" + esc(sd[2] || "Sin descripción (opcional)") + "'></label></div>";
-      }).join("") +
-      "</div>" +
-      "</div>" +
-      "<div class='c-tab-panel' data-cpanel='contenido' hidden>" +
-      "<div class='p-bloque'><h3>Puntos fuertes</h3><p class='p-ayuda'>Las tarjetas con icono que se ven en tu sitio, bajo tu presentación. Escribí el texto y tocá un icono para elegirlo: la vista previa muestra cómo va a quedar. Hasta 6.</p><div id='c-rasgos' class='pf-grid'>" +
-      (rasgosSitio.length ? rasgosSitio.map(tarjetaPunto).join("") : tarjetaPunto(null)) +
-      "</div><button type='button' class='btn btn-fantasma' id='c-rasgo-agregar'>+ Agregar punto fuerte</button></div>" +
-      "<div class='p-bloque'><h3>Testimonios</h3><p class='p-ayuda'>Fotos verticales (9:16) en un carrusel que avanza solo cada 4 segundos: capturas de pantalla, clientes contentos, indicaciones de envío. Hasta 5 fotos. Activalo en «Módulos» y elegí el nombre de la sección.</p>" +
-      "<label>Nombre de la sección <input type='text' name='testimonios_titulo' value='" + esc(sitio.testimonios_titulo || "") + "' placeholder='Testimonios'></label>" +
-      "<div id='c-testis' class='ts-grid'>" + (testisSitio.length ? testisSitio.map(tarjetaTesti).join("") : tarjetaTesti(null)) + "</div>" +
-      "<button type='button' class='btn btn-fantasma' id='c-testi-agregar'>+ Agregar foto</button></div>" +
-      "<div class='p-bloque'><h3>Equipo</h3><p class='p-ayuda'>Fotos de las personas de tu equipo o de cómo se trabaja en tu negocio, cada una con su título y un texto corto. Hasta 8 fotos. Activalo en «Módulos» y elegí el nombre de la sección: puede ser «Equipo», «Nosotros», «Así trabajamos» o lo que quieras.</p>" +
-      "<label>Nombre de la sección <input type='text' name='equipo_titulo' value='" + esc(sitio.equipo_titulo || "") + "' placeholder='Equipo'></label>" +
-      "<div id='c-equipo' class='ts-grid'>" + (equipoSitioP.length ? equipoSitioP.map(tarjetaEquipo).join("") : tarjetaEquipo(null)) + "</div>" +
-      "<button type='button' class='btn btn-fantasma' id='c-equipo-agregar'>+ Agregar foto</button></div>" +
       "</div>" +
       "<div class='p-bloque'><label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Sitio publicado</span><span class='mod-desc'>Visible para tus visitantes; si lo apagás, solo vos lo ves al editar</span></span>" +
       "<input type='checkbox' class='mod-switch' name='publicado'" + (sitio.publicado ? " checked" : "") + "></label>" +
@@ -4593,6 +4608,20 @@
       contMods.addEventListener("dragend", function () {
         if (filaArrastrada) { filaArrastrada.classList.remove("arrastrando"); filaArrastrada.draggable = false; }
         filaArrastrada = null;
+      });
+      contMods.addEventListener("click", function (ev) {
+        var ed = ev.target.closest(".mod-editar");
+        if (ed) {
+          var card = ed.closest(".mod-card");
+          var det = card && card.querySelector(".mod-detalle");
+          if (det) { det.hidden = !det.hidden; ed.textContent = det.hidden ? "Editar" : "Cerrar"; }
+          return;
+        }
+        var ir = ev.target.closest("[data-ir-vista]");
+        if (ir) {
+          var btnVista = document.querySelector("#p-tabs [data-tab='" + ir.dataset.irVista + "']");
+          if (btnVista) btnVista.click();
+        }
       });
     }
     mejorarConRico(document.querySelector("#f-sitio [name='quienes_somos']"));
