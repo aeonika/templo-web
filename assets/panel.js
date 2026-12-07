@@ -1983,7 +1983,7 @@
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
-        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
+        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Tienda y cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
         { k: "pp_activo", et: "Acepta PayPal", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem al exterior con PayPal (por ejemplo, un producto físico que no enviás fuera del país, o un servicio que solo prestás local). Mercado Pago y tus métodos manuales no se afectan." },
         { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
@@ -2036,7 +2036,7 @@
         { k: "pagos_modo", et: "Métodos de pago de este ítem", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este ítem)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
-        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
+        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Tienda y cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
         { k: "pp_activo", et: "Acepta PayPal", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem al exterior con PayPal (por ejemplo, un producto físico que no enviás fuera del país, o un servicio que solo prestás local). Mercado Pago y tus métodos manuales no se afectan." },
         { k: "mp_activo", et: "Acepta Mercado Pago", tipo: "switch", def: true, desc: "Apagalo si no querés vender este ítem con el botón automático de Mercado Pago (por ejemplo, un producto físico que preferís coordinar primero, o un servicio que solo prestás con seña por otro medio). PayPal y tus métodos manuales no se afectan." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
@@ -2110,7 +2110,7 @@
         { k: "pagos_modo", et: "Métodos de pago de este documento", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este documento)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
-        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
+        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Tienda y cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
         { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
@@ -2148,7 +2148,7 @@
         { k: "pagos_modo", et: "Métodos de pago de este curso", tipo: "select", opciones: [["sitio", "Los del sitio (generales)"], ["propios", "Personalizados (solo los de este curso)"], ["ambos", "Los del sitio + personalizados"]], def: "sitio" },
         { k: "metodos_pago", et: "Métodos personalizados", tipo: "metodos" },
         { k: "instrucciones_pago", et: "Instrucciones de pago (opcional)", tipo: "textarea", md: true },
-        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
+        { k: "pago_auto", et: "Pago automático con Mercado Pago / PayPal", tipo: "switch", def: true, desc: "Si tu tienda tiene Mercado Pago o PayPal conectados (Mi sitio → Tienda y cobros), el comprador paga este ítem con el botón automático dentro de «Pagar» y el acceso se activa solo. Apagalo para cobrar este ítem únicamente con tus métodos manuales y comprobante." },
                 { k: "estilo_pagina", et: "Estilo de la página", tipo: "select", def: "clasica", seccion: "Landing de ventas", opciones: [["clasica", "Clásica"], ["landing", "Landing de ventas (alta conversión)"]], desc: "La landing de ventas es la página larga que convierte: promesa, beneficios, qué incluye, testimonios, garantía, preguntas frecuentes y el botón de compra repetido al final. Solo se aplica en planes Premium y Pro; en Básico se muestra la clásica. Los campos de abajo solo se ven si elegís la landing." },
         { k: "landing_promesa", et: "Promesa (titular de venta)", tipo: "text", ph: "Ej.: Aprendé a crear tu primer servidor mágico en 7 días", desc: "La frase grande que va bajo el título: el resultado concreto que promete este ítem." },
         { k: "landing_ver_beneficios", et: "Mostrar beneficios", tipo: "switch", def: true, desc: "Apagalo para ocultar el bloque sin borrar su contenido." },
@@ -3945,9 +3945,9 @@
       "<div class='c-tabs' role='tablist' aria-label='Secciones de Mi sitio'>" +
       "<button type='button' class='c-tab activa' data-ctab='identidad'>Identidad</button>" +
       "<button type='button' class='c-tab' data-ctab='contacto'>Contacto</button>" +
-      "<button type='button' class='c-tab' data-ctab='tienda'>Tienda</button>" +
-      "<button type='button' class='c-tab' data-ctab='cobros'>Cobros</button>" +
-      "<button type='button' class='c-tab' data-ctab='secciones'>Secciones</button></div>" +
+      "<button type='button' class='c-tab' data-ctab='tienda'>Tienda y cobros</button>" +
+      "<button type='button' class='c-tab' data-ctab='secciones'>Secciones</button>" +
+      "<button type='button' class='c-tab' data-ctab='contenido'>Contenido</button></div>" +
       "<div class='c-tab-panel' data-cpanel='identidad'>" +
       "<div class='p-bloque'><h3>Identidad</h3>" +
       "<label>Nombre <input type='text' name='nombre' value='" + esc(sitio.nombre) + "'></label>" +
@@ -4067,8 +4067,6 @@
       "<p class='p-ayuda'>En las tarjetas, los productos digitales no muestran «Consultar»: muestran este botón, que lleva a la página del producto, donde el cliente paga con tus métodos. Si lo dejás vacío, dice «Adquiérelo ya».</p>" +
       "<label><input type='checkbox' name='gestion_whatsapp'" + (configSitio.gestion_whatsapp ? " checked" : "") + "> Gestionar las ventas digitales por WhatsApp: el comprador me envía el comprobante por WhatsApp y le entrego el producto por ahí (sin descarga en la página)</label>" +
       "</div>" +
-      "</div>" +
-      "<div class='c-tab-panel' data-cpanel='cobros' hidden>" +
       "<div class='p-bloque'><h3>Cobros</h3>" +
       "<p class='p-ayuda'>Las conexiones de Mercado Pago y PayPal se activan al conectar: no necesitás guardar para que empiecen a valer. Todo lo demás de esta pestaña sí se guarda con el botón «Guardar cambios».</p></div>" +
       "<div class='p-bloque'><h3>Métodos de cobro manuales</h3>" +
@@ -4119,6 +4117,15 @@
             "<input type='checkbox' class='mod-switch' name='mod_" + m[0] + "'" + (mods[m[0]] !== false ? " checked" : "") + "></label>";
         }).join("");
       })() + "</div></div>" +
+      "<div class='p-bloque'><h3>Textos de las secciones</h3><p class='p-ayuda'>El título y la descripción que encabezan cada sección de tu sitio. Si dejás un campo vacío, se usa el texto por defecto.</p>" +
+      seccionesTextosDefs.map(function (sd) {
+        var guardado = seccionesTextosSitio[sd[0]] || {};
+        return "<div class='p-dos'><label>" + sd[1] + " · Título <input type='text' name='sect_titulo_" + sd[0] + "' value='" + esc(guardado.titulo || "") + "' placeholder='" + esc(sd[1]) + "'></label>" +
+          "<label>" + sd[1] + " · Descripción <input type='text' name='sect_bajada_" + sd[0] + "' value='" + esc(guardado.bajada || "") + "' placeholder='" + esc(sd[2] || "Sin descripción (opcional)") + "'></label></div>";
+      }).join("") +
+      "</div>" +
+      "</div>" +
+      "<div class='c-tab-panel' data-cpanel='contenido' hidden>" +
       "<div class='p-bloque'><h3>Puntos fuertes</h3><p class='p-ayuda'>Las tarjetas con icono que se ven en tu sitio, bajo tu presentación. Escribí el texto y tocá un icono para elegirlo: la vista previa muestra cómo va a quedar. Hasta 6.</p><div id='c-rasgos' class='pf-grid'>" +
       (rasgosSitio.length ? rasgosSitio.map(tarjetaPunto).join("") : tarjetaPunto(null)) +
       "</div><button type='button' class='btn btn-fantasma' id='c-rasgo-agregar'>+ Agregar punto fuerte</button></div>" +
@@ -4130,13 +4137,6 @@
       "<label>Nombre de la sección <input type='text' name='equipo_titulo' value='" + esc(sitio.equipo_titulo || "") + "' placeholder='Equipo'></label>" +
       "<div id='c-equipo' class='ts-grid'>" + (equipoSitioP.length ? equipoSitioP.map(tarjetaEquipo).join("") : tarjetaEquipo(null)) + "</div>" +
       "<button type='button' class='btn btn-fantasma' id='c-equipo-agregar'>+ Agregar foto</button></div>" +
-      "<div class='p-bloque'><h3>Textos de las secciones</h3><p class='p-ayuda'>El título y la descripción que encabezan cada sección de tu sitio. Si dejás un campo vacío, se usa el texto por defecto.</p>" +
-      seccionesTextosDefs.map(function (sd) {
-        var guardado = seccionesTextosSitio[sd[0]] || {};
-        return "<div class='p-dos'><label>" + sd[1] + " · Título <input type='text' name='sect_titulo_" + sd[0] + "' value='" + esc(guardado.titulo || "") + "' placeholder='" + esc(sd[1]) + "'></label>" +
-          "<label>" + sd[1] + " · Descripción <input type='text' name='sect_bajada_" + sd[0] + "' value='" + esc(guardado.bajada || "") + "' placeholder='" + esc(sd[2] || "Sin descripción (opcional)") + "'></label></div>";
-      }).join("") +
-      "</div>" +
       "</div>" +
       "<div class='p-bloque'><label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Sitio publicado</span><span class='mod-desc'>Visible para tus visitantes; si lo apagás, solo vos lo ves al editar</span></span>" +
       "<input type='checkbox' class='mod-switch' name='publicado'" + (sitio.publicado ? " checked" : "") + "></label>" +
@@ -4609,7 +4609,7 @@
         ultimaTabSitio = tab.dataset.ctab;
         activarTabSitio(ultimaTabSitio, true);
       });
-      if (ultimaTabSitio && ultimaTabSitio !== "identidad") activarTabSitio(ultimaTabSitio, false);
+      if (ultimaTabSitio && ultimaTabSitio !== "identidad" && fSitioEl.querySelector("[data-ctab='" + ultimaTabSitio + "']")) activarTabSitio(ultimaTabSitio, false);
       var marcarSucio = function () {
         if (btnGuardarNav) btnGuardarNav.classList.add("p-sucio");
         var bg = fSitioEl.querySelector("button[type='submit']");
