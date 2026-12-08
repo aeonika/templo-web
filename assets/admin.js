@@ -1010,8 +1010,14 @@
       "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
       "";
     await TW.cargarPlanes();
-    var selCodPlan = $("#a-cod-plan");
-    if (selCodPlan) selCodPlan.innerHTML = TW.listaPlanes().map(function (pk) { return "<option value='" + pk + "'" + (pk === "premium" ? " selected" : "") + ">" + esc(TW.nombrePlan(pk)) + "</option>"; }).join("");
+    var poblarPlanesCupones = function () {
+      var sel = $("#a-cod-plan");
+      if (!sel) return;
+      var val = sel.value;
+      sel.innerHTML = TW.listaPlanes().map(function (pk) { return "<option value='" + pk + "'>" + esc(TW.nombrePlan(pk)) + "</option>"; }).join("");
+      sel.value = (val && TW.listaPlanes().indexOf(val) >= 0) ? val : "premium";
+    };
+    poblarPlanesCupones();
     var clavesEditor = TW.listaPlanes().slice();
     var datosEditor = {};
     clavesEditor.forEach(function (pk) { datosEditor[pk] = JSON.parse(JSON.stringify(TW.cfgPlan(pk))); });
@@ -1177,6 +1183,7 @@
       TW.planesCfg = null;
       await TW.cargarPlanes();
       clavesEditor = TW.listaPlanes().slice();
+      poblarPlanesCupones();
       aviso(true, "Planes guardados: el panel de cada cliente ya aplica la nueva configuración.");
     }
     var tipoCod = "regalo";
