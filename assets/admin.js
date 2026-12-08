@@ -1718,6 +1718,7 @@
     }
     var codigosCache = [];
     async function pintarCodigos() {
+      await TW.cargarPlanes();
       var rc = await TW.sb.from("codigos_plataforma").select("*").order("creado", { ascending: false });
       codigosCache = rc.data || [];
       var rj = await TW.sb.from("codigos_canjes").select("codigo_id");
@@ -1725,7 +1726,7 @@
       (rj.data || []).forEach(function (j) { usos[j.codigo_id] = (usos[j.codigo_id] || 0) + 1; });
       var lista = $("#a-cod-lista");
       if (!rc.data || !rc.data.length) { lista.innerHTML = "<p class='p-vacio'>Todavía no hay códigos.</p>"; return; }
-      var nombresPlan = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var nombresPlan = {}; TW.listaPlanes().forEach(function (k) { nombresPlan[k] = TW.nombrePlan(k); });
       lista.innerHTML = rc.data.map(function (c) {
         var u = usos[c.id] || 0;
         var pctUso = c.usos_max ? Math.min(100, Math.round(u / c.usos_max * 100)) : 0;
