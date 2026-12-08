@@ -5,8 +5,6 @@
 // de vencimiento corto (ver api/firmar.js).
 (async function () {
   var main = document.getElementById("s-main");
-  var preSeo = document.getElementById("prerender-seo");
-  if (preSeo) preSeo.remove(); // el prerender del middleware ya cumplio: la vista real lo reemplaza
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
   var cursoId = params.get("c");
@@ -196,6 +194,7 @@
   // Landing de ventas (Opción B): promesa bajo el título, bloques
   // largos tras las lecciones y CTA final hacia la zona de compra
   // (solo para quien todavia no tiene acceso).
+  await TW.cargarPlanes();
   if (TW.esLandingItem(sitio, curso)) {
     var h1C = main.querySelector(".aula-cabecera h1");
     var promC = TW.promesaLandingHtml(curso);

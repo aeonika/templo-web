@@ -5,8 +5,6 @@
 // vive en esta pantalla.
 (async function () {
   var main = document.getElementById("s-main");
-  var preSeo = document.getElementById("prerender-seo");
-  if (preSeo) preSeo.remove(); // el prerender del middleware ya cumplio: la vista real lo reemplaza
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
   var docId = params.get("d");
@@ -141,6 +139,7 @@
   // Landing de ventas (Opción B): promesa bajo el título, bloques
   // largos al final de la ficha y CTA final hacia la compra (solo
   // para quien todavia no compro).
+  await TW.cargarPlanes();
   if (TW.esLandingItem(sitio, doc)) {
     var h1D = main.querySelector("h1");
     var promD = TW.promesaLandingHtml(doc);

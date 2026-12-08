@@ -855,9 +855,22 @@
     // productos digitales y limites por seccion. Estos son los
     // valores de fabrica; lo guardado en la base manda.
     PLANES_DEF: {
-      basico: { precio: 8000, modulos: { cursos: false, documentos: false, articulos: false }, digitales: false, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 0, manuales: 0 } },
-      premium: { precio: 16000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 500, manuales: 20 } },
-      pro: { precio: 40000, modulos: { cursos: true, documentos: true, articulos: true }, digitales: true, limites: { productos: null, cursos: null, documentos: null, articulos: null, alumnos: 5000, manuales: 100 } }
+      basico: { nombre: "Básico", precio: 8000, modulos: { productos: true, servicios: true, cursos: false, documentos: false, articulos: false, promociones: true, feed: true }, digitales: false, landing: false, limites: { productos: null, servicios: null, cursos: null, documentos: null, articulos: null, promociones: null, feed: null, alumnos: 0, manuales: 0 } },
+      premium: { nombre: "Premium", precio: 16000, modulos: { productos: true, servicios: true, cursos: true, documentos: true, articulos: true, promociones: true, feed: true }, digitales: true, landing: true, limites: { productos: null, servicios: null, cursos: null, documentos: null, articulos: null, promociones: null, feed: null, alumnos: 500, manuales: 20 } },
+      pro: { nombre: "Pro", precio: 40000, modulos: { productos: true, servicios: true, cursos: true, documentos: true, articulos: true, promociones: true, feed: true }, digitales: true, landing: true, limites: { productos: null, servicios: null, cursos: null, documentos: null, articulos: null, promociones: null, feed: null, alumnos: 5000, manuales: 100 } }
+    },
+    // Claves de módulos con interruptor por plan y de límites por plan.
+    MODULOS_PLAN: ["productos", "servicios", "cursos", "documentos", "articulos", "promociones", "feed"],
+    LIMITES_PLAN: ["productos", "servicios", "cursos", "documentos", "articulos", "promociones", "feed", "alumnos", "manuales"],
+    PLANES_BASE: ["basico", "premium", "pro"],
+    // Plantilla de un plan personalizado recién creado desde el admin.
+    PLAN_NUEVO_DEF: { nombre: "", precio: 0, modulos: { productos: true, servicios: true, cursos: true, documentos: true, articulos: true, promociones: true, feed: true }, digitales: true, landing: false, limites: { productos: null, servicios: null, cursos: null, documentos: null, articulos: null, promociones: null, feed: null, alumnos: null, manuales: null } },
+    listaPlanes: function () {
+      return TW.planesLista || TW.PLANES_BASE.slice();
+    },
+    nombrePlan: function (plan) {
+      var c = (TW.planesCfg && TW.planesCfg[plan]) || TW.PLANES_DEF[plan];
+      return (c && c.nombre) || (TW.PLANES[plan] && TW.PLANES[plan].nombre) || plan || "";
     },
     planesCfg: null,
     cargarPlanes: async function () {
@@ -876,18 +889,26 @@
         var guardada = null, preciosViejos = null;
         try { guardada = JSON.parse(filasC.planes_config || "null"); } catch (e) {}
         try { preciosViejos = JSON.parse(filasC.planes_precios || "null"); } catch (e2) {}
-        ["basico", "premium", "pro"].forEach(function (pk) {
+        var claves = TW.PLANES_BASE.slice();
+        if (guardada) Object.keys(guardada).forEach(function (k) { if (claves.indexOf(k) < 0) claves.push(k); });
+        claves.forEach(function (pk) {
           var g = (guardada && guardada[pk]) || {};
-          var d = def[pk];
+          var d = def[pk] || (def[pk] = JSON.parse(JSON.stringify(TW.PLAN_NUEVO_DEF)));
+          if (typeof g.nombre === "string" && g.nombre.trim()) d.nombre = g.nombre.trim();
           if (typeof g.precio === "number") d.precio = g.precio;
           else if (preciosViejos && typeof preciosViejos[pk] === "number") d.precio = preciosViejos[pk];
-          if (g.modulos) ["cursos", "documentos", "articulos"].forEach(function (m) { if (typeof g.modulos[m] === "boolean") d.modulos[m] = g.modulos[m]; });
+          if (g.modulos) TW.MODULOS_PLAN.forEach(function (m) { if (typeof g.modulos[m] === "boolean") d.modulos[m] = g.modulos[m]; });
           if (typeof g.digitales === "boolean") d.digitales = g.digitales;
-          if (g.limites) ["productos", "cursos", "documentos", "articulos", "alumnos", "manuales"].forEach(function (m) {
+          if (typeof g.landing === "boolean") d.landing = g.landing;
+          if (g.limites) TW.LIMITES_PLAN.forEach(function (m) {
             var v = g.limites[m];
             d.limites[m] = (v === null || v === undefined || v === "") ? null : Math.max(0, Number(v) || 0);
           });
+          // Registro público de planes (nombre visible y módulos
+          // excluidos) para planDe, planDelSitio y las etiquetas.
+          TW.PLANES[pk] = { nombre: d.nombre || pk, excluye: TW.MODULOS_PLAN.filter(function (m) { return !d.modulos[m]; }) };
         });
+        TW.planesLista = claves;
       } catch (e3) {}
       TW.planesCfg = def;
       return def;
@@ -926,7 +947,12 @@
     // («Estilo de página: Landing de ventas»); solo se aplica en
     // sitios Premium/Pro y nunca reemplaza a la clásica por defecto.
     esLandingItem: function (sitio, item) {
-      return !!(item && item.estilo_pagina === "landing" && sitio && (sitio.plan === "premium" || sitio.plan === "pro"));
+      if (!(item && item.estilo_pagina === "landing" && sitio)) return false;
+      // Con la config de planes cargada manda el interruptor «landing»
+      // del plan del sitio (incluye planes personalizados); sin cargar,
+      // vale la regla histórica Premium/Pro.
+      if (TW.planesCfg) return !!TW.cfgPlan(sitio.plan || "premium").landing;
+      return sitio.plan === "premium" || sitio.plan === "pro";
     },
     promesaLandingHtml: function (item) {
       return item && item.landing_promesa ? '<p class="ld-promesa">' + TW.esc(item.landing_promesa) + "</p>" : "";
@@ -1011,19 +1037,10 @@
       return (modo === "propios" || modo === "ambos") ? p.link_pago : null;
     },
     // Texto del boton principal de un servicio: el del item si lo tiene,
-    // si no el del sitio, si no un texto segun lo que el boton hace en
-    // ese contexto: reservar (con turnos), pagar (modo pago con precio)
-    // o consultar por WhatsApp.
+    // si no el del sitio, si no el de siempre. Ese boton abre WhatsApp.
     textoBotonServicio: function (sitio, prod) {
       var t = (prod && prod.boton_texto) || (sitio && sitio.config && sitio.config.texto_boton_servicio) || "";
-      t = String(t).trim();
-      if (t) return t;
-      if (prod && prod.tipo === "servicio") {
-        var modo = prod.turnos_modo || "pago";
-        if (prod.turnos && modo !== "directo") return "Reservar turno";
-        if (modo === "pago" && Number(prod.precio) > 0) return "Pagar";
-      }
-      return "Consultar por WhatsApp";
+      return String(t).trim() || "Consultar por WhatsApp";
     },
     // Dominio de cada servicio para traer su icono (favicon). Si el
     // servicio no esta en el mapa, se muestra la inicial como icono.

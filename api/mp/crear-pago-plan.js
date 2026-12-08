@@ -36,12 +36,16 @@ module.exports = async function (req, res) {
 
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const plan = String(cuerpo.plan || "");
-  if (!NOMBRES[plan]) return res.status(400).json({ error: "Plan invalido" });
+  if (!/^[a-z0-9-]{2,40}$/.test(plan)) return res.status(400).json({ error: "Plan invalido" });
   const codigoTxt = (cuerpo.codigo || "").trim();
   const periodo = [1, 3, 6, 12].indexOf(Number(cuerpo.periodo)) >= 0 ? Number(cuerpo.periodo) : 1;
 
   // Precio de lista: misma lógica que TW.cargarPlanes del frontend.
+  // Un plan es válido si es uno de los base o existe en planes_config
+  // (planes personalizados creados desde el admin).
   let precio = PLANES_DEF[plan];
+  let nombrePlan = NOMBRES[plan] || plan;
+  let planConocido = !!NOMBRES[plan];
   let mapaCfg = {};
   try {
     const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "planes_periodos"]);
@@ -51,10 +55,12 @@ module.exports = async function (req, res) {
     let guardada = null, viejos = null;
     try { guardada = JSON.parse(mapa.planes_config || "null"); } catch (e) {}
     try { viejos = JSON.parse(mapa.planes_precios || "null"); } catch (e) {}
+    if (guardada && guardada[plan]) { planConocido = true; if (guardada[plan].nombre) nombrePlan = guardada[plan].nombre; }
     const g = (guardada && guardada[plan]) || {};
     if (typeof g.precio === "number") precio = g.precio;
     else if (viejos && typeof viejos[plan] === "number") precio = viejos[plan];
   } catch (e) {}
+  if (!planConocido) return res.status(400).json({ error: "Plan invalido" });
   if (!(precio > 0)) return res.status(400).json({ error: "El plan no tiene precio cargado" });
   if (periodo > 1) {
     let periodos = null;
@@ -119,7 +125,7 @@ module.exports = async function (req, res) {
       body: JSON.stringify({
         items: [{
           id: plan,
-          title: "Plan " + NOMBRES[plan] + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
+          title: "Plan " + nombrePlan + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
           quantity: 1, currency_id: "ARS", unit_price: monto
         }],
         external_reference: sol.id,

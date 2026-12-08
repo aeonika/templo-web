@@ -881,10 +881,10 @@
   function planDelSitio() {
     return sitio && TW.PLANES && TW.PLANES[sitio.plan] ? sitio.plan : "premium";
   }
-  var TABS_PREMIUM = ["articulos", "cursos", "documentos"];
+  var TABS_PLAN = ["productos", "servicios", "cursos", "articulos", "documentos", "promociones", "feed"];
   function aplicarCandadosPlan() {
     var cfgP = TW.cfgPlan ? TW.cfgPlan(planDelSitio()) : null;
-    TABS_PREMIUM.forEach(function (t) {
+    TABS_PLAN.forEach(function (t) {
       var b = document.querySelector("#p-tabs [data-tab='" + t + "']");
       if (!b) return;
       var bloqueado = !!cfgP && !(cfgP.modulos && cfgP.modulos[t]);
@@ -892,7 +892,7 @@
       if (bloqueado && !pill) {
         pill = document.createElement("span");
         pill.className = "p-pill-plan";
-        pill.textContent = "Premium";
+        pill.textContent = "No incluido";
         b.appendChild(pill);
       }
       if (!bloqueado && pill) pill.remove();
@@ -900,7 +900,7 @@
   }
   if (TW.cargarPlanes) TW.cargarPlanes().then(function () { aplicarCandadosPlan(); });
   function vistaPlanBloqueado(cont, tab) {
-    var nombres = { articulos: "Artículos", cursos: "Cursos", documentos: "Documentos" };
+    var nombres = { productos: "Productos", servicios: "Servicios", articulos: "Artículos", cursos: "Cursos", documentos: "Documentos", promociones: "Promociones", feed: "Feed de novedades" };
     cont.innerHTML = "<h2>" + (nombres[tab] || "Este módulo") + "</h2>" +
       "<div class='p-bloque'><h3>Este módulo no está incluido en tu plan</h3>" +
       "<p class='bajada'>Tu sitio está en el plan " + esc(((TW.PLANES[planDelSitio()] || {}).nombre || planDelSitio())) + ": incluye la landing completa, todas las plantillas y la tienda de WhatsApp. Este módulo se activa subiendo de plan.</p>" +
@@ -923,8 +923,8 @@
         var cp = TW.cfgPlan ? TW.cfgPlan(planDelSitio()) : null;
         if (!cp) return "";
         var faltan = [];
-        var etMod = { articulos: "los artículos", cursos: "los cursos", documentos: "los documentos" };
-        TABS_PREMIUM.forEach(function (t) { if (cp.modulos && !cp.modulos[t]) faltan.push(etMod[t]); });
+        var etMod = { productos: "los productos", servicios: "los servicios", articulos: "los artículos", cursos: "los cursos", documentos: "los documentos", promociones: "las promociones", feed: "el feed de novedades" };
+        TABS_PLAN.forEach(function (t) { if (cp.modulos && !cp.modulos[t]) faltan.push(etMod[t]); });
         if (!cp.digitales) faltan.push("los productos digitales");
         return faltan.length ? "<p class='bajada'>Tu plan no incluye " + faltan.join(", ") + ": se activan subiendo de plan o canjeando un código.</p>" : "";
       })() +
@@ -991,7 +991,7 @@
       cont.innerHTML = "<h2>Primero creá tu sitio</h2><p class='bajada'>Los módulos se activan cuando tu sitio existe. Andá a la pestaña Mi sitio.</p>";
       return;
     }
-    if (TABS_PREMIUM.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
+    if (TABS_PLAN.indexOf(tab) !== -1 && TW.cfgPlan && !(TW.cfgPlan(planDelSitio()).modulos || {})[tab]) return vistaPlanBloqueado(cont, tab);
     if (tab === "editores") {
       if (!soyDueno) { cont.innerHTML = "<h2>Editores</h2><p class='bajada'>Solo el dueño del sitio gestiona a sus editores.</p>"; return; }
       return vistaEditores(cont);
@@ -2014,7 +2014,7 @@
     },
     servicios: {
       titulo: "Servicios", tabla: "productos", orden: "orden", nuevoTexto: "Nuevo servicio",
-      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], sinLimite: true, gestionCategorias: true, gestionTurnos: true,
+      dosColumnas: true, colLado: ["Estado", "Venta y entrega", "Avanzado"], tipos: ["servicio"], claveLimite: "servicios", gestionCategorias: true, gestionTurnos: true,
       bajada: "Lo que ofrecés por encargo o con turno: consultas, sesiones, trabajos a medida. Los servicios no entran al carrito. Qué hace su botón principal se configura en cada servicio, en la sección «Botón principal»: abrir WhatsApp o, si el servicio acepta turnos, abrir el calendario para reservar con pago o coordinar por WhatsApp. Las reservas llegan a la pestaña Turnos.",
       campos: [
         { k: "nombre", et: "Nombre", tipo: "text", seccion: "Lo básico" },
@@ -2849,7 +2849,7 @@
       if (cfg.orden === "orden") activarOrden(lista);
       var btnN = $("#cr-nuevo");
       if (btnN && TW.planLimite && !cfg.sinLimite) {
-        var limN = TW.planLimite(sitio, cfg.tabla);
+        var limN = TW.planLimite(sitio, cfg.claveLimite || cfg.tabla);
         var lleno = limN !== null && filas.length >= limN;
         btnN.disabled = lleno;
         if (lleno) { var avL = $("#cr-aviso"); if (avL) avL.textContent = " · Límite de tu plan: " + limN; }
@@ -3249,7 +3249,7 @@
         if (cImgReq && !(obj.imagen_url || "").trim()) { $("#cr-error").textContent = "Cargá la imagen principal: sin imagen no se puede guardar."; return; }
         var archivo = cfg.archivo ? $("#cr-archivo").files[0] : null;
         if (!editando && TW.planLimite && !cfg.sinLimite) {
-          var limT = TW.planLimite(sitio, cfg.tabla);
+          var limT = TW.planLimite(sitio, cfg.claveLimite || cfg.tabla);
           if (limT !== null) {
             var qLim = TW.sb.from(cfg.tabla).select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
             if (cfg.tipos) qLim = qLim.in("tipo", cfg.tipos);
@@ -3450,7 +3450,7 @@
           })();
         }
       }
-      var NOMBRES_PLAN = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var NOMBRES_PLAN = {}; TW.listaPlanes().forEach(function (k) { NOMBRES_PLAN[k] = TW.nombrePlan(k); });
       function gFeatures(pk) {
         var d = TW.cfgPlan(pk);
         var lim = function (clave, et) { return d.limites[clave] == null ? et + " sin límite" : "Hasta " + d.limites[clave] + " " + et.toLowerCase(); };
@@ -3460,7 +3460,11 @@
           { ok: !!d.modulos.cursos, t: lim("cursos", "Cursos") + " y talleres" },
           { ok: !!d.modulos.documentos, t: lim("documentos", "Documentos") + " pagos" },
           { ok: !!d.modulos.articulos, t: "Artículos y blog" },
+          { ok: !!d.modulos.servicios, t: lim("servicios", "Servicios") + " con turnos" },
           { ok: !!d.digitales, t: "Productos digitales con descarga" },
+          { ok: !!d.modulos.promociones, t: "Promociones" },
+          { ok: !!d.modulos.feed, t: "Feed de novedades" },
+          { ok: !!d.landing, t: "Páginas de venta por ítem" },
           { ok: !!d.modulos.cursos, t: lim("alumnos", "Alumnos") + " en tus cursos" },
           { ok: !!d.modulos.cursos, t: lim("manuales", "Accesos manuales") + " de cortesía" }
         ];
@@ -3469,11 +3473,12 @@
       TW._consultarPaisIp();
       var gPeriodo = 1;
       function pintarPlanes() {
+        TW.listaPlanes().forEach(function (k) { NOMBRES_PLAN[k] = TW.nombrePlan(k); });
         var cajaP = document.getElementById("g-periodos");
         var caja = document.getElementById("g-planes");
         if (!caja) return;
         var mesesDisp = [1, 3, 6, 12].filter(function (m) {
-          return m === 1 || ["basico", "premium", "pro"].some(function (pk) { return !!TW.precioPlanPeriodo(pk, m); });
+          return m === 1 || TW.listaPlanes().some(function (pk) { return !!TW.precioPlanPeriodo(pk, m); });
         });
         if (mesesDisp.indexOf(gPeriodo) < 0) gPeriodo = 1;
         if (cajaP) {
@@ -3486,7 +3491,7 @@
             b.addEventListener("click", function () { gPeriodo = Number(b.getAttribute("data-meses")) || 1; pintarPlanes(); });
           });
         }
-        caja.innerHTML = ["basico", "premium", "pro"].map(function (pk) {
+        caja.innerHTML = TW.listaPlanes().map(function (pk) {
           var d = TW.cfgPlan(pk);
           var pp = TW.precioPlanPeriodo(pk, gPeriodo) || TW.precioPlanPeriodo(pk, 1);
           var equiv = pp && pp.meses > 1 ? "<p class='g-plan-equiv'>Equivale a " + esc(TW.precio(Math.round(pp.ars / pp.meses))) + "/mes" + (pp.dto > 0 ? " · <strong>−" + pp.dto + "%</strong>" : "") + "</p>" : "";
@@ -5050,6 +5055,13 @@
         alcance: alcance, curso_id: alcance === "curso" ? (f.get("curso_id") || null) : null
       };
       if (alcance === "curso" && !obj.curso_id) { $("#e-feed").textContent = "Elegí el curso."; return; }
+      if (TW.planLimite) {
+        var limF = TW.planLimite(sitio, "feed");
+        if (limF !== null) {
+          var rcF = await TW.sb.from("publicaciones").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id);
+          if (!rcF.error && (rcF.count || 0) >= limF) { $("#e-feed").textContent = "Alcanzaste el límite de " + limF + " publicaciones de tu plan. Subí de plan para publicar más."; return; }
+        }
+      }
       var r = await TW.sb.from("publicaciones").insert(obj);
       if (r.error) { $("#e-feed").textContent = r.error.message; return; }
       ev.target.reset();

@@ -107,11 +107,13 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
   } catch (e) {}
   const cuerpo = lib.cuerpoJSON(req);
   const plan = String(cuerpo.plan || "");
-  if (!PP_NOMBRES[plan]) return res.status(400).json({ error: "Plan invalido" });
+  if (!/^[a-z0-9-]{2,40}$/.test(plan)) return res.status(400).json({ error: "Plan invalido" });
   const codigoTxt = (cuerpo.codigo || "").trim();
   const periodo = [1, 3, 6, 12].indexOf(Number(cuerpo.periodo)) >= 0 ? Number(cuerpo.periodo) : 1;
 
   let precio = PP_PLANES_DEF[plan], precioUSD = 0;
+  let nombrePlanPp = PP_NOMBRES[plan] || plan;
+  let planConocidoPp = !!PP_NOMBRES[plan];
   let mapaCfg = {};
   try {
     const { data: filas } = await admin.from("config_plataforma").select("clave, valor").in("clave", ["planes_config", "planes_precios", "planes_precios_usd", "planes_periodos"]);
@@ -122,11 +124,13 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
     try { guardada = JSON.parse(mapa.planes_config || "null"); } catch (e) {}
     try { viejos = JSON.parse(mapa.planes_precios || "null"); } catch (e) {}
     try { usd = JSON.parse(mapa.planes_precios_usd || "null"); } catch (e) {}
+    if (guardada && guardada[plan]) { planConocidoPp = true; if (guardada[plan].nombre) nombrePlanPp = guardada[plan].nombre; }
     const g = (guardada && guardada[plan]) || {};
     if (typeof g.precio === "number") precio = g.precio;
     else if (viejos && typeof viejos[plan] === "number") precio = viejos[plan];
     if (usd && typeof usd[plan] === "number") precioUSD = usd[plan];
   } catch (e) {}
+  if (!planConocidoPp) return res.status(400).json({ error: "Plan invalido" });
   if (!(precio > 0)) return res.status(400).json({ error: "El plan no tiene precio cargado" });
   if (periodo > 1) {
     let periodos = null;
@@ -189,7 +193,7 @@ async function ppCrearOrdenPlan(req, res, admin, cred) {
       purchase_units: [{
         reference_id: sol.id,
         custom_id: sol.id,
-        description: "Plan " + PP_NOMBRES[plan] + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
+        description: "Plan " + nombrePlanPp + (periodo > 1 ? " (" + periodo + " meses)" : "") + " — Emprendika",
         amount: { currency_code: "USD", value: montoUSD.toFixed(2) }
       }],
       application_context: {

@@ -4,8 +4,6 @@
 // instrucciones de pago, y envio de comprobante para clientes.
 (async function () {
   var main = document.getElementById("s-main");
-  var preSeo = document.getElementById("prerender-seo");
-  if (preSeo) preSeo.remove(); // el prerender del middleware ya cumplio: la vista real lo reemplaza
   var params = new URLSearchParams(location.search);
   var slug = params.get("s");
   var prodId = params.get("p");
@@ -194,13 +192,11 @@
   var modoTurnos = p.turnos_modo || "pago";
   var conTurnos = p.tipo === "servicio" && !!p.turnos && modoTurnos !== "directo";
   var pagoEnModal = conTurnos && modoTurnos === "pago" && Number(p.precio) > 0 && cobrable;
-  var servicioPagoPagina = p.tipo === "servicio" && (p.turnos_modo || "pago") === "pago" && Number(p.precio) > 0 && cobrable && !conTurnos && !linkPago;
-  var pagoEnPagina = esDigitalPago || servicioPagoPagina;
   var accionHtml = agotado
     ? '<span class="btn s-btn-agotado">Sin stock</span>'
     : (linkPago
       ? '<a class="btn' + (esDigitalPago ? "" : " btn-acento") + '" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar ahora</a>'
-      : (wa && !pagoEnPagina ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar por WhatsApp") + "</a>" : ""));
+      : (wa && !esDigitalPago ? '<a class="btn btn-acento" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar por WhatsApp") + "</a>" : ""));
 
   if (conTurnos && !agotado) {
     accionHtml = '<button class="btn btn-acento" id="p-reservar" type="button">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</button>";
@@ -218,7 +214,7 @@
     ? '<div class="s-detalle-acciones">' + accionHtml + "</div>"
     : descargaHtml
     ? descargaHtml
-    : pagoEnPagina
+    : esDigitalPago
       ? pagosHtml + (accionHtml ? '<div class="s-detalle-acciones">' + accionHtml + "</div>" : "")
       : '<div class="s-detalle-acciones">' + accionHtml + "</div>" + compraHtml + pagosHtml;
   var turnosHtml = "";
@@ -240,6 +236,7 @@
   // Landing de ventas (Opción B): promesa bajo el título, bloques
   // largos tras el detalle clásico y CTA final que vuelve a la compra
   // (con turnos, abre el calendario directamente).
+  await TW.cargarPlanes();
   if (TW.esLandingItem(sitio, p)) {
     var infoP = main.querySelector(".s-detalle-info");
     var h1P = infoP ? infoP.querySelector("h1") : null;
@@ -276,7 +273,7 @@
   if (btnReservar && conTurnos) {
     var barraR = document.createElement("div");
     barraR.className = "pg-sticky";
-    barraR.innerHTML = (Number(p.precio) > 0 ? '<span class="pg-sticky-precio">' + TW.precio(precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), TW.monedaNativa(sitio.config)) + "</span>" : "") +
+    barraR.innerHTML = (Number(p.precio) > 0 ? '<span class="pg-sticky-precio">' + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</span>" : "") +
       '<button class="btn btn-acento pg-sticky-btn" type="button">' + TW.esc(btnReservar.textContent.trim() || "Reservar") + "</button>";
     document.body.appendChild(barraR);
     barraR.querySelector(".pg-sticky-btn").addEventListener("click", abrirModalTurnos);
@@ -341,7 +338,7 @@
           : "Elegí el día y la hora, pagá y subí el comprobante: tu turno se confirma cuando el dueño lo aprueba.")
         : "Elegí el día y la hora: el dueño confirma tu reserva.");
     cuerpo.innerHTML =
-      (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), TW.monedaNativa(sitio.config)) + "</p>" : "") +
+      (Number(p.precio) > 0 ? "<p class='t-modal-precio'>" + TW.precio(precioRef != null ? precioRef : Number(p.precio), TW.monedaNativa(sitio.config)) + "</p>" : "") +
       "<p class='t-nota'>" + flujoTxt + "</p>" +
       (tzDistintoHead ? "<p class='t-nota t-leyenda'>🕐 Los horarios son de " + zonaSitio[1] + "; al elegir un turno, ves el equivalente en tu horario.</p>" : "") +
       "<div class='t-cal'><div class='t-cal-cab'><button type='button' class='t-cal-nav' id='m-cal-prev' aria-label='Mes anterior'>‹</button><strong id='m-cal-mes'></strong><button type='button' class='t-cal-nav' id='m-cal-next' aria-label='Mes siguiente'>›</button></div>" +
@@ -405,7 +402,7 @@
         });
         var zonaPagos = zonaAccion.querySelector("#m-pagos");
         zonaPagos.innerHTML = TW.htmlPagosInteractivo(metodos, sitio.config && sitio.config.pais, p.instrucciones_pago, {
-          monto: precioRef != null ? precioRef : (enOferta ? Number(p.precio_oferta) : Number(p.precio)), cfg: sitio.config, precioUsd: precioUsdP,
+          monto: Number(p.precio), cfg: sitio.config, precioUsd: Number(p.precio_usd) > 0 ? Number(p.precio_usd) : null,
           auto: {
             mp: !!sitio.mp_conectado && p.pago_auto !== false && p.mp_activo !== false,
             pp: !!sitio.pp_conectado && p.pago_auto !== false && p.pp_activo !== false,

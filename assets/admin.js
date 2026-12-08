@@ -239,14 +239,15 @@
     if (r.error || !r.data) { $("#a-stats").innerHTML = "<p class='p-error'>No se pudieron cargar las estadísticas.</p>"; return; }
     var d = r.data;
     var rPlanes = await TW.sb.from("sitios").select("plan");
-    var cntPlan = { basico: 0, premium: 0, pro: 0 };
-    (rPlanes.data || []).forEach(function (x) { if (cntPlan[x.plan] !== undefined) cntPlan[x.plan]++; });
+    var cntPlan = {};
+    (rPlanes.data || []).forEach(function (x) { cntPlan[x.plan] = (cntPlan[x.plan] || 0) + 1; });
     var stats = [
-      ["Usuarios", d.usuarios], ["Sitios", d.sitios], ["Sitios Premium", d.sitios_premium], ["Sitios Pro", cntPlan.pro], ["Sitios Básico", cntPlan.basico],
+      ["Usuarios", d.usuarios], ["Sitios", d.sitios], ["Sitios Premium", d.sitios_premium], ["Sitios Pro", cntPlan.pro || 0], ["Sitios Básico", cntPlan.basico || 0],
       ["Productos", d.productos], ["Cursos", d.cursos], ["Artículos", d.articulos],
       ["Documentos", d.documentos], ["Suscripciones activas", d.suscripciones_activas],
       ["Suscripciones pendientes", d.suscripciones_pendientes], ["Publicaciones", d.publicaciones]
     ];
+    Object.keys(cntPlan).forEach(function (k) { if (["basico", "premium", "pro"].indexOf(k) < 0) stats.push(["Sitios plan " + k, cntPlan[k]]); });
 
     $("#a-stats").innerHTML = stats.map(function (s) {
       return "<div class='a-stat" + (s[0] === "Sitios Premium" ? " a-stat-dorada" : "") + "'><span class='a-stat-ico'>" + aIco(s[0]) + "</span><p class='a-stat-num'>" + s[1] + "</p><p class='a-stat-nombre'>" + s[0] + "</p></div>";
@@ -759,8 +760,9 @@
     var conSitio = {};
     sitios.forEach(function (s) { conSitio[s.dueno_id] = true; });
     var cuentasSin = (ru.data || []).filter(function (u) { return !conSitio[u.id]; });
-    var nombresPS = { basico: "Básico", premium: "Premium", pro: "Pro" };
-    var planes = [["basico", "Básico"], ["premium", "Premium"], ["pro", "Pro"]];
+    await TW.cargarPlanes();
+    var nombresPS = {}; TW.listaPlanes().forEach(function (k) { nombresPS[k] = TW.nombrePlan(k); });
+    var planes = TW.listaPlanes().map(function (k) { return [k, TW.nombrePlan(k)]; });
     var zona = $("#a-unificada");
     function filaCuenta(u, conAccionesSitio) {
       var pend = pendientes[u.id];
@@ -1008,24 +1010,50 @@
       "<h3 style='margin-top:30px'>Códigos creados</h3><div id='a-cod-lista'><p class='p-vacio'>Cargando…</p></div>" +
       "";
     await TW.cargarPlanes();
+    var selCodPlan = $("#a-cod-plan");
+    if (selCodPlan) selCodPlan.innerHTML = TW.listaPlanes().map(function (pk) { return "<option value='" + pk + "'" + (pk === "premium" ? " selected" : "") + ">" + esc(TW.nombrePlan(pk)) + "</option>"; }).join("");
+    var clavesEditor = TW.listaPlanes().slice();
+    var datosEditor = {};
+    clavesEditor.forEach(function (pk) { datosEditor[pk] = JSON.parse(JSON.stringify(TW.cfgPlan(pk))); });
+    var periodosEditor = JSON.parse(JSON.stringify(TW.planesPeriodos || {}));
+    function capturarEditor() {
+      clavesEditor.forEach(function (pk) {
+        var d = datosEditor[pk]; if (!d) return;
+        var nom = $("#a-plan-" + pk + "-nombre"); if (nom) d.nombre = nom.value.trim() || d.nombre || pk;
+        var pr = $("#a-plan-" + pk + "-precio"); if (pr) d.precio = Math.max(0, Number(pr.value) || 0);
+        TW.MODULOS_PLAN.forEach(function (m) { var sw = $("#a-plan-" + pk + "-" + m); if (sw) d.modulos[m] = sw.checked; });
+        var sd = $("#a-plan-" + pk + "-digitales"); if (sd) d.digitales = sd.checked;
+        var sl = $("#a-plan-" + pk + "-landing"); if (sl) d.landing = sl.checked;
+        TW.LIMITES_PLAN.forEach(function (m) { var inp = $("#a-plan-" + pk + "-lim-" + m); if (inp) d.limites[m] = inp.value === "" ? null : Math.max(0, Number(inp.value) || 0); });
+        var per = {};
+        [3, 6, 12].forEach(function (m) {
+          var a = $("#a-per-" + pk + "-" + m + "-ars"), u = $("#a-per-" + pk + "-" + m + "-usd");
+          var prev = (periodosEditor[pk] || {})[String(m)] || {};
+          var ars = a ? Math.max(0, Number(a.value) || 0) : (Number(prev.ars) || 0);
+          var usd = u ? Math.max(0, Number(u.value) || 0) : (Number(prev.usd) || 0);
+          if (ars > 0) per[String(m)] = { ars: ars, usd: usd };
+        });
+        periodosEditor[pk] = per;
+      });
+    }
     pintarEditorPlanes();
     function pintarEditorPlanes() {
       var zona = $("#a-planes-editor");
       if (!zona) return;
       var nombresP = { basico: "Básico", premium: "Premium", pro: "Pro" };
       var filaSwitch = function (pk, clave, etiqueta, desc) {
-        var d = TW.cfgPlan(pk);
-        var on = clave === "digitales" ? d.digitales : d.modulos[clave];
+        var d = datosEditor[pk];
+        var on = (clave === "digitales" || clave === "landing") ? d[clave] : d.modulos[clave];
         return "<div class='a-plan-fila'><span class='a-plan-et'>" + etiqueta + (desc ? "<small>" + desc + "</small>" : "") + "</span>" +
           "<label class='a-switch'><input type='checkbox' id='a-plan-" + pk + "-" + clave + "'" + (on ? " checked" : "") + "><span class='a-switch-pista'></span></label></div>";
       };
       var filaLimite = function (pk, clave, etiqueta) {
-        var v = TW.cfgPlan(pk).limites[clave];
+        var v = datosEditor[pk].limites[clave];
         return "<div class='a-plan-fila'><span class='a-plan-et'>" + etiqueta + "</span>" +
           "<input class='a-plan-lim' type='number' id='a-plan-" + pk + "-lim-" + clave + "' min='0' placeholder='Sin límite' value='" + (v === null || v === undefined ? "" : v) + "'></div>";
       };
       var filasPeriodos = function (pk) {
-        var per = (TW.planesPeriodos || {})[pk] || {};
+        var per = periodosEditor[pk] || (TW.planesPeriodos || {})[pk] || {};
         var etiquetas = { 3: "Trimestral · 3 meses", 6: "Semestral · 6 meses", 12: "Anual · 12 meses" };
         var filas = [3, 6, 12].map(function (m) {
           var p = per[String(m)] || {};
@@ -1038,21 +1066,34 @@
         return "<div class='a-plan-sec'>Períodos con descuento</div>" + filas +
           "<p class='bajada a-per-ayuda'>Precio total del período (no por mes). Dejá el precio en 0 para no ofrecer ese período. El % calcula el precio desde el mensual; si editás el precio a mano, el % se ajusta solo.</p>";
       };
-      zona.innerHTML = "<div class='a-planes-grid'>" + ["basico", "premium", "pro"].map(function (pk) {
-        var d = TW.cfgPlan(pk);
-        return "<article class='a-plan-card" + (pk === "premium" ? " es-popular" : "") + "'>" +
-          "<div class='a-plan-head'><h4>" + nombresP[pk] + (pk === "premium" ? "<span class='a-plan-badge'>El más elegido</span>" : "") + "</h4>" +
-          "<div class='a-plan-precio'><span class='a-plan-moneda'>$</span><input type='number' id='a-plan-" + pk + "-precio' min='0' step='100' value='" + d.precio + "' aria-label='Precio del plan " + nombresP[pk] + "'><span class='a-plan-por'>/mes</span></div></div>" +
+      zona.innerHTML = "<div class='a-crear-plan'><label class='a-campo'>Nombre del plan nuevo <input type='text' id='a-plan-nuevo-nombre' placeholder='Ej.: Emprendedor, Taller, Estudio…' maxlength='40'></label>" +
+      "<button class='btn btn-fantasma' id='a-plan-nuevo-btn' type='button'>+ Crear plan personalizado</button>" +
+      "<p class='bajada'>El plan nuevo nace con todos los módulos habilitados y sin límites: ajustá su nombre, precio, módulos y límites en su tarjeta y tocá «Guardar planes» para que exista.</p></div>" +
+      "<div class='a-planes-grid'>" + clavesEditor.map(function (pk) {
+        var d = datosEditor[pk];
+        var esBase = TW.PLANES_BASE.indexOf(pk) >= 0;
+        return "<article class='a-plan-card" + (pk === "premium" ? " es-popular" : "") + "' data-plan-card='" + pk + "'>" +
+          "<div class='a-plan-head'><h4><input type='text' class='a-plan-nombre-in' id='a-plan-" + pk + "-nombre' value='" + esc(d.nombre || pk) + "' maxlength='40' aria-label='Nombre del plan'>" + (pk === "premium" ? "<span class='a-plan-badge'>El más elegido</span>" : "") + "</h4>" +
+          "<div class='a-plan-precio'><span class='a-plan-moneda'>$</span><input type='number' id='a-plan-" + pk + "-precio' min='0' step='100' value='" + d.precio + "' aria-label='Precio del plan " + esc(d.nombre || pk) + "'><span class='a-plan-por'>/mes</span></div></div>" +
+          (esBase ? "" : "<p class='bajada'>Plan personalizado · clave <code>" + pk + "</code> <button class='btn btn-peligro btn-chico' type='button' data-borrar-plan='" + pk + "'>Borrar plan</button></p>") +
           "<div class='a-plan-sec'>Incluye</div>" +
+          filaSwitch(pk, "productos", "Productos") +
+          filaSwitch(pk, "servicios", "Servicios") +
           filaSwitch(pk, "cursos", "Cursos y talleres") +
           filaSwitch(pk, "documentos", "Documentos") +
           filaSwitch(pk, "articulos", "Artículos") +
+          filaSwitch(pk, "promociones", "Promociones") +
+          filaSwitch(pk, "feed", "Feed de novedades") +
           filaSwitch(pk, "digitales", "Productos digitales", "Venta de archivos con descarga") +
+          filaSwitch(pk, "landing", "Páginas de venta por ítem", "La landing larga de alta conversión en productos, cursos y documentos") +
           "<div class='a-plan-sec'>Límites de creación</div>" +
           filaLimite(pk, "productos", "Productos") +
+          filaLimite(pk, "servicios", "Servicios") +
           filaLimite(pk, "cursos", "Cursos") +
           filaLimite(pk, "documentos", "Documentos") +
           filaLimite(pk, "articulos", "Artículos") +
+          filaLimite(pk, "promociones", "Promociones") +
+          filaLimite(pk, "feed", "Publicaciones del feed") +
           "<div class='a-plan-sec'>Alumnos y accesos</div>" +
           filaLimite(pk, "alumnos", "Alumnos en total") +
           filaLimite(pk, "manuales", "Accesos manuales") +
@@ -1061,6 +1102,35 @@
       }).join("") + "</div>" +
       "<div class='a-planes-bar'><button class='btn btn-primario' id='a-planes-guardar' type='button'>Guardar planes</button><span class='bajada'>Se aplica al instante en el panel de cada cliente.</span></div>";
       $("#a-planes-guardar").addEventListener("click", guardarPlanes);
+      var btnNuevoPlan = $("#a-plan-nuevo-btn");
+      if (btnNuevoPlan) btnNuevoPlan.addEventListener("click", function () {
+        var nombre = ($("#a-plan-nuevo-nombre").value || "").trim();
+        if (!nombre) { aviso(false, "Escribí el nombre del plan nuevo."); return; }
+        var clave = nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+        if (!clave || clavesEditor.indexOf(clave) >= 0) { aviso(false, "Ese nombre genera una clave repetida o inválida: probá con otro nombre."); return; }
+        capturarEditor();
+        clavesEditor.push(clave);
+        var defN = JSON.parse(JSON.stringify(TW.PLAN_NUEVO_DEF));
+        defN.nombre = nombre;
+        datosEditor[clave] = defN;
+        periodosEditor[clave] = {};
+        pintarEditorPlanes();
+        aviso(true, "Plan «" + nombre + "» agregado al editor: ajustalo y tocá «Guardar planes» para que exista.");
+      });
+      zona.querySelectorAll("[data-borrar-plan]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          var pk = b.getAttribute("data-borrar-plan");
+          var r = await TW.sb.from("sitios").select("id", { count: "exact", head: true }).eq("plan", pk);
+          if (r.error) { aviso(false, "No se pudo verificar: " + r.error.message); return; }
+          if ((r.count || 0) > 0) { aviso(false, "No se puede borrar: hay " + r.count + " sitio(s) con este plan. Cambiales el plan primero."); return; }
+          if (!confirm("¿Borrar el plan personalizado «" + (datosEditor[pk].nombre || pk) + "»? Se aplica al tocar «Guardar planes».")) return;
+          capturarEditor();
+          clavesEditor = clavesEditor.filter(function (k) { return k !== pk; });
+          delete datosEditor[pk];
+          delete periodosEditor[pk];
+          pintarEditorPlanes();
+        });
+      });
       // Períodos: el % y el precio se empujan mutuamente, y el texto
       // «equivale a» se repinta con cualquier cambio (también cuando
       // cambia el precio mensual del plan).
@@ -1079,45 +1149,34 @@
         if (!desdeDto && ars > 0) dtoIn.value = dtoCalc;
         eq.textContent = ars > 0 ? "Equivale a " + TW.precio(Math.round(ars / m)) + "/mes (−" + dtoCalc + "%)" : "No se ofrece";
       };
-      ["basico", "premium", "pro"].forEach(function (pk) {
+      clavesEditor.forEach(function (pk) {
         [3, 6, 12].forEach(function (m) { actPer(pk, m, false); });
         var precioIn = $("#a-plan-" + pk + "-precio");
         if (precioIn) precioIn.addEventListener("input", function () { [3, 6, 12].forEach(function (m) { actPer(pk, m, false); }); });
       });
       zona.addEventListener("input", function (ev) {
         var id = (ev.target && ev.target.id) || "";
-        var mm = id.match(/^a-per-(basico|premium|pro)-(\d+)-(ars|usd|dto)$/);
+        var mm = id.match(/^a-per-([a-z0-9-]+)-(\d+)-(ars|usd|dto)$/);
         if (mm) actPer(mm[1], Number(mm[2]), mm[3] === "dto");
       });
     }
     async function guardarPlanes() {
-      var numLim = function (id) { var v = $(id).value; return v === "" ? null : Math.max(0, Number(v) || 0); };
+      capturarEditor();
       var cfgNueva = {};
-      ["basico", "premium", "pro"].forEach(function (pk) {
-        cfgNueva[pk] = {
-          precio: Math.max(0, Number($("#a-plan-" + pk + "-precio").value) || 0),
-          modulos: { cursos: $("#a-plan-" + pk + "-cursos").checked, documentos: $("#a-plan-" + pk + "-documentos").checked, articulos: $("#a-plan-" + pk + "-articulos").checked },
-          digitales: $("#a-plan-" + pk + "-digitales").checked,
-          limites: { productos: numLim("#a-plan-" + pk + "-lim-productos"), cursos: numLim("#a-plan-" + pk + "-lim-cursos"), documentos: numLim("#a-plan-" + pk + "-lim-documentos"), articulos: numLim("#a-plan-" + pk + "-lim-articulos"), alumnos: numLim("#a-plan-" + pk + "-lim-alumnos"), manuales: numLim("#a-plan-" + pk + "-lim-manuales") }
-        };
-      });
+      clavesEditor.forEach(function (pk) { cfgNueva[pk] = datosEditor[pk]; });
       var r1 = await TW.sb.from("config_plataforma").upsert({ clave: "planes_config", valor: JSON.stringify(cfgNueva) }, { onConflict: "clave" });
       if (r1.error) { aviso(false, "No se pudo guardar: " + r1.error.message); return; }
-      var preciosSync = { basico: cfgNueva.basico.precio, premium: cfgNueva.premium.precio, pro: cfgNueva.pro.precio };
+      var preciosSync = {};
+      clavesEditor.forEach(function (pk) { preciosSync[pk] = cfgNueva[pk].precio; });
       await TW.sb.from("config_plataforma").upsert({ clave: "planes_precios", valor: JSON.stringify(preciosSync) }, { onConflict: "clave" });
       var periodosNuevos = {};
-      ["basico", "premium", "pro"].forEach(function (pk) {
-        periodosNuevos[pk] = {};
-        [3, 6, 12].forEach(function (m) {
-          var ars = Math.max(0, Number($("#a-per-" + pk + "-" + m + "-ars").value) || 0);
-          var usd = Math.max(0, Number($("#a-per-" + pk + "-" + m + "-usd").value) || 0);
-          if (ars > 0) periodosNuevos[pk][String(m)] = { ars: ars, usd: usd };
-        });
-      });
+      clavesEditor.forEach(function (pk) { periodosNuevos[pk] = periodosEditor[pk] || {}; });
       var r3 = await TW.sb.from("config_plataforma").upsert({ clave: "planes_periodos", valor: JSON.stringify(periodosNuevos) }, { onConflict: "clave" });
       if (r3.error) { aviso(false, "Planes guardados, pero los períodos no: " + r3.error.message); return; }
       TW.planesPeriodos = periodosNuevos;
-      TW.planesCfg = cfgNueva;
+      TW.planesCfg = null;
+      await TW.cargarPlanes();
+      clavesEditor = TW.listaPlanes().slice();
       aviso(true, "Planes guardados: el panel de cada cliente ya aplica la nueva configuración.");
     }
     var tipoCod = "regalo";
@@ -1184,7 +1243,7 @@
       var nom = ($("#a-cod-nombre").value || "").trim().toUpperCase();
       var pvC = $("#pv-codigo"); if (!pvC) return;
       pvC.textContent = nom || "TUCODIGO";
-      var nombresPv = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var nombresPv = {}; TW.listaPlanes().forEach(function (k) { nombresPv[k] = TW.nombrePlan(k); });
       $("#pv-plan").textContent = "Plan " + (nombresPv[$("#a-cod-plan").value] || "Premium");
       if (tipoCod === "regalo") {
         $("#pv-linea").innerHTML = "<strong>GRATIS</strong> · acceso directo al plan";
@@ -1244,7 +1303,7 @@
       return lineas;
     }
     function datosCupon() {
-      var nombres = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var nombres = {}; TW.listaPlanes().forEach(function (k) { nombres[k] = TW.nombrePlan(k); });
       var usos = $("#a-cod-usos") ? $("#a-cod-usos").value : "";
       return {
         tipo: tipoCod,
@@ -1618,18 +1677,19 @@
     async function pintarPpPlataforma() {
       var zona = $("#a-pp-auto");
       if (!zona) return;
+      await TW.cargarPlanes();
       var rc = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["paypal_planes_activo", "planes_precios_usd"]);
       var mapa = {};
       (rc.data || []).forEach(function (f) { mapa[f.clave] = f.valor; });
       var activo = String(mapa.paypal_planes_activo || "true").trim() !== "false";
       var usd = {};
       try { usd = JSON.parse(mapa.planes_precios_usd || "{}") || {}; } catch (e) {}
-      var nombres = { basico: "Básico", premium: "Premium", pro: "Pro" };
+      var nombres = {}; TW.listaPlanes().forEach(function (k) { nombres[k] = TW.nombrePlan(k); });
       zona.innerHTML = "<label class='a-check'><input type='checkbox' id='a-pp-activo'" + (activo ? " checked" : "") + "> Pago automático de planes con PayPal — <strong>" + (activo ? "ACTIVO" : "APAGADO") + "</strong></label>" +
         "<p class='bajada'>" + (activo
           ? "El botón aparece al contratar o renovar un plan (solo si el plan tiene precio en USD) y el plan se activa solo al acreditarse el pago."
           : "El botón no aparece en la contratación y el servidor rechaza los pagos nuevos por esta vía (los ya iniciados se procesan igual).") + "</p>" +
-        "<div class='a-campos'>" + ["basico", "premium", "pro"].map(function (pk) {
+        "<div class='a-campos'>" + TW.listaPlanes().map(function (pk) {
           return "<label class='a-campo'>Precio " + nombres[pk] + " (USD) <input type='number' min='0' step='0.01' id='a-pp-usd-" + pk + "' value='" + (usd[pk] != null ? usd[pk] : "") + "'></label>";
         }).join("") + "</div>" +
         "<div class='p-acciones'><button type='button' class='btn btn-primario btn-chico' id='a-pp-guardar'>Guardar precios USD</button></div>";
@@ -1644,7 +1704,7 @@
       var btnG = document.getElementById("a-pp-guardar");
       if (btnG) btnG.addEventListener("click", async function () {
         var nuevo = {};
-        ["basico", "premium", "pro"].forEach(function (pk) {
+        TW.listaPlanes().forEach(function (pk) {
           var v = parseFloat((document.getElementById("a-pp-usd-" + pk) || {}).value);
           if (v > 0) nuevo[pk] = v;
         });
