@@ -1363,6 +1363,10 @@
       ctx.fillText((TW.marcaNombre() || "Emprendika"), 64, 94);
       ctx.font = "600 19px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.75)";
       ctx.fillText("TU TIENDA ONLINE", 66, 124);
+      // canje arriba a la derecha, en la línea de la marca
+      ctx.font = "700 21px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.textAlign = "right";
+      ctx.fillText("Canjealo en " + location.host, 1136, 92);
+      ctx.textAlign = "left";
       // etiqueta
       ctx.font = "700 20px " + pilaB; ctx.fillStyle = "#fbbf24";
       ctx.fillText(d.tipo === "regalo" ? "C U P Ó N   D E   R E G A L O" : "C U P Ó N   D E   D E S C U E N T O", 64, 178);
@@ -1399,14 +1403,11 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillText(d.codigo, cajaX + 32, cajaY + 57, cajaW - 64);
       try { ctx.letterSpacing = "0px"; } catch (e) { }
-      // detalle y canje: el detalle (izquierda) nunca invade al
-      // «Canjealo» (derecha): primero achica la fuente y, si ni así
-      // entra, recorta con puntos suspensivos.
-      var txtCanje = "Canjealo en " + location.host;
-      ctx.font = "700 24px " + pilaB;
-      var anchoCanje = ctx.measureText(txtCanje).width;
+      // detalle al pie, a todo el ancho (el canje vive arriba):
+      // si no entra, achica la fuente y, en última instancia,
+      // recorta con puntos suspensivos.
       var txtDet = d.plan + " · " + (d.tipo === "regalo" ? d.duracion : d.alcance) + " · " + d.usos;
-      var maxDet = 1136 - anchoCanje - 36 - 64;
+      var maxDet = W - 128;
       var tamDet = 25;
       ctx.fillStyle = "rgba(255,255,255,0.92)";
       do {
@@ -1418,9 +1419,6 @@
         txtDet = txtDet.replace(/[\s·]+$/, "") + "…";
       }
       ctx.fillText(txtDet, 64, 584);
-      ctx.font = "700 24px " + pilaB; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
-      ctx.fillText(txtCanje, 1136, 584);
-      ctx.textAlign = "left";
     }
     function pintarFondosCupon() {
       var zona = document.getElementById("a-cup-fondos");
