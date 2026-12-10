@@ -1399,11 +1399,27 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillText(d.codigo, cajaX + 32, cajaY + 57, cajaW - 64);
       try { ctx.letterSpacing = "0px"; } catch (e) { }
-      // detalle y canje
-      ctx.font = "500 25px " + pilaB; ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillText(d.plan + " · " + (d.tipo === "regalo" ? d.duracion : d.alcance) + " · " + d.usos, 64, 584);
+      // detalle y canje: el detalle (izquierda) nunca invade al
+      // «Canjealo» (derecha): primero achica la fuente y, si ni así
+      // entra, recorta con puntos suspensivos.
+      var txtCanje = "Canjealo en " + location.host;
+      ctx.font = "700 24px " + pilaB;
+      var anchoCanje = ctx.measureText(txtCanje).width;
+      var txtDet = d.plan + " · " + (d.tipo === "regalo" ? d.duracion : d.alcance) + " · " + d.usos;
+      var maxDet = 1136 - anchoCanje - 36 - 64;
+      var tamDet = 25;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      do {
+        ctx.font = "500 " + tamDet + "px " + pilaB;
+        tamDet -= 1;
+      } while (ctx.measureText(txtDet).width > maxDet && tamDet >= 18);
+      if (ctx.measureText(txtDet).width > maxDet) {
+        while (txtDet.length > 4 && ctx.measureText(txtDet + "…").width > maxDet) txtDet = txtDet.slice(0, -1);
+        txtDet = txtDet.replace(/[\s·]+$/, "") + "…";
+      }
+      ctx.fillText(txtDet, 64, 584);
       ctx.font = "700 24px " + pilaB; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
-      ctx.fillText("Canjealo en " + location.host, 1136, 584);
+      ctx.fillText(txtCanje, 1136, 584);
       ctx.textAlign = "left";
     }
     function pintarFondosCupon() {
