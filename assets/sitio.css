@@ -1960,3 +1960,19 @@ html[data-maqueta="abismo"] .s-detalle .s-precio, html[data-maqueta="abismo"] .s
 .ld-promesa { font-family: var(--fuente-titulos); }
 html[data-maqueta="editorial"] .ld-sec h2 { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .18em; font-size: 15px; border-top: 3px solid var(--texto); padding-top: 12px; }
 html[data-maqueta="editorial"] .ld-promesa { font-family: "Playfair Display", Georgia, serif; }
+
+/* Panel hamburguesa: los enlaces grandes (19px) ganan a las reglas de tema.
+   Las reglas html[data-maqueta] .s-links a de cada maqueta (premium 14.5/12.5px,
+   urbana 13px, boutique/editorial 12.5px) tienen más especificidad que las del
+   panel y lo dejaban con letras chicas y color apagado. Este bloque, al final
+   y con mayor especificidad, repone el diseño del panel solo en modo menú
+   (celular, 861-1024 y barra poblada hasta 1400); la barra de escritorio no
+   cambia. Abismo conserva su menú grande propio. */
+@media (max-width: 1024px) {
+  html[data-maqueta]:not([data-maqueta="abismo"]) .s-nav .s-links > a:not(.s-nav-cta) { font-size: 19px; font-weight: 600; color: var(--acento-texto); background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; padding: 12px 10px; }
+  html[data-maqueta]:not([data-maqueta="abismo"]) .s-nav .s-links > a.s-nav-cta { font-size: 19px; }
+}
+@media (min-width: 1025px) and (max-width: 1400px) {
+  html[data-maqueta]:not([data-maqueta="abismo"]) .s-nav:has(.s-links > :nth-child(8)) .s-links > a:not(.s-nav-cta) { font-size: 19px; font-weight: 600; color: var(--acento-texto); background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; padding: 12px 10px; }
+  html[data-maqueta]:not([data-maqueta="abismo"]) .s-nav:has(.s-links > :nth-child(8)) .s-links > a.s-nav-cta { font-size: 19px; }
+}
