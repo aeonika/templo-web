@@ -516,8 +516,13 @@ html[data-maqueta="premium"] .btn-acento:hover { filter: brightness(1.07); color
    Como la referencia: la foto ES la pagina. Sin cajas: marcos dorados,
    texto crema centrado sobre la escena y barra flotante con placas. */
 html[data-maqueta="premium"] body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; box-shadow: inset 0 0 190px color-mix(in srgb, var(--negro) 62%, transparent); }
-html[data-maqueta="premium"] .s-nav { background: transparent; border-bottom: none; backdrop-filter: none; }
-html[data-maqueta="premium"] .s-nav.con-sombra { background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(14px); }
+/* Barra translucida siempre: vidrio ahumado que se distingue del
+   fondo y del contenido al hacer scroll (pedido de Cristian
+   2026-12-11; antes era transparente y en las paginas de detalle,
+   donde nunca se activa .con-sombra, el encabezado se mezclaba
+   con el texto). En detalle y al hacer scroll, mas opaca. */
+html[data-maqueta="premium"] .s-nav { background: color-mix(in srgb, var(--fondo) 62%, transparent); backdrop-filter: blur(12px) saturate(1.15); border-bottom: 1px solid color-mix(in srgb, var(--acento) 30%, transparent); }
+html[data-maqueta="premium"] .s-nav.con-sombra, html[data-maqueta="premium"] .s-nav:has(.es-detalle) { background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(14px) saturate(1.15); border-bottom: 1px solid color-mix(in srgb, var(--acento) 42%, transparent); }
 html[data-maqueta="premium"] .s-marca { color: var(--texto); }
 html[data-maqueta="premium"] .s-links a { background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 30%, var(--fondo)), color-mix(in srgb, var(--acento) 15%, var(--fondo))); border: 1px solid color-mix(in srgb, var(--acento) 60%, transparent); border-radius: 6px; color: var(--texto); font-family: var(--fuente-titulos); font-size: 13.5px; padding: 8px 14px; }
 html[data-maqueta="premium"] .s-links a:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 42%, var(--fondo)), color-mix(in srgb, var(--acento) 22%, var(--fondo))); color: var(--texto); }
@@ -1581,7 +1586,11 @@ html[data-maqueta="abismo"] .s-footer { border-top: 1px solid color-mix(in srgb,
    derecha), no como grilla de tarjetas.
    ============================================================ */
 html[data-maqueta="abismo"] body::after { content: ""; position: fixed; inset: 10px; border: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); outline: 1px solid color-mix(in srgb, var(--acento) 20%, transparent); outline-offset: 4px; pointer-events: none; z-index: 30; }
-html[data-maqueta="abismo"] .s-nav { background: linear-gradient(180deg, color-mix(in srgb, var(--fondo) 88%, transparent), transparent); border-bottom: none; backdrop-filter: none; }
+/* Barra translucida distinguible (2026-12-11): el degradado a
+   transparente mezclaba el encabezado con el contenido al hacer
+   scroll, sobre todo en detalle donde no hay .con-sombra. */
+html[data-maqueta="abismo"] .s-nav { background: linear-gradient(180deg, color-mix(in srgb, var(--fondo) 92%, transparent), color-mix(in srgb, var(--fondo) 72%, transparent)); backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in srgb, var(--acento) 35%, transparent); }
+html[data-maqueta="abismo"] .s-nav.con-sombra, html[data-maqueta="abismo"] .s-nav:has(.es-detalle) { background: color-mix(in srgb, var(--fondo) 94%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); }
 html[data-maqueta="abismo"] .s-burger { display: inline-flex !important; border-radius: 0; border-color: color-mix(in srgb, var(--acento) 55%, transparent); position: relative; z-index: 80; }
 html[data-maqueta="abismo"] .s-nav .s-links { display: none !important; }
 html[data-maqueta="abismo"] .s-nav.abierta .s-marca { position: relative; z-index: 80; }
@@ -1951,54 +1960,3 @@ html[data-maqueta="abismo"] .s-detalle .s-precio, html[data-maqueta="abismo"] .s
 .ld-promesa { font-family: var(--fuente-titulos); }
 html[data-maqueta="editorial"] .ld-sec h2 { font-family: "Archivo", sans-serif; text-transform: uppercase; letter-spacing: .18em; font-size: 15px; border-top: 3px solid var(--texto); padding-top: 12px; }
 html[data-maqueta="editorial"] .ld-promesa { font-family: "Playfair Display", Georgia, serif; }
-
-/* Premium: el menú hamburguesa se veía chico porque los enlaces de la
-   maqueta (14.5px, color muted, pensados para la barra de escritorio) le
-   ganan por especificidad al menú lateral compartido. Con esto el menú
-   de Premium se ve como el de Aurora — panel del color del tema y
-   enlaces grandes — respetando los colores propios de la maqueta. */
-@media (max-width: 860px) {
-  html[data-maqueta="premium"] .s-nav .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
-  html[data-maqueta="premium"] .s-nav .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
-  html[data-maqueta="premium"] .s-nav .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-  html[data-maqueta="premium"] .s-nav .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
-  html[data-maqueta="premium"] .s-nav .s-links .s-sesion a { border-bottom: none; }
-}
-@media (min-width: 861px) and (max-width: 1024px) {
-  html[data-maqueta="premium"] .s-nav .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
-  html[data-maqueta="premium"] .s-nav .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
-  html[data-maqueta="premium"] .s-nav .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-  html[data-maqueta="premium"] .s-nav .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
-  html[data-maqueta="premium"] .s-nav .s-links .s-sesion a { border-bottom: none; }
-}
-@media (min-width: 861px) and (max-width: 1400px) {
-  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a { color: var(--acento-texto); font-size: 19px; font-weight: 600; padding: 12px 10px; background: none; border: none; border-bottom: 1px solid color-mix(in srgb, var(--acento-texto) 25%, transparent); border-radius: 0; box-shadow: none; font-family: inherit; }
-  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a:hover { background: color-mix(in srgb, var(--acento-texto) 12%, transparent); color: var(--acento-texto); }
-  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a.activo { color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links a.s-nav-cta { background: var(--fondo); color: var(--texto); border: none; border-radius: 999px; box-shadow: none; font-family: inherit; text-align: center; margin: 16px 0 0; padding: 12px; filter: none; }
-  html[data-maqueta="premium"] .s-nav:has(.s-links > :nth-child(8)) .s-links .s-sesion a { border-bottom: none; }
-}
-
-/* Rango de la sesión (Master/Admin/Miembro/Usuario): dentro del menú
-   lateral no se veía, porque el CSS del panel apuntaba a una clase que
-   el JS ya no emite (.s-sesion-rol) y la insignia real (.s-rol) quedaba
-   con los colores de escritorio — para Master/Admin, el color del
-   acento sobre el panel del mismo acento: invisible. Acá toma los
-   colores del panel, como en el resto del menú. */
-@media (max-width: 860px) {
-  .s-nav .s-links .s-rol { border-color: var(--acento-texto); color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-}
-@media (min-width: 861px) and (max-width: 1024px) {
-  .s-nav .s-links .s-rol { border-color: var(--acento-texto); color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-}
-@media (min-width: 861px) and (max-width: 1400px) {
-  .s-nav:has(.s-links > :nth-child(8)) .s-links .s-rol { border-color: var(--acento-texto); color: var(--acento-texto); background: color-mix(in srgb, var(--acento-texto) 14%, transparent); }
-}
-
-/* Premium: foto de perfil del hero mas grande, solo en escritorio
-   (el circulo de 110px quedaba chico frente a la portada). En el
-   celular queda como estaba. */
-@media (min-width: 861px) {
-  html[data-maqueta="premium"] .s-avatar { width: 128px; height: 128px; }
-  html[data-maqueta="premium"] .s-hero--portada .s-avatar { width: 168px; height: 168px; }
-}

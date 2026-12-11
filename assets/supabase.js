@@ -115,6 +115,15 @@
         if (!/^https?:\/\//i.test(url)) url = "https://" + url;
         return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + "</a>";
       });
+      // URLs sueltas en el texto (sin formato markdown): se vuelven
+      // enlaces. No toca las que ya quedaron dentro de un <a> recien
+      // creado (href="..." o el texto del enlace tras ">).
+      t = t.replace(/(?<!href=")(?<!">)(https?:\/\/[^\s<>"']+)/g, function (m, url) {
+        var cola = "";
+        while (/[.,;:!?]$/.test(url)) { cola = url.slice(-1) + cola; url = url.slice(0, -1); }
+        if (url.endsWith(")") && url.indexOf("(") < 0) { cola = ")" + cola; url = url.slice(0, -1); }
+        return '<a href="' + url + '" target="_blank" rel="noopener">' + url + "</a>" + cola;
+      });
       t = t.replace(/(^|\n)###\s+([^\n]+)/g, "\n\n<h3>$2</h3>\n\n");
       t = t.replace(/(^|\n)##\s+([^\n]+)/g, "\n\n<h2>$2</h2>\n\n");
       return t.split(/\n\s*\n/).filter(function (b) { return b.trim(); }).map(function (bloque) {
@@ -1945,6 +1954,29 @@
         });
       }
       limpiar(raiz);
+      // URLs sueltas en nodos de texto (fuera de enlaces existentes)
+      // se vuelven enlaces clickeables.
+      (function enlazar(nodo) {
+        Array.prototype.slice.call(nodo.childNodes).forEach(function (h) {
+          if (h.nodeType === 1 && h.tagName !== "A") { enlazar(h); return; }
+          if (h.nodeType !== 3) return;
+          var partes = h.nodeValue.split(/(https?:\/\/[^\s<>"']+)/g);
+          if (partes.length < 2) return;
+          var frag = document.createDocumentFragment();
+          partes.forEach(function (parte) {
+            if (!/^https?:\/\//i.test(parte)) { frag.appendChild(document.createTextNode(parte)); return; }
+            var url = parte, cola = "";
+            while (/[.,;:!?]$/.test(url)) { cola = url.slice(-1) + cola; url = url.slice(0, -1); }
+            if (url.endsWith(")") && url.indexOf("(") < 0) { cola = ")" + cola; url = url.slice(0, -1); }
+            var a = document.createElement("a");
+            a.setAttribute("href", url); a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener");
+            a.textContent = url;
+            frag.appendChild(a);
+            if (cola) frag.appendChild(document.createTextNode(cola));
+          });
+          nodo.replaceChild(frag, h);
+        });
+      })(raiz);
       return raiz.innerHTML;
     },
     // Pide al servidor una URL firmada de Cloudinary (ver api/firmar.js).
