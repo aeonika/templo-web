@@ -129,11 +129,11 @@
   var tallesHtml = '<div class="s-talles-zona">' + chipsTallesDet(colorInicialDet(), elegibleDet) + "</div>";
 
   // Servicios: una sola imagen. Productos: principal + galeria, con un
-  // maximo de 3 imagenes en total.
+  // maximo de 10 imagenes en total.
   var imagenes = [];
   if (p.imagen_url) imagenes.push(p.imagen_url);
   if (p.tipo !== "servicio" && Array.isArray(p.galeria)) p.galeria.forEach(function (u) { if (u && imagenes.indexOf(u) < 0) imagenes.push(u); });
-  imagenes = imagenes.slice(0, 3);
+  imagenes = imagenes.slice(0, 10);
   var galeriaHtml = "";
   if (imagenes.length) {
     galeriaHtml = '<div class="s-detalle-media"><div class="s-detalle-marco"><div class="s-detalle-fondo" id="dprod-fondo"></div><img class="s-detalle-img" id="dprod-img" title="Click para ver en tamano completo" src="' + TW.esc(TW.imgUrl(imagenes[0], 1100)) + '" alt="' + TW.esc(p.imagen_alt || p.nombre) + '"></div>' +

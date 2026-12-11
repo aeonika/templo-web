@@ -1965,7 +1965,7 @@
         { k: "descripcion", et: "Descripción", tipo: "textarea", md: true },
         { k: "imagen_url", et: "Imagen principal", tipo: "imagen", grande: true, max: 1200, ayuda: "Tamaño sugerido: 1200 × 1200 px. Subila y se comprime sola (buena calidad, poco peso)." },
         { k: "imagen_alt", et: "Texto alternativo de la imagen (SEO, opcional)", tipo: "text", ph: "Ej.: Grimorio abierto sobre un altar con velas", ayuda: "Lo que Google y los lectores de pantalla leen de la imagen. Si lo dejás vacío, se usa el nombre del ítem." },
-        { k: "galeria", et: "Más imágenes (galería del detalle)", tipo: "galeria", max: 2, soloTipo: ["fisico", "digital"], ayuda: "La imagen principal + hasta 2 más: máximo 3 imágenes por producto." },
+        { k: "galeria", et: "Más imágenes (galería del detalle)", tipo: "galeria", max: 9, soloTipo: ["fisico", "digital"], ayuda: "La imagen principal + hasta 9 más: máximo 10 imágenes por producto." },
         { k: "precio", et: "Precio (vacío = a consultar)", tipo: "number", seccion: "Precio y stock" },
         { k: "precio_oferta", et: "Precio de oferta (opcional)", tipo: "number" },
         { k: "precio_usd", et: "Precio internacional en dólares (opcional)", tipo: "number", desc: "El precio EXACTO que paga un comprador del exterior con PayPal, en dólares. Cargalo más alto que la conversión si querés cubrir las comisiones de PayPal. Si lo dejás vacío, el cobro en dólares se convierte solo desde tu precio según la cotización de tu tienda." },
