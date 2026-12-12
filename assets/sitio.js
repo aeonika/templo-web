@@ -124,11 +124,12 @@
     var a = ra.data;
     if (TW.registrarVisita) TW.registrarVisita(sitio.id, "articulo", a.id);
     document.title = a.titulo + " · " + sitio.nombre;
-    main.innerHTML = '<section class="s-seccion"><div class="contenedor s-cuerpo-articulo">' +
-      '<p><a href="' + base + '#articulos">← Volver</a></p>' +
-      "<h1>" + TW.esc(a.titulo) + "</h1>" +
+    main.innerHTML = '<section class="s-articulo-portada' + (a.imagen_url ? "" : " sin-imagen") + '">' +
+      (a.imagen_url ? '<img class="s-articulo-portada-img" src="' + TW.esc(TW.imgUrl(a.imagen_url, 1920)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '" fetchpriority="high"><div class="s-articulo-portada-velo"></div>' : "") +
+      '<div class="s-articulo-portada-in"><a class="s-articulo-volver" href="' + base + '#articulos">← Volver</a>' +
       '<p class="fecha">' + new Date(a.creado).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) + "</p>" +
-      (a.imagen_url ? '<img class="s-articulo-hero" src="' + TW.esc(TW.imgUrl(a.imagen_url, 1600)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '">' : "") +
+      "<h1>" + TW.esc(a.titulo) + "</h1></div></section>" +
+      '<section class="s-articulo-cuerpo-seccion"><div class="contenedor s-cuerpo-articulo">' +
       TW.textoRico(a.cuerpo) + "</div></section>";
     return;
   }
