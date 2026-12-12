@@ -126,8 +126,13 @@
       });
       t = t.replace(/(^|\n)###\s+([^\n]+)/g, "\n\n<h3>$2</h3>\n\n");
       t = t.replace(/(^|\n)##\s+([^\n]+)/g, "\n\n<h2>$2</h2>\n\n");
+      t = t.replace(/(^|\n)---[ \t]*(?=\n|$)/g, "\n\n<hr>\n\n");
       return t.split(/\n\s*\n/).filter(function (b) { return b.trim(); }).map(function (bloque) {
-        if (/^<h[23]>/.test(bloque.trim())) return bloque.trim();
+        if (/^<h[23]>/.test(bloque.trim()) || bloque.trim() === "<hr>") return bloque.trim();
+        var lineasCita = bloque.split("\n");
+        if (lineasCita.every(function (l) { return /^\s*&gt;\s?/.test(l); })) {
+          return "<blockquote><p>" + lineasCita.map(function (l) { return l.replace(/^\s*&gt;\s?/, ""); }).join("<br>") + "</p></blockquote>";
+        }
         var lineas = bloque.split("\n");
         var esLista = lineas.every(function (l) { return /^\s*-\s+/.test(l); });
         if (esLista) {
