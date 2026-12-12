@@ -77,6 +77,10 @@
       "source": "/cuanto-cuesta-una-tienda-online"
     },
     {
+      "destination": "/como-crear-una-tienda-online.html",
+      "source": "/como-crear-una-tienda-online"
+    },
+    {
       "destination": "/api/sitemap?icono=favicon.ico",
       "source": "/favicon.ico"
     },
