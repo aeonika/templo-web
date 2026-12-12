@@ -171,10 +171,32 @@
     // Es idempotente: si algo ya esta puesto, no lo duplica.
     identidadSitio: function (sitio) {
       if (!sitio) return;
-      if (sitio.logo_url) {
-        var fav = document.querySelector('link[rel="icon"]');
-        if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
-        fav.href = sitio.logo_url;
+      // Favicon del sitio, estandar de constructores: el propio si lo
+      // cargo en el constructor (con sus tamanos generados), si no su
+      // logo, y si tampoco hay logo queda el set de la plataforma que
+      // ya trae el HTML. Reemplaza las etiquetas de plataforma.
+      var cfgFav = sitio.config || {};
+      var tamsFav = cfgFav.favicon_tamanos || {};
+      var urlFav = cfgFav.favicon_url || sitio.logo_url || "";
+      if (urlFav) {
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function (el) { el.remove(); });
+        var ponerIcono = function (rel, href, sizes) {
+          if (!href) return;
+          var l = document.createElement("link");
+          l.rel = rel; l.href = href;
+          if (sizes) l.setAttribute("sizes", sizes);
+          document.head.appendChild(l);
+        };
+        if (tamsFav["32"] || tamsFav["16"]) {
+          ponerIcono("icon", tamsFav["32"], "32x32");
+          ponerIcono("icon", tamsFav["16"], "16x16");
+          ponerIcono("icon", tamsFav["48"], "48x48");
+          ponerIcono("icon", tamsFav["192"], "192x192");
+          ponerIcono("apple-touch-icon", tamsFav["180"] || urlFav, "180x180");
+        } else {
+          ponerIcono("icon", urlFav);
+          ponerIcono("apple-touch-icon", urlFav);
+        }
       }
       if (sitio.fondo_url && !document.querySelector(".s-fondo-fijo")) {
         var fondoHex = "";
@@ -341,9 +363,8 @@
           img2.className = "marca-logo";
           el.prepend(img2);
         });
-        var fav = document.querySelector('link[rel="icon"]');
-        if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
-        fav.href = logo;
+        // El favicon de la plataforma ya va declarado en el HTML con
+        // su set completo de tamanos: no se pisa con el logo suelto.
         document.querySelectorAll(".splash-marca").forEach(function (im) { im.src = logo; });
       }
     },

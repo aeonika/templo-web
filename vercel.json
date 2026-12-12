@@ -77,8 +77,44 @@
       "source": "/cuanto-cuesta-una-tienda-online"
     },
     {
-      "destination": "/explorar.html",
-      "source": "/explorar"
+      "destination": "/api/sitemap?icono=favicon.ico",
+      "source": "/favicon.ico"
+    },
+    {
+      "destination": "/api/sitemap?icono=favicon-16x16.png",
+      "source": "/favicon-16x16.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=favicon-32x32.png",
+      "source": "/favicon-32x32.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=favicon-48x48.png",
+      "source": "/favicon-48x48.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=favicon-64x64.png",
+      "source": "/favicon-64x64.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=apple-touch-icon.png",
+      "source": "/apple-touch-icon.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=android-chrome-192x192.png",
+      "source": "/android-chrome-192x192.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=android-chrome-512x512.png",
+      "source": "/android-chrome-512x512.png"
+    },
+    {
+      "destination": "/api/sitemap?icono=favicon.svg",
+      "source": "/favicon.svg"
+    },
+    {
+      "destination": "/api/sitemap?icono=site.webmanifest",
+      "source": "/site.webmanifest"
     },
     {
       "destination": "/sitio.html?s=:slug",

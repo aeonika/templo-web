@@ -4035,7 +4035,15 @@
       "<button type='button' class='c-url-toggle' data-url-toggle='c-logo'>o pegar una URL</button>" +
       "<button type='button' class='btn btn-fantasma c-quitar-sitio' data-quitar-url='c-logo'" + (sitio.logo_url ? "" : " hidden") + ">Quitar</button></div>" +
       "<input type='text' name='logo_url' id='c-logo' class='c-url-input' value='" + esc(sitio.logo_url || "") + "' placeholder='https://…' hidden>" +
-      "<span class='c-ayuda' id='c-logo-estado'>Tu logo va en la barra de tu sitio y como icono de la pestaña. Se ajusta solo al alto de la barra: puede ser ancho, cuadrado o con fondo transparente, y no se recorta.</span></div>" +
+      "<span class='c-ayuda' id='c-logo-estado'>Tu logo va en la barra de tu sitio. Si no cargás un favicon propio, también se usa como icono de la pestaña. Se ajusta solo al alto de la barra: puede ser ancho, cuadrado o con fondo transparente, y no se recorta.</span></div>" +
+      "<div class='c-imgbloque'><span class='c-imgb-et'>Favicon</span>" +
+      "<div class='c-fondo-fila'><img class='c-mini' id='c-favicon-img' alt='' src='" + esc(configSitio.favicon_url || "") + "'" + (configSitio.favicon_url ? "" : " hidden") + ">" +
+      "<label class='btn btn-fantasma c-subir'>Subir favicon<input type='file' id='c-favicon-file' accept='image/*' hidden></label>" +
+      "<button type='button' class='c-url-toggle' data-url-toggle='c-favicon'>o pegar una URL</button>" +
+      "<button type='button' class='btn btn-fantasma c-quitar-sitio' id='c-favicon-quitar' data-quitar-url='c-favicon'" + (configSitio.favicon_url ? "" : " hidden") + ">Quitar</button></div>" +
+      "<input type='text' name='favicon_url' id='c-favicon' class='c-url-input' value='" + esc(configSitio.favicon_url || "") + "' placeholder='https://…' hidden>" +
+      "<input type='hidden' name='favicon_tamanos' id='c-favicon-tamanos' value='" + esc(JSON.stringify(configSitio.favicon_tamanos || {})) + "'>" +
+      "<span class='c-ayuda' id='c-favicon-estado'>El icono de la pestaña del navegador y de Google. Subí una imagen cuadrada (512 × 512 px ideal): los tamaños se generan solos. Si no cargás ninguno, se usa tu logo, y si tampoco hay logo, el de Emprendika.</span></div>" +
       "<div class='c-imgbloque'><span class='c-imgb-et'>Portada</span>" +
       "<div class='c-fondo-fila'><img class='c-mini' id='c-foto-img' alt='' src='" + esc(sitio.foto_url || "") + "'" + (sitio.foto_url ? "" : " hidden") + ">" +
       "<label class='btn btn-fantasma c-subir'>Subir portada<input type='file' id='c-foto-file' accept='image/*' hidden></label>" +
@@ -4226,7 +4234,7 @@
     });
     var acT = $("#c-acento-texto"), acC = $("#c-acento-color");
     if (acT && acC) acC.addEventListener("input", function () { acT.value = acC.value; });
-    [["#c-logo", "#c-logo-img"], ["#c-foto", "#c-foto-img"], ["#c-perfil", "#c-perfil-img"], ["#c-og", "#c-og-img"]].forEach(function (par) {
+    [["#c-logo", "#c-logo-img"], ["#c-favicon", "#c-favicon-img"], ["#c-foto", "#c-foto-img"], ["#c-perfil", "#c-perfil-img"], ["#c-og", "#c-og-img"]].forEach(function (par) {
       var inp = $(par[0]), img = $(par[1]);
       if (inp && img) inp.addEventListener("input", function () { img.src = inp.value; img.hidden = !inp.value; });
     });
@@ -4240,6 +4248,45 @@
         if (lImg) { lImg.src = datos.secure_url; lImg.hidden = false; }
         if (lEst) lEst.textContent = "Logo subido. Tocá «Guardar sitio» para aplicarlo.";
       }).catch(function (e2) { if (lEst) lEst.textContent = "No se pudo subir: " + e2.message; });
+    });
+    // Favicon propio: se recorta cuadrado a 512 y se sube una sola
+    // vez; los tamanos estandar (16/32/48/180/192) se derivan por
+    // transformacion de Cloudinary sobre esa misma imagen.
+    var fvFile = $("#c-favicon-file"), fvUrl = $("#c-favicon"), fvTam = $("#c-favicon-tamanos"),
+        fvEst = $("#c-favicon-estado"), fvImg = $("#c-favicon-img"), fvQuitar = $("#c-favicon-quitar");
+    function derivarTamanosFavicon(url) {
+      var marca = "/upload/";
+      var i = String(url || "").indexOf(marca);
+      if (i < 0) return {};
+      var base = url.slice(0, i + marca.length), resto = url.slice(i + marca.length);
+      var t = {};
+      [16, 32, 48, 180, 192, 512].forEach(function (n) {
+        t[String(n)] = base + "w_" + n + ",h_" + n + ",c_fill,f_png/" + resto;
+      });
+      return t;
+    }
+    if (fvUrl) fvUrl.addEventListener("input", function () { if (fvTam) fvTam.value = "{}"; });
+    if (fvQuitar) fvQuitar.addEventListener("click", function () { if (fvTam) fvTam.value = "{}"; });
+    if (fvFile) fvFile.addEventListener("change", async function () {
+      var arch = fvFile.files[0];
+      if (!arch) return;
+      if (fvEst) fvEst.textContent = "Generando los tamaños del favicon…";
+      try {
+        var bmp = await createImageBitmap(arch);
+        var lado = Math.min(bmp.width, bmp.height);
+        var cv = document.createElement("canvas");
+        cv.width = 512; cv.height = 512;
+        cv.getContext("2d").drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 512, 512);
+        if (bmp.close) bmp.close();
+        var blob = await new Promise(function (res) { cv.toBlob(res, "image/png"); });
+        var datos = await subirCloudinary(new File([blob], "favicon.png", { type: "image/png" }), false, { max: 512 });
+        var tams = derivarTamanosFavicon(datos.secure_url);
+        fvUrl.value = tams["512"] || datos.secure_url;
+        if (fvTam) fvTam.value = JSON.stringify(tams);
+        if (fvImg) { fvImg.src = fvUrl.value; fvImg.hidden = false; }
+        if (fvQuitar) fvQuitar.hidden = false;
+        if (fvEst) fvEst.textContent = "Favicon listo con todos sus tamaños. Tocá «Guardar sitio» para aplicarlo.";
+      } catch (e2) { if (fvEst) fvEst.textContent = "No se pudo subir: " + e2.message; }
     });
     var foFile = $("#c-foto-file"), foUrl = $("#c-foto"), foEst = $("#c-foto-estado"), foImg = $("#c-foto-img");
     if (foFile) foFile.addEventListener("change", function () {
@@ -4710,6 +4757,8 @@
         config: Object.assign({}, sitio.config || {}, {
           orden: Array.prototype.map.call(document.querySelectorAll("#c-modulos [data-orden]"), function (f2) { return f2.dataset.orden; }),
           avatar_visible: !!f.get("avatar_visible"),
+          favicon_url: (f.get("favicon_url") || "").trim() || null,
+          favicon_tamanos: (function () { try { var t = JSON.parse(f.get("favicon_tamanos") || "{}"); return (t && Object.keys(t).length) ? t : null; } catch (e) { return null; } })(),
           talle_sistema: f.get("talle_sistema") || "letras",
           stock_bajo: Number(f.get("stock_bajo")) || 0,
           mostrar_stock: !!f.get("mostrar_stock"),

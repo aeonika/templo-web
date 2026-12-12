@@ -140,6 +140,17 @@ function inyectar(html, m) {
   tags.push('<meta name="twitter:title" content="' + esc(m.titulo) + '">');
   tags.push('<meta name="twitter:description" content="' + esc(m.desc) + '">');
   if (m.imagen) tags.push('<meta name="twitter:image" content="' + esc(m.imagen) + '">');
+  // Favicon para bots: el del sitio (con tamanos si los genero el
+  // constructor) o su logo; si no hay ninguno, queda el set de la
+  // plataforma que ya declara el HTML. Las etiquetas de plataforma
+  // se retiran para no duplicar.
+  if (m.iconos && m.iconos.length) {
+    salida = salida.replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n?/g, "");
+    m.iconos.forEach(function (ic) {
+      tags.push('<link rel="' + ic.rel + '"' + (ic.sizes ? ' sizes="' + ic.sizes + '"' : "") +
+        ' href="' + esc(ic.href) + '">');
+    });
+  }
   if (m.jsonld) tags.push('<script type="application/ld+json">' +
     JSON.stringify(m.jsonld).replace(/</g, "\\u003c") + "</script>");
   return salida.replace("</head>", tags.join("\n") + "\n</head>");
@@ -205,7 +216,7 @@ export default async function middleware(req) {
 
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
-      "&select=id,nombre,descripcion,quienes_somos,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta");
+      "&select=id,nombre,descripcion,quienes_somos,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta,config");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : seccion === "documento" ? "d" : "a") + "=" + encodeURIComponent(itemId);
@@ -244,6 +255,20 @@ export default async function middleware(req) {
       tema: sitio.tema || "", maqueta: sitio.maqueta || "" };
     var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url
       : (sitio.foto_url || sitio.avatar_url || sitio.logo_url || "");
+    var cfgSitio = sitio.config || {};
+    var tamsSitio = cfgSitio.favicon_tamanos || {};
+    var urlFavSitio = cfgSitio.favicon_url || sitio.logo_url || "";
+    m.iconos = [];
+    if (tamsSitio["32"] || tamsSitio["16"]) {
+      [["icon", tamsSitio["32"], "32x32"], ["icon", tamsSitio["16"], "16x16"],
+       ["icon", tamsSitio["48"], "48x48"], ["icon", tamsSitio["192"], "192x192"],
+       ["apple-touch-icon", tamsSitio["180"] || urlFavSitio, "180x180"]].forEach(function (ic) {
+        if (ic[1]) m.iconos.push({ rel: ic[0], href: ic[1], sizes: ic[2] });
+      });
+    } else if (urlFavSitio) {
+      m.iconos.push({ rel: "icon", href: urlFavSitio });
+      m.iconos.push({ rel: "apple-touch-icon", href: urlFavSitio });
+    }
 
     if (esSitio) {
       m.titulo = plano(sitio.seo_titulo) || (sitio.nombre + " · " + marca);
