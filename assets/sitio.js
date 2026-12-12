@@ -128,7 +128,7 @@
       '<p><a href="' + base + '#articulos">← Volver</a></p>' +
       "<h1>" + TW.esc(a.titulo) + "</h1>" +
       '<p class="fecha">' + new Date(a.creado).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) + "</p>" +
-      (a.imagen_url ? '<img class="s-foto" src="' + TW.esc(TW.imgUrl(a.imagen_url, 800)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '">' : "") +
+      (a.imagen_url ? '<img class="s-articulo-hero" src="' + TW.esc(TW.imgUrl(a.imagen_url, 1200)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '">' : "") +
       TW.textoRico(a.cuerpo) + "</div></section>";
     return;
   }
