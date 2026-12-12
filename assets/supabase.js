@@ -564,17 +564,17 @@
     // Sube un comprobante de pago a Cloudinary (ver api/firmar-comprobante.js).
     // Vale para cualquier usuario con sesion, tenga o no sitio propio.
     // Devuelve los datos de Cloudinary ({ secure_url, ... }).
-    subirComprobante: async function (archivo) {
+    subirComprobante: async function (archivo, turnoInvitadoId) {
       if (!sb) throw new Error("Sin conexion");
       var sesion = await sb.auth.getSession();
       var token = sesion.data && sesion.data.session ? sesion.data.session.access_token : null;
-      if (!token) throw new Error("Sin sesion");
+      if (!token && !turnoInvitadoId) throw new Error("Sin sesion");
       var tipoRes = archivo.type.indexOf("image/") === 0 ? "image" : "raw";
       if (tipoRes === "image" && TW.comprimirImagen) archivo = await TW.comprimirImagen(archivo, 1600);
       var r = await fetch("/api/firmar-comprobante", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({ resource_type: tipoRes })
+        headers: Object.assign({ "Content-Type": "application/json" }, token ? { "Authorization": "Bearer " + token } : {}),
+        body: JSON.stringify({ resource_type: tipoRes, turno_invitado_id: turnoInvitadoId || null })
       });
       if (!r.ok) throw new Error("El servidor no firmó la subida");
       var firma = await r.json();
@@ -1390,10 +1390,10 @@
     pagarConMP: async function (datos) {
       var ses = await TW.sb.auth.getSession();
       var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
-      if (!jwt) throw new Error("Ingresá a tu cuenta para pagar con Mercado Pago.");
+      if (!jwt && !(datos && datos.invitado)) throw new Error("Ingresá a tu cuenta para pagar con Mercado Pago.");
       var r = await fetch("/api/mp/crear-pago-item", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+        headers: Object.assign({ "Content-Type": "application/json" }, jwt ? { "Authorization": "Bearer " + jwt } : {}),
         body: JSON.stringify(datos)
       });
       var d = {};
@@ -1440,10 +1440,9 @@
         try {
           var ses = await TW.sb.auth.getSession();
           var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
-          if (!jwt) return;
           var r = await fetch("/api/mp/conexion?prov=paypal&a=capturar-item", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+            headers: Object.assign({ "Content-Type": "application/json" }, jwt ? { "Authorization": "Bearer " + jwt } : {}),
             body: JSON.stringify({ comprobante_id: comp })
           });
           var d = {};
@@ -1456,10 +1455,10 @@
     pagarConPP: async function (datos) {
       var ses = await TW.sb.auth.getSession();
       var jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : "";
-      if (!jwt) throw new Error("Ingresá a tu cuenta para pagar con PayPal.");
+      if (!jwt && !(datos && datos.invitado)) throw new Error("Ingresá a tu cuenta para pagar con PayPal.");
       var r = await fetch("/api/mp/conexion?prov=paypal&a=crear-pago-item", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jwt },
+        headers: Object.assign({ "Content-Type": "application/json" }, jwt ? { "Authorization": "Bearer " + jwt } : {}),
         body: JSON.stringify(datos)
       });
       var d = {};
@@ -1515,7 +1514,7 @@
     // mas los botones automaticos que se pintan dentro de el. Los
     // botones automaticos se escuchan por delegacion porque el modal
     // los vuelve a pintar cada vez que cambia el pais elegido.
-    conectarZonaPago: function (contenedor, paisSitio, armarDatos) {
+    conectarZonaPago: function (contenedor, paisSitio, armarDatos, opciones) {
       if (!contenedor) return;
       TW.conectarPagosInteractivo(contenedor, paisSitio);
       if (!armarDatos || contenedor.dataset.zp) return;
@@ -1534,7 +1533,7 @@
         // lugar y, al ingresar o registrarse, el pago continua solo.
         var ses = null;
         try { ses = await TW.sb.auth.getSession(); } catch (e) {}
-        if (!(ses && ses.data && ses.data.session)) {
+        if (!(ses && ses.data && ses.data.session) && !(opciones && opciones.invitado)) {
           TW.modalAuth({ motivo: "pago", alExito: function () { btn.click(); } });
           return;
         }

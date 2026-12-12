@@ -31,13 +31,18 @@ function esCobrable(p, cfg) {
 module.exports = async function (req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Metodo no permitido" });
   const uid = await lib.usuarioDesdeJWT(req);
-  if (!uid) return res.status(401).json({ error: "Sin sesion" });
   const cuerpo = lib.cuerpoJSON(req);
   const sitioId = String(cuerpo.sitio_id || "");
   const tipo = String(cuerpo.tipo || "");
   const itemId = String(cuerpo.item_id || "");
   const turnoId = cuerpo.turno_id ? String(cuerpo.turno_id) : null;
   const whatsapp = (cuerpo.whatsapp || "").toString().trim();
+  const contactoNombre = (cuerpo.nombre || "").toString().trim().slice(0, 80);
+  const contactoEmail = (cuerpo.email || "").toString().trim().toLowerCase().slice(0, 160);
+  // Invitado: solo para reservar turno, con nombre y WhatsApp o correo.
+  if (!uid && !(turnoId && contactoNombre && (whatsapp.replace(/\D/g, "").length >= 8 || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactoEmail)))) {
+    return res.status(401).json({ error: "Sin sesion" });
+  }
   const codigoTxt = (cuerpo.codigo || "").toString().trim();
   if (["producto", "curso", "documento"].indexOf(tipo) < 0 || !itemId) {
     return res.status(400).json({ error: "Pedido invalido" });
@@ -80,8 +85,8 @@ module.exports = async function (req, res) {
       if (t.estado !== "disponible") {
         return res.status(400).json({ error: "Ese turno ya no está disponible. Elegí otro." });
       }
-      if (whatsapp.replace(/\D/g, "").length < 8) {
-        return res.status(400).json({ error: "Dejá un WhatsApp válido para que te confirmen el turno." });
+      if (whatsapp.replace(/\D/g, "").length < 8 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactoEmail)) {
+        return res.status(400).json({ error: "Dejá tu WhatsApp o tu correo para que te confirmen el turno." });
       }
     }
     precio = precioVigente(p);
@@ -141,10 +146,11 @@ module.exports = async function (req, res) {
   if (!(monto > 0)) return res.status(400).json({ error: "El monto a pagar no es válido" });
 
   // Limpieza: intentos MP anteriores del mismo comprador e ítem.
-  const limpieza = admin.from("comprobantes").delete()
-    .eq("alumno_id", uid).eq("origen", "mercadopago").eq("estado", "pendiente")
-    .eq(columna, itemId);
-  await limpieza;
+  if (uid) {
+    await admin.from("comprobantes").delete()
+      .eq("alumno_id", uid).eq("origen", "mercadopago").eq("estado", "pendiente")
+      .eq(columna, itemId);
+  }
 
   const fila = {
     sitio_id: sitioId, alumno_id: uid, archivo_url: null,
@@ -153,7 +159,7 @@ module.exports = async function (req, res) {
     afiliado_id: afiliadoId, afiliado_descuento: afiliadoDescuento
   };
   fila[columna] = itemId;
-  if (turnoId) { fila.turno_id = turnoId; fila.whatsapp = whatsapp; }
+  if (turnoId) { fila.turno_id = turnoId; fila.whatsapp = whatsapp || null; fila.contacto_nombre = contactoNombre || null; fila.contacto_email = contactoEmail || null; }
   const { data: comp, error: eComp } = await admin.from("comprobantes")
     .insert(fila).select("id").single();
   if (eComp || !comp) return res.status(500).json({ error: "No se pudo crear la orden de pago" });

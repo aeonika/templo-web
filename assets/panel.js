@@ -1722,10 +1722,10 @@
       var pill = intento && c.estado === "pendiente" ? "<span class='p-pill'>Intento sin pago</span>"
         : c.estado === "pendiente" ? "<span class='p-pill p-pill-pend'>Pendiente</span>"
         : c.estado === "aprobado" ? "<span class='p-pill p-pill-ok'>Aprobado</span>" : "<span class='p-pill p-pill-mal'>Rechazado</span>";
-      return "<div class='p-fila-lista'><div class='crece'><strong>" + esc(c.perfiles ? c.perfiles.nombre : "Alumno") + "</strong> " + pill +
+      return "<div class='p-fila-lista'><div class='crece'><strong>" + esc(c.perfiles ? c.perfiles.nombre : (c.contacto_nombre || "Invitado")) + "</strong> " + pill +
         "<div class='detalle'>" + esc(que + " — " + new Date(c.creado).toLocaleDateString("es")) + (c.nota ? " — «" + esc(c.nota) + "»" : "") +
         (c.turnos ? " · <strong>Turno: " + esc(new Date(c.turnos.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })) + " " + esc(String(c.turnos.hora).slice(0, 5)) + "</strong>" : "") +
-        (c.whatsapp ? " · WhatsApp: " + esc(c.whatsapp) : "") + "</div></div>" +
+        (c.whatsapp ? " · WhatsApp: " + esc(c.whatsapp) : "") + (c.contacto_email ? " · Correo: " + esc(c.contacto_email) : "") + "</div></div>" +
         (c.origen === "mercadopago"
           ? "<span class='p-pill'>Mercado Pago" + (c.mp_estado ? " · " + esc(c.mp_estado) : "") + "</span>"
           : c.origen === "paypal"
@@ -1765,7 +1765,7 @@
         if (c.turno_id) {
           var rt = await TW.sb.from("turnos").select("estado").eq("id", c.turno_id).maybeSingle();
           if (rt.data && rt.data.estado === "disponible") {
-            await TW.sb.from("turnos").update({ estado: "confirmado", cliente_nombre: (c.perfiles && c.perfiles.nombre) || "Cliente", cliente_whatsapp: c.whatsapp || null, nota: "Reserva con pago aprobado" }).eq("id", c.turno_id);
+            await TW.sb.from("turnos").update({ estado: "confirmado", cliente_nombre: (c.perfiles && c.perfiles.nombre) || c.contacto_nombre || "Cliente", cliente_whatsapp: c.whatsapp || null, cliente_email: c.contacto_email || null, nota: "Reserva con pago aprobado" }).eq("id", c.turno_id);
           } else { turnoPerdido = true; }
         }
         await TW.sb.from("comprobantes").update({ estado: "aprobado" }).eq("id", c.id);
@@ -5022,7 +5022,7 @@
         return "<h4 class='t-grupo'>" + esc(titulo) + "</h4>" + grupos[fec].map(function (t) {
           var chip = t.estado === "disponible" ? "<span class='ts-chip ts-disp'>Disponible</span>" : t.estado === "pendiente" ? "<span class='ts-chip ts-pend'>Reservado · a confirmar</span>" : "<span class='ts-chip ts-conf'>Reservado · confirmado</span>";
           return "<div class='t-res-fila'><div class='t-res-info'><strong>" + esc(String(t.hora).slice(0, 5)) + "</strong> " + chip +
-            (t.estado !== "disponible" ? "<span>" + esc(t.cliente_nombre || "") + (t.cliente_whatsapp ? " · " + esc(t.cliente_whatsapp) : "") + "</span>" : "") +
+            (t.estado !== "disponible" ? "<span>" + esc(t.cliente_nombre || "") + (t.cliente_whatsapp ? " · " + esc(t.cliente_whatsapp) : "") + (t.cliente_email ? " · " + esc(t.cliente_email) : "") + "</span>" : "") +
             (t.nota ? "<span class='t-res-nota'>«" + esc(t.nota) + "»</span>" : "") + "</div>" +
             "<div class='t-res-acciones'>" +
             (t.estado === "pendiente" ? "<button class='btn btn-primario btn-chico' data-ts-conf='" + t.id + "' type='button'>Confirmar</button>" : "") +

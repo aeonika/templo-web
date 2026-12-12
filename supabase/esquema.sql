@@ -2617,3 +2617,21 @@ alter table public.documentos add column if not exists landing_ver_incluye boole
 alter table public.documentos add column if not exists landing_ver_testimonios boolean not null default true;
 alter table public.documentos add column if not exists landing_ver_garantia boolean not null default true;
 alter table public.documentos add column if not exists landing_ver_faq boolean not null default true;
+
+-- 2026-12-12 · Reserva de turno sin registro obligatorio (invitado):
+-- comprobantes.alumno_id pasa a nullable y suma contacto_nombre /
+-- contacto_email; turnos suma cliente_email. reservar_turno acepta
+-- WhatsApp O correo (p_email). RPC enviar_comprobante_turno_invitado
+-- (security definer, anon) registra el comprobante manual del
+-- invitado validando turno disponible y servicio cobrable.
+-- notificar_comprobante salta si no hay alumno; notificar_solicitud
+-- usa contacto_nombre; resolver_comprobante_mp/pp confirman el turno
+-- con contacto_nombre/contacto_email y solo otorgan accesos si hay
+-- alumno. El pago automatico invitado solo se acepta con turno_id +
+-- nombre + WhatsApp o correo (api/mp/crear-pago-item.js y PayPal en
+-- api/mp/conexion.js); la firma de subida invitada exige turno
+-- disponible (api/firmar-comprobante.js).
+alter table public.comprobantes alter column alumno_id drop not null;
+alter table public.comprobantes add column if not exists contacto_nombre text;
+alter table public.comprobantes add column if not exists contacto_email text;
+alter table public.turnos add column if not exists cliente_email text;

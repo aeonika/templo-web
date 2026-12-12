@@ -474,13 +474,17 @@ async function ppResolverItemSiCompleta(admin, cred, comp) {
 
 async function ppCrearPagoItem(req, res, admin, cred) {
   const uid = await lib.usuarioDesdeJWT(req);
-  if (!uid) return res.status(401).json({ error: "Sin sesion" });
   const cuerpo = lib.cuerpoJSON(req);
   const sitioId = String(cuerpo.sitio_id || "");
   const tipo = String(cuerpo.tipo || "");
   const itemId = String(cuerpo.item_id || "");
   const turnoId = cuerpo.turno_id ? String(cuerpo.turno_id) : null;
   const whatsapp = (cuerpo.whatsapp || "").toString().trim();
+  const contactoNombre = (cuerpo.nombre || "").toString().trim().slice(0, 80);
+  const contactoEmail = (cuerpo.email || "").toString().trim().toLowerCase().slice(0, 160);
+  if (!uid && !(turnoId && contactoNombre && (whatsapp.replace(/\D/g, "").length >= 8 || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactoEmail)))) {
+    return res.status(401).json({ error: "Sin sesion" });
+  }
   const codigoTxt = (cuerpo.codigo || "").toString().trim();
   if (["producto", "curso", "documento"].indexOf(tipo) < 0 || !itemId) {
     return res.status(400).json({ error: "Pedido invalido" });
@@ -523,8 +527,8 @@ async function ppCrearPagoItem(req, res, admin, cred) {
       if (t.estado !== "disponible") {
         return res.status(400).json({ error: "Ese turno ya no está disponible. Elegí otro." });
       }
-      if (whatsapp.replace(/\D/g, "").length < 8) {
-        return res.status(400).json({ error: "Dejá un WhatsApp válido para que te confirmen el turno." });
+      if (whatsapp.replace(/\D/g, "").length < 8 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactoEmail)) {
+        return res.status(400).json({ error: "Dejá tu WhatsApp o tu correo para que te confirmen el turno." });
       }
     }
     precio = ppPrecioVigente(p);
@@ -596,9 +600,11 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     return res.status(400).json({ error: "Esta tienda todavía no puede cobrar con PayPal: su moneda no es compatible y no tiene cotización en dólares cargada." });
   }
 
-  await admin.from("comprobantes").delete()
-    .eq("alumno_id", uid).eq("origen", "paypal").eq("estado", "pendiente")
-    .eq(columna, itemId);
+  if (uid) {
+    await admin.from("comprobantes").delete()
+      .eq("alumno_id", uid).eq("origen", "paypal").eq("estado", "pendiente")
+      .eq(columna, itemId);
+  }
 
   const fila = {
     sitio_id: sitioId, alumno_id: uid, archivo_url: null,
@@ -608,7 +614,7 @@ async function ppCrearPagoItem(req, res, admin, cred) {
     afiliado_id: afiliadoId, afiliado_descuento: afiliadoDescuento
   };
   fila[columna] = itemId;
-  if (turnoId) { fila.turno_id = turnoId; fila.whatsapp = whatsapp; }
+  if (turnoId) { fila.turno_id = turnoId; fila.whatsapp = whatsapp || null; fila.contacto_nombre = contactoNombre || null; fila.contacto_email = contactoEmail || null; }
   const { data: comp, error: eComp } = await admin.from("comprobantes")
     .insert(fila).select("id").single();
   if (eComp || !comp) return res.status(500).json({ error: "No se pudo crear la orden de pago" });
@@ -647,12 +653,11 @@ async function ppCrearPagoItem(req, res, admin, cred) {
 
 async function ppCapturarItem(req, res, admin, cred) {
   const uid = await lib.usuarioDesdeJWT(req);
-  if (!uid) return res.status(401).json({ error: "Sin sesion" });
   const cuerpo = lib.cuerpoJSON(req);
   const compId = String(cuerpo.comprobante_id || "");
   if (!compId) return res.status(400).json({ error: "Falta el comprobante" });
   const { data: comp } = await admin.from("comprobantes").select("*").eq("id", compId).maybeSingle();
-  if (!comp || comp.alumno_id !== uid || comp.origen !== "paypal") return res.status(404).json({ error: "Comprobante no encontrado" });
+  if (!comp || (comp.alumno_id && comp.alumno_id !== uid) || comp.origen !== "paypal") return res.status(404).json({ error: "Comprobante no encontrado" });
   if (comp.estado === "aprobado") return res.status(200).json({ ok: true, ya: true });
   if (comp.estado !== "pendiente" || !comp.pp_orden_id) return res.status(400).json({ error: "El comprobante no está pendiente de pago" });
   try {

@@ -340,7 +340,7 @@
       ? "Elegí el día y la hora y terminás de coordinarlo por WhatsApp."
       : (pagoEnModal
         ? (hayAuto
-          ? "Elegí el día y la hora. Con " + nombresAuto + ", tu turno se confirma al instante; con transferencia, cuando se aprueba tu comprobante." + (usuario ? "" : " Para confirmar te pedimos crear tu cuenta, sin salir de esta página.")
+          ? "Elegí el día y la hora. Con " + nombresAuto + ", tu turno se confirma al instante; con transferencia, cuando se aprueba tu comprobante. Sin registrarte: solo tu nombre y tu WhatsApp o tu correo."
           : "Elegí el día y la hora, pagá y subí el comprobante: tu turno se confirma cuando el dueño lo aprueba.")
         : "Elegí el día y la hora: el dueño confirma tu reserva.");
     cuerpo.innerHTML =
@@ -371,6 +371,32 @@
       var tzDistinto = fechaTuya !== selTurno.fecha || horaTuya !== selTurno.hora.slice(0, 5);
       var sufijoTz = tzDistinto ? " (hora de " + zonaSitio[1] + ")" : "";
       var lineaTuya = tzDistinto ? "<p class='t-nota'>🕐 En tu horario: <strong>" + fechaLinda(fechaTuya) + " a las " + horaTuya + "</strong></p>" : "";
+      var beneficiosHtml = usuario ? "" :
+        "<div class='t-beneficios'><p><strong>Reservás sin registrarte.</strong> Si creás tu cuenta gratis, además ves tus turnos reservados, tu historial de compras y tus descargas en un solo lugar. <button type='button' class='t-crear-cuenta'>Crear cuenta (opcional)</button></p></div>";
+      function conectarBeneficios() {
+        var b = zonaAccion.querySelector(".t-crear-cuenta") || cuerpo.querySelector(".t-crear-cuenta");
+        if (b) b.addEventListener("click", function () { TW.modalAuth({ motivo: "pago", alExito: async function () { usuario = await TW.usuario(); if (TW.pintarSesionSitio) TW.pintarSesionSitio(sitio); } }); });
+      }
+      function leerContacto(idTel) {
+        var nombre = ((zonaAccion.querySelector("#m-nombre") || {}).value || "").trim();
+        var email = ((zonaAccion.querySelector("#m-email") || {}).value || "").trim().toLowerCase();
+        var num = zonaAccion.querySelector("#" + idTel);
+        var wa = "";
+        if (num && num.value.trim()) {
+          var tel = TW.telefonoInternacional(zonaAccion, idTel);
+          if (!tel.ok) throw new Error(tel.error);
+          wa = tel.valor;
+        }
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Ese correo no parece válido: revisalo o dejá tu WhatsApp.");
+        if (!nombre) throw new Error("Completá tu nombre.");
+        if (!wa && !email) throw new Error("Dejá tu WhatsApp o tu correo para que te confirmen el turno.");
+        return { nombre: nombre, whatsapp: wa, email: email };
+      }
+      var contactoHtml = "<div class='t-contacto'><label class='tw-tel-et' for='m-nombre'>Tu nombre</label>" +
+        "<input type='text' id='m-nombre' class='t-input' placeholder='¿Cómo te llamás?' autocomplete='name'>" +
+        TW.campoTelefonoHtml("m-comp-wa", sitio.config && sitio.config.pais, "Tu WhatsApp", "Te escribimos ahí para confirmar tu turno. Elegí tu país y escribí tu número sin el código.") +
+        "<label class='tw-tel-et' for='m-email'>O tu correo <span class='t-opcional'>(si preferís, en vez del WhatsApp)</span></label>" +
+        "<input type='email' id='m-email' class='t-input' placeholder='tu@email.com' autocomplete='email'></div>";
       if (modoTurnos === "whatsapp") {
         var msg = "Hola, quiero coordinar el turno de «" + p.nombre + "» para el " + cuando + sufijoTz + ".";
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
@@ -378,24 +404,11 @@
         return;
       }
       if (pagoEnModal) {
-        if (!usuario) {
-          zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
-            "<p>Para reservarlo hay que ingresar y pagar, sin salir de esta página: el turno que elegiste queda acá.</p>" +
-            "<p><button type='button' class='btn btn-acento' id='m-ingresar'>Ingresar o registrarme</button></p>";
-          var bIng = zonaAccion.querySelector("#m-ingresar");
-          if (bIng) bIng.addEventListener("click", function () {
-            TW.modalAuth({ motivo: "pago", alExito: async function () {
-              usuario = await TW.usuario();
-              if (window.TW && TW.pintarSesionSitio) TW.pintarSesionSitio(sitio);
-              pintarAccion();
-            } });
-          });
-          return;
-        }
         zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
-          "<p><strong>Cómo se reserva:</strong> " + (hayAuto ? "1) Pagá con los métodos de abajo. 2) Si pagás con " + nombresAuto + ", tu turno queda ocupado al instante, sin subir nada. 3) Si pagás por transferencia, subí el comprobante y dejá tu WhatsApp: el turno queda ocupado cuando el dueño apruebe tu pago." : "1) Pagá con los métodos de abajo. 2) Subí el comprobante y dejá tu WhatsApp. 3) El turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.") + "</p>" +
+          "<p><strong>Cómo se reserva:</strong> " + (hayAuto ? "1) Dejá tu nombre y tu WhatsApp o correo. 2) Pagá con los métodos de abajo: con " + nombresAuto + " tu turno queda ocupado al instante; por transferencia, cuando el dueño apruebe tu comprobante." : "1) Dejá tu nombre y tu WhatsApp o correo. 2) Pagá y subí el comprobante: el turno queda ocupado cuando el dueño apruebe tu pago; si no se aprueba, el turno sigue libre.") + "</p>" +
+          contactoHtml + beneficiosHtml +
           "<div id='m-pagos'></div>" +
-          "<div class='s-comp'>" + TW.campoTelefonoHtml("m-comp-wa", sitio.config && sitio.config.pais, "Tu WhatsApp", "Te escribimos ahí para confirmar tu turno. Elegí tu país y escribí tu número sin el código.") +
+          "<div class='s-comp'>" +
           "<div id='m-comp-zona'" + ((metodos.length || hayAuto) ? " hidden" : "") + "><p class='t-nota'><strong>¿Pagaste con un método manual?</strong> Subí el comprobante para solicitar el turno.</p>" +
           "<div class='s-comp-fila'><input type='file' id='m-comp-file' accept='image/*,.pdf'>" +
           "<button class='btn btn-acento' id='m-comp-enviar' type='button'>Enviar comprobante y solicitar el turno</button></div>" +
@@ -416,35 +429,43 @@
           }
         });
         TW.conectarCampoTelefono(zonaAccion);
+        conectarBeneficios();
         TW.conectarZonaPago(zonaPagos.querySelector(".pg"), sitio.config && sitio.config.pais, function () {
-          var telT = TW.telefonoInternacional(zonaAccion, "m-comp-wa");
-          if (!telT.ok) throw new Error(telT.error);
+          var cT = leerContacto("m-comp-wa");
           return {
-            sitio_id: sitio.id, tipo: "producto", item_id: p.id,
-            turno_id: selTurno ? selTurno.id : null, whatsapp: telT.valor,
+            sitio_id: sitio.id, tipo: "producto", item_id: p.id, invitado: !usuario,
+            turno_id: selTurno ? selTurno.id : null, whatsapp: cT.whatsapp, nombre: cT.nombre, email: cT.email,
             codigo: (refDet && refDet.scope === "sitio" && refDet.sitio_id === sitio.id && refDet.codigo) ? refDet.codigo : ""
           };
-        });
+        }, { invitado: true });
         zonaAccion.querySelector("#m-comp-enviar").addEventListener("click", async function () {
           var est = zonaAccion.querySelector("#m-comp-estado");
           var arch = zonaAccion.querySelector("#m-comp-file").files[0];
-          var telVal = TW.telefonoInternacional(zonaAccion, "m-comp-wa");
           if (!arch) { est.textContent = "Elegí el archivo del comprobante (foto o PDF)."; return; }
-          if (!telVal.ok) { est.textContent = telVal.error; return; }
-          var waVal = telVal.valor;
+          var cVal;
+          try { cVal = leerContacto("m-comp-wa"); } catch (e) { est.textContent = e.message; return; }
           var btn = zonaAccion.querySelector("#m-comp-enviar");
           btn.disabled = true; est.textContent = "Subiendo el comprobante…";
           try {
-            var datos = await TW.subirComprobante(arch);
-            var r = await TW.sb.from("comprobantes").insert({
-              sitio_id: sitio.id, alumno_id: usuario.id, producto_id: p.id,
-              afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null, 
-              archivo_url: datos.secure_url, nota: "Turno: " + cuando,
-              turno_id: selTurno.id, whatsapp: waVal
-            });
-            if (r.error) throw new Error(r.error.message);
-            cuerpo.innerHTML = "<h3>¡Solicitud enviada!</h3><p>Pediste el turno del <strong>" + cuando + "</strong>. Cuando el dueño apruebe tu pago, ese turno queda ocupado para vos y te escribe por WhatsApp. Seguí el estado en tu panel, en «Mis compras».</p>" +
+            var datos = await TW.subirComprobante(arch, usuario ? null : selTurno.id);
+            if (usuario) {
+              var r = await TW.sb.from("comprobantes").insert({
+                sitio_id: sitio.id, alumno_id: usuario.id, producto_id: p.id,
+                afiliado_id: refDet ? refDet.afiliado_id : null, afiliado_descuento: refDet ? descRef : null, monto: (refDet && precioRef != null) ? precioRef : null,
+                archivo_url: datos.secure_url, nota: "Turno: " + cuando,
+                turno_id: selTurno.id, whatsapp: cVal.whatsapp || null, contacto_nombre: cVal.nombre, contacto_email: cVal.email || null
+              });
+              if (r.error) throw new Error(r.error.message);
+            } else {
+              var ri = await TW.sb.rpc("enviar_comprobante_turno_invitado", {
+                p_sitio: sitio.id, p_producto: p.id, p_turno: selTurno.id, p_nombre: cVal.nombre,
+                p_whatsapp: cVal.whatsapp, p_email: cVal.email, p_archivo_url: datos.secure_url, p_nota: "Turno: " + cuando
+              });
+              if (ri.error) throw new Error(ri.error.message);
+            }
+            cuerpo.innerHTML = "<h3>¡Solicitud enviada!</h3><p>Pediste el turno del <strong>" + cuando + "</strong>. Cuando el dueño apruebe tu pago, ese turno queda ocupado para vos y te escribe " + (cVal.whatsapp ? "por WhatsApp" : "a tu correo") + ".</p>" + beneficiosHtml +
               "<button class='btn btn-acento' id='m-ok' type='button'>Listo</button>";
+            conectarBeneficios();
             cuerpo.querySelector("#m-ok").addEventListener("click", cerrar);
           } catch (e) {
             est.textContent = "No se pudo enviar: " + e.message;
@@ -456,33 +477,30 @@
       // Sin pago (servicio gratis o venta solo por WhatsApp): solicitud directa,
       // el turno queda apartado y el dueno lo confirma desde su agenda.
       zonaAccion.innerHTML = "<p class='t-nota'>Tu turno: <strong>" + cuando + sufijoTz + "</strong></p>" + lineaTuya +
-        "<form class='t-form' id='m-form-directo'>" +
-        "<input type='text' id='m-nombre' placeholder='Tu nombre' autocomplete='name'>" +
-        TW.campoTelefonoHtml("m-wa", sitio.config && sitio.config.pais, "Tu WhatsApp", "Te escribimos ahí para confirmar tu turno. Elegí tu país y escribí tu número sin el código.") +
+        "<form class='t-form' id='m-form-directo'>" + contactoHtml.split("m-comp-wa").join("m-wa") + beneficiosHtml +
         "<input type='text' id='m-nota' placeholder='Nota (opcional)'>" +
         "<input type='text' id='m-empresa' tabindex='-1' autocomplete='off' style='display:none'>" +
         "<button class='btn btn-acento' type='submit'>Reservar este turno</button>" +
         "<p class='t-estado'></p></form>";
       TW.conectarCampoTelefono(zonaAccion);
+      conectarBeneficios();
       zonaAccion.querySelector("#m-form-directo").addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var est = zonaAccion.querySelector(".t-estado");
         if (zonaAccion.querySelector("#m-empresa").value) { cerrar(); return; }
-        var nombre = zonaAccion.querySelector("#m-nombre").value.trim();
-        var telIn = TW.telefonoInternacional(zonaAccion, "m-wa");
-        if (!nombre) { est.textContent = "Completá tu nombre."; return; }
-        if (!telIn.ok) { est.textContent = telIn.error; return; }
-        var waIn = telIn.valor;
+        var cIn;
+        try { cIn = leerContacto("m-wa"); } catch (e) { est.textContent = e.message; return; }
         var btn = ev.target.querySelector("button[type='submit']");
         btn.disabled = true; btn.textContent = "Reservando…";
-        var r = await TW.sb.rpc("reservar_turno", { p_turno: selTurno.id, p_nombre: nombre, p_whatsapp: waIn, p_nota: zonaAccion.querySelector("#m-nota").value.trim() });
+        var r = await TW.sb.rpc("reservar_turno", { p_turno: selTurno.id, p_nombre: cIn.nombre, p_whatsapp: cIn.whatsapp, p_nota: zonaAccion.querySelector("#m-nota").value.trim(), p_email: cIn.email });
         if (r.error || r.data !== true) {
           est.textContent = "Ese turno se acaba de ocupar. Elegí otro horario.";
           btn.disabled = false; btn.textContent = "Reservar este turno";
           return;
         }
-        cuerpo.innerHTML = "<h3>¡Turno reservado!</h3><p>Tu turno del <strong>" + cuando + "</strong> quedó apartado para vos. Te van a escribir por WhatsApp para confirmarlo.</p>" +
+        cuerpo.innerHTML = "<h3>¡Turno reservado!</h3><p>Tu turno del <strong>" + cuando + "</strong> quedó apartado para vos. Te van a escribir " + (cIn.whatsapp ? "por WhatsApp" : "a tu correo") + " para confirmarlo.</p>" + beneficiosHtml +
           "<button class='btn btn-acento' id='m-ok' type='button'>Listo</button>";
+        conectarBeneficios();
         cuerpo.querySelector("#m-ok").addEventListener("click", cerrar);
       });
     }

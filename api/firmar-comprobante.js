@@ -10,16 +10,25 @@ const cloudinary = require("cloudinary").v2;
 module.exports = async function (req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Metodo no permitido" });
   const token = (req.headers.authorization || "").replace("Bearer ", "");
-  if (!token) return res.status(401).json({ error: "Sin sesion" });
-
-  const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE);
-  const { data: ud, error: eUser } = await admin.auth.getUser(token);
-  if (eUser || !ud.user) return res.status(401).json({ error: "Sesion invalida" });
-
   const cuerpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+  const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE);
+  let carpetaDueno = null;
+  if (token) {
+    const { data: ud, error: eUser } = await admin.auth.getUser(token);
+    if (eUser || !ud.user) return res.status(401).json({ error: "Sesion invalida" });
+    carpetaDueno = ud.user.id;
+  } else if (cuerpo.turno_invitado_id) {
+    // Invitado reservando turno: solo si el turno sigue disponible.
+    const { data: t } = await admin.from("turnos").select("id, estado")
+      .eq("id", String(cuerpo.turno_invitado_id)).maybeSingle();
+    if (!t || t.estado !== "disponible") return res.status(400).json({ error: "Ese turno ya no esta disponible" });
+    carpetaDueno = "invitados/" + t.id;
+  } else {
+    return res.status(401).json({ error: "Sin sesion" });
+  }
   const resourceType = ["image", "raw"].indexOf(cuerpo.resource_type) >= 0 ? cuerpo.resource_type : "raw";
   const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "templo-web-comprobantes/" + ud.user.id;
+  const folder = "templo-web-comprobantes/" + carpetaDueno;
 
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD,
