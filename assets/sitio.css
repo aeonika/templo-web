@@ -339,6 +339,43 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: 600; line-height: 
 
 .s-cuerpo-articulo { max-width: 720px; }
 .s-cuerpo-articulo p, .s-cuerpo-articulo li { font-size: 17px; line-height: 1.75; }
+/* Sistema tipográfico del cuerpo del artículo. Antes el cuerpo vivía
+   dentro de .s-seccion y los H2 heredaban los estilos de sección de
+   cada maqueta; con la portada C la sección pasó a ser
+   .s-articulo-cuerpo-seccion y ese formato se perdió. Estas reglas lo
+   restauran acotadas al detalle, sin tocar «Quién soy» (que también
+   usa .s-cuerpo-articulo) ni las tarjetas. Vale igual para Markdown
+   y para HTML de Quill (TW.textoRico). */
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo { max-width: 764px; margin: 0 auto; padding: 0 22px; font-size: 17px; line-height: 1.75; color: var(--texto); }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo > p { margin: 0 0 1.35em; overflow-wrap: break-word; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo > p:first-of-type { font-size: 19px; line-height: 1.65; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo > div { margin: 0 0 1.35em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo > div > p { margin: 0 0 1.35em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo h2 { font-family: var(--fuente-titulos); font-size: clamp(26px, 3.6vw, 34px); font-weight: 600; line-height: 1.18; letter-spacing: normal; text-align: left; text-transform: none; margin: 2.1em 0 .65em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo h2::before { content: ""; display: block; width: 34px; height: 3px; border-radius: 2px; background: var(--acento); margin: 0 0 14px; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo h2:first-child { margin-top: 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo h3 { font-family: var(--fuente-titulos); font-size: clamp(20px, 2.6vw, 24px); font-weight: 600; line-height: 1.25; text-align: left; margin: 1.8em 0 .5em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo h3:first-child { margin-top: 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo strong, .s-articulo-cuerpo-seccion .s-cuerpo-articulo b { font-weight: 700; color: var(--texto); }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo em, .s-articulo-cuerpo-seccion .s-cuerpo-articulo i { font-style: italic; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo a { color: var(--acento); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; overflow-wrap: anywhere; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo a:hover { text-decoration-thickness: 2px; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo ul, .s-articulo-cuerpo-seccion .s-cuerpo-articulo ol { margin: 0 0 1.35em; padding-left: 1.45em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo li { margin: 0 0 .45em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo li::marker { color: var(--acento); font-weight: 700; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo blockquote { margin: 2em 0; padding: .15em 0 .15em 1.2em; border-left: 3px solid var(--acento); font-size: 1.12em; line-height: 1.6; color: var(--muted); font-style: italic; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo blockquote p { margin: 0 0 .8em; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo blockquote p:last-child { margin-bottom: 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo hr { border: 0; height: 1px; width: min(340px, 72%); margin: 2.6em auto; background: linear-gradient(90deg, transparent, var(--acento), transparent); }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo img { display: block; width: 100%; height: auto; border-radius: var(--radio); margin: 2em 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo figure { margin: 2em 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo figure img { margin: 0; }
+.s-articulo-cuerpo-seccion .s-cuerpo-articulo figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--muted); text-align: center; }
+@media (max-width: 720px) {
+  .s-articulo-cuerpo-seccion { padding: 36px 0 44px; }
+  .s-articulo-cuerpo-seccion .s-cuerpo-articulo { padding: 0 20px; font-size: 16.5px; }
+  .s-articulo-cuerpo-seccion .s-cuerpo-articulo > p:first-of-type { font-size: 18px; }
+}
 .s-cargando, .s-error { padding: 80px 22px; text-align: center; color: var(--muted); }
 
 .s-footer { border-top: 1px solid var(--borde); background: var(--fondo-2); padding: 56px 0 0; margin-top: 20px; }
