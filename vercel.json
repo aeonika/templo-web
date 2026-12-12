@@ -81,6 +81,10 @@
       "source": "/como-crear-una-tienda-online"
     },
     {
+      "destination": "/emprendika-vs-empretienda.html",
+      "source": "/emprendika-vs-empretienda"
+    },
+    {
       "destination": "/api/sitemap?icono=favicon.ico",
       "source": "/favicon.ico"
     },

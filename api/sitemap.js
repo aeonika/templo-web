@@ -4093,6 +4093,7 @@ module.exports = async (req, res) => {
     urls.push({ loc: base + "/emprendika-vs-tiendanube", pri: "0.9", mod: null });
     urls.push({ loc: base + "/cuanto-cuesta-una-tienda-online", pri: "0.9", mod: null });
     urls.push({ loc: base + "/como-crear-una-tienda-online", pri: "0.9", mod: null });
+    urls.push({ loc: base + "/emprendika-vs-empretienda", pri: "0.9", mod: null });
     sitios.forEach(function (s) {
       urls.push({ loc: base + "/" + s.slug, pri: "0.8", mod: s.creado });
     });

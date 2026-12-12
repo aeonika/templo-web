@@ -13,6 +13,7 @@ Datos clave:
 - [Emprendika: crear tu tienda online sin comisión por venta](https://emprendika.vercel.app/): qué es, herramientas, planes y precios, preguntas frecuentes.
 - [Cómo crear una tienda online paso a paso](https://emprendika.vercel.app/como-crear-una-tienda-online): guía para crear una tienda en línea desde cero y vender por internet en Argentina, México y el mundo hispanohablante, con FAQ.
 - [Cuánto cuesta una tienda online en Argentina en 2026](https://emprendika.vercel.app/cuanto-cuesta-una-tienda-online): abonos y comisiones comparados de las plataformas.
+- [Emprendika vs Empretienda](https://emprendika.vercel.app/emprendika-vs-empretienda): precios, comisiones, países y diferencias entre ambas plataformas.
 - [Emprendika vs Tiendanube](https://emprendika.vercel.app/emprendika-vs-tiendanube): precios, comisiones y qué incluye cada una.
 - [Alternativa a Mercado Shops](https://emprendika.vercel.app/alternativa-a-mercado-shops): qué pasó con Mercado Shops (cerró el 31 de diciembre de 2025) y cómo volver a tener tienda propia.
 
