@@ -214,7 +214,9 @@
       ? '<span class="btn s-btn-agotado">Sin stock</span>'
       : (linkPago
         ? '<a class="btn btn-acento" href="' + TW.esc(linkPago) + '" target="_blank" rel="noopener">Comprar</a>'
-        : (wa ? '<a class="btn' + (p.tipo === "servicio" ? " btn-acento" : "") + '" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : ""));
+        : (p.tipo === "servicio" && (TW.cobrable ? TW.cobrable(p, sitio.config) : true)
+          ? '<a class="btn btn-acento" href="' + urlDetalle + '">' + TW.esc(TW.textoBotonServicio(sitio, p)) + "</a>"
+          : (wa ? '<a class="btn' + (p.tipo === "servicio" ? " btn-acento" : "") + '" href="' + wa + '" target="_blank" rel="noopener">' + (p.tipo === "servicio" ? TW.esc(TW.textoBotonServicio(sitio, p)) : "Consultar") + "</a>" : "")));
     var btnCarrito = (wa && !agotado && p.tipo === "fisico") ? '<button type="button" class="btn car-add' + (linkPago ? "" : " btn-acento") + '" data-car-add="' + p.id + '">Agregar al carrito</button>' : "";
     var stepper = btnCarrito ? '<div class="car-cant s-cant" aria-label="Cantidad"><button type="button" data-cant-menos aria-label="Quitar uno">−</button><span data-cant-n>1</span><button type="button" data-cant-mas aria-label="Agregar uno">+</button></div>' : "";
     var acciones = btnCarrito

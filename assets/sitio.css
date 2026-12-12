@@ -2054,3 +2054,15 @@ html[data-maqueta="boutique"] .s-articulo-cuerpo-seccion .s-cuerpo-articulo h2 {
 html[data-maqueta="boutique"] .s-articulo-cuerpo-seccion .s-cuerpo-articulo h2::after { width: 7px; height: 7px; margin: 15px auto 0; border-radius: 0; transform: rotate(45deg); }
 html[data-maqueta="editorial"] .s-articulo-cuerpo-seccion .s-cuerpo-articulo h2 { font-family: "Archivo", sans-serif; font-size: 16px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; border-top: 3px solid var(--texto); border-bottom: 1px solid var(--texto); padding: 12px 0 10px; }
 html[data-maqueta="editorial"] .s-articulo-cuerpo-seccion .s-cuerpo-articulo h2::after { content: none; }
+
+/* Campo de telefono internacional con selector de pais (reserva) */
+.tw-tel-zona { margin: 4px 0 2px; }
+.tw-tel-et { display: block; font-weight: 700; font-size: .95rem; margin-bottom: 6px; }
+.tw-tel { display: flex; align-items: stretch; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--fondo); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.tw-tel:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 28%, transparent); }
+.tw-tel-pais { flex: 0 1 auto; max-width: 46%; border: 0; border-right: 1px solid var(--borde); background: color-mix(in srgb, var(--tarjeta) 70%, transparent); color: var(--texto); font: inherit; font-size: .95rem; padding: 11px 6px 11px 10px; cursor: pointer; }
+.tw-tel-pais:focus { outline: none; }
+.tw-tel-num { flex: 1 1 auto; min-width: 0; border: 0 !important; background: transparent !important; color: var(--texto); font: inherit; font-size: 1.02rem; letter-spacing: .02em; padding: 11px 13px; }
+.tw-tel-num:focus { outline: none; }
+.tw-tel-ayuda { color: var(--muted); font-size: .85rem; margin: 6px 2px 0; line-height: 1.45; }
+.t-form .tw-tel-num { width: auto; }

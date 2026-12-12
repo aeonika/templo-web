@@ -1119,10 +1119,63 @@
     textoBotonServicio: function (sitio, prod) {
       var t = (prod && prod.boton_texto) || (sitio && sitio.config && sitio.config.texto_boton_servicio) || "";
       if (String(t).trim()) return String(t).trim();
-      // Con turnos online el boton abre la reserva, no WhatsApp:
-      // el texto tiene que decir lo que hace.
-      if (prod && prod.turnos && (prod.turnos_modo || "pago") !== "whatsapp" && (prod.turnos_modo || "pago") !== "directo") return "Reservar turno";
+      // Servicio cobrable (modo «pago»): el camino es reservar/pagar,
+      // nunca WhatsApp. Con turnos abre la reserva; sin turnos, el
+      // pago anticipado en la pagina.
+      if (prod && (prod.turnos_modo || "pago") === "pago") return prod.turnos ? "Reservar turno" : "Pagar";
       return "Consultar por WhatsApp";
+    },
+    // Campo de telefono internacional con selector de pais (bandera +
+    // codigo automatico), sin librerias. Hispanohablantes primero.
+    PAISES_TEL: [["AR","Argentina","54","\u{1F1E6}\u{1F1F7}","11 5555-5555"],["MX","México","52","\u{1F1F2}\u{1F1FD}","55 5555 5555"],["ES","España","34","\u{1F1EA}\u{1F1F8}","612 34 56 78"],["CO","Colombia","57","\u{1F1E8}\u{1F1F4}","300 1234567"],["CL","Chile","56","\u{1F1E8}\u{1F1F1}","9 1234 5678"],["PE","Perú","51","\u{1F1F5}\u{1F1EA}","987 654 321"],["UY","Uruguay","598","\u{1F1FA}\u{1F1FE}","99 123 456"],["PY","Paraguay","595","\u{1F1F5}\u{1F1FE}","981 123456"],["BO","Bolivia","591","\u{1F1E7}\u{1F1F4}","70123456"],["VE","Venezuela","58","\u{1F1FB}\u{1F1EA}","412 1234567"],["EC","Ecuador","593","\u{1F1EA}\u{1F1E8}","99 123 4567"],["GT","Guatemala","502","\u{1F1EC}\u{1F1F9}","5555 5555"],["CU","Cuba","53","\u{1F1E8}\u{1F1FA}","5 1234567"],["DO","Rep. Dominicana","1","\u{1F1E9}\u{1F1F4}","809 555 5555"],["PA","Panamá","507","\u{1F1F5}\u{1F1E6}","6123-4567"],["CR","Costa Rica","506","\u{1F1E8}\u{1F1F7}","8888 8888"],["SV","El Salvador","503","\u{1F1F8}\u{1F1FB}","7012 3456"],["HN","Honduras","504","\u{1F1ED}\u{1F1F3}","9999-9999"],["NI","Nicaragua","505","\u{1F1F3}\u{1F1EE}","8888 8888"],["PR","Puerto Rico","1","\u{1F1F5}\u{1F1F7}","787 555 5555"],["BR","Brasil","55","\u{1F1E7}\u{1F1F7}","11 95555-5555"],["US","Estados Unidos","1","\u{1F1FA}\u{1F1F8}","555 555 5555"],["CA","Canadá","1","\u{1F1E8}\u{1F1E6}","555 555 5555"],["PT","Portugal","351","\u{1F1F5}\u{1F1F9}","912 345 678"],["IT","Italia","39","\u{1F1EE}\u{1F1F9}","312 345 6789"],["FR","Francia","33","\u{1F1EB}\u{1F1F7}","6 12 34 56 78"],["DE","Alemania","49","\u{1F1E9}\u{1F1EA}","151 23456789"],["GB","Reino Unido","44","\u{1F1EC}\u{1F1E7}","7400 123456"]],
+    _telCache: {},
+    campoTelefonoHtml: function (id, paisSitio, etiqueta, ayuda) {
+      var def = "AR";
+      TW.PAISES_TEL.forEach(function (p) { if (p[0] === paisSitio) def = p[0]; });
+      var cache = TW._telCache[id] || {};
+      var sel = cache.pais || def;
+      var ej = "";
+      var opciones = TW.PAISES_TEL.map(function (p) {
+        if (p[0] === sel) ej = p[4];
+        return '<option value="' + p[0] + '" data-codigo="' + p[2] + '" data-ejemplo="' + p[4] + '"' + (p[0] === sel ? " selected" : "") + ">" + p[3] + " +" + p[2] + " · " + p[1] + "</option>";
+      }).join("");
+      return '<div class="tw-tel-zona"><label class="tw-tel-et" for="' + id + '">' + TW.esc(etiqueta || "Tu WhatsApp") + "</label>" +
+        '<div class="tw-tel"><select class="tw-tel-pais" id="' + id + '-pais" aria-label="País y código de área">' + opciones + "</select>" +
+        '<input type="tel" class="tw-tel-num" id="' + id + '" inputmode="tel" autocomplete="tel-national" placeholder="' + TW.esc(ej) + '" value="' + TW.esc(cache.numero || "") + '"></div>' +
+        '<p class="tw-tel-ayuda">' + TW.esc(ayuda || "Elegí tu país y escribí tu número sin el código: lo agregamos solo.") + "</p></div>";
+    },
+    conectarCampoTelefono: function (raiz) {
+      if (!raiz) return;
+      raiz.querySelectorAll(".tw-tel").forEach(function (zona) {
+        var sel = zona.querySelector(".tw-tel-pais"), num = zona.querySelector(".tw-tel-num");
+        if (!sel || !num) return;
+        function guardar() { TW._telCache[num.id] = { pais: sel.value, numero: num.value }; }
+        sel.addEventListener("change", function () {
+          var op = sel.options[sel.selectedIndex];
+          if (op) num.placeholder = op.dataset.ejemplo || "";
+          guardar(); num.focus();
+        });
+        num.addEventListener("input", guardar);
+      });
+    },
+    // Devuelve { ok, valor: "+54911...", error } con el numero
+    // internacional completo listo para guardar.
+    telefonoInternacional: function (raiz, id) {
+      var sel = raiz.querySelector("#" + id + "-pais"), num = raiz.querySelector("#" + id);
+      if (!sel || !num) return { ok: false, error: "Dejá tu WhatsApp para que te confirmen el turno." };
+      var op = sel.options[sel.selectedIndex];
+      var codigo = op ? op.dataset.codigo : "54";
+      var digitos = num.value.replace(/\D/g, "");
+      if (digitos.indexOf("00") === 0) digitos = digitos.slice(2);
+      if (digitos.indexOf(codigo) === 0 && digitos.length >= codigo.length + 8) digitos = digitos.slice(codigo.length);
+      if (digitos.charAt(0) === "0") digitos = digitos.replace(/^0+/, "");
+      if (sel.value === "AR" && digitos.length === 12 && digitos.slice(2, 4) === "15") digitos = digitos.slice(0, 2) + digitos.slice(4);
+      // WhatsApp argentino: el movil internacional lleva 9 tras el 54.
+      if (sel.value === "AR" && digitos.length === 10 && digitos.charAt(0) !== "9") digitos = "9" + digitos;
+      if (digitos.length < 7) return { ok: false, error: "Ese número parece incompleto: revisá tu WhatsApp, sin el código de país." };
+      if (digitos.length > 12 || codigo.length + digitos.length > 15) return { ok: false, error: "Ese número parece demasiado largo: escribilo sin el código de país." };
+      TW._telCache[id] = { pais: sel.value, numero: num.value };
+      return { ok: true, valor: "+" + codigo + digitos };
     },
     // Dominio de cada servicio para traer su icono (favicon). Si el
     // servicio no esta en el mapa, se muestra la inicial como icono.
