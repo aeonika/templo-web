@@ -1169,9 +1169,18 @@
       if (digitos.indexOf("00") === 0) digitos = digitos.slice(2);
       if (digitos.indexOf(codigo) === 0 && digitos.length >= codigo.length + 8) digitos = digitos.slice(codigo.length);
       if (digitos.charAt(0) === "0") digitos = digitos.replace(/^0+/, "");
-      if (sel.value === "AR" && digitos.length === 12 && digitos.slice(2, 4) === "15") digitos = digitos.slice(0, 2) + digitos.slice(4);
-      // WhatsApp argentino: el movil internacional lleva 9 tras el 54.
-      if (sel.value === "AR" && digitos.length === 10 && digitos.charAt(0) !== "9") digitos = "9" + digitos;
+      if (sel.value === "AR") {
+        // Formato movil con 15: 0 + area + 15 + abonado (12 digitos tras sacar el 0).
+        // El 15 va tras el area (2 a 4 digitos); sin el quedan los 10 del numero nacional.
+        if (digitos.length === 13 && digitos.charAt(0) === "9") digitos = digitos.slice(1);
+        if (digitos.length === 12) {
+          for (var pos = 2; pos <= 4; pos++) {
+            if (digitos.slice(pos, pos + 2) === "15") { digitos = digitos.slice(0, pos) + digitos.slice(pos + 2); break; }
+          }
+        }
+        // WhatsApp argentino: el movil internacional lleva 9 tras el 54.
+        if (digitos.length === 10 && digitos.charAt(0) !== "9") digitos = "9" + digitos;
+      }
       if (digitos.length < 7) return { ok: false, error: "Ese número parece incompleto: revisá tu WhatsApp, sin el código de país." };
       if (digitos.length > 12 || codigo.length + digitos.length > 15) return { ok: false, error: "Ese número parece demasiado largo: escribilo sin el código de país." };
       TW._telCache[id] = { pais: sel.value, numero: num.value };
