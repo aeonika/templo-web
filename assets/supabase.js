@@ -360,7 +360,7 @@
         document.querySelectorAll(".marca-signo").forEach(function (el) {
           var img = document.createElement("img");
           img.src = logo;
-          img.alt = "";
+          img.alt = nombre || "Emprendika";
           img.className = "marca-logo";
           el.replaceWith(img);
         });
@@ -368,13 +368,13 @@
           if (el.querySelector(".marca-logo")) return;
           var img2 = document.createElement("img");
           img2.src = logo;
-          img2.alt = "";
+          img2.alt = nombre || "Emprendika";
           img2.className = "marca-logo";
           el.prepend(img2);
         });
         // El favicon de la plataforma ya va declarado en el HTML con
         // su set completo de tamanos: no se pisa con el logo suelto.
-        document.querySelectorAll(".splash-marca").forEach(function (im) { im.src = logo; });
+        // El splash ya trae el icono liviano de la marca: no se reemplaza por el logo completo.
       }
     },
     aplicarMarca: async function () {

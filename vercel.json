@@ -121,6 +121,18 @@
       "source": "/emprendika-og.jpg"
     },
     {
+      "destination": "/api/sitemap?icono=portada-hero-480.webp",
+      "source": "/portada-hero-480.webp"
+    },
+    {
+      "destination": "/api/sitemap?icono=portada-hero-800.webp",
+      "source": "/portada-hero-800.webp"
+    },
+    {
+      "destination": "/api/sitemap?icono=portada-hero-1200.webp",
+      "source": "/portada-hero-1200.webp"
+    },
+    {
       "destination": "/sitio.html?s=:slug",
       "source": "/:slug"
     }

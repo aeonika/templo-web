@@ -624,13 +624,17 @@
     function filaT(t) {
       var url = t ? (t.imagen_url || "") : "";
       var texto = t ? (t.texto || "") : "";
+      var cita = t ? (t.cita || "") : "";
+      var autor = t ? (t.autor || "") : "";
       return "<div class='ts-card at-fila'>" +
         "<div class='ts-vista'>" + (url ? "<img class='ts-img' src='" + esc(url) + "' alt=''>" : "<span class='ts-vacio'>Sin foto</span>") +
         "<button type='button' class='pf-quitar at-quitar' title='Quitar' aria-label='Quitar'>✕</button></div>" +
         "<input type='hidden' class='ts-url' value='" + esc(url) + "'>" +
         "<label class='btn btn-fantasma'>Subir foto 9:16<input type='file' class='ts-file' accept='image/*' hidden></label>" +
         "<label class='ts-pie'><input type='checkbox' class='ts-pie-check'" + (!t || t.pie !== false ? " checked" : "") + "> Mostrar pie de foto</label>" +
-        "<label>Pie de foto <input type='text' class='ts-texto' value='" + esc(texto) + "' placeholder='Nombre · “Su frase”'" + (t && t.pie === false ? " disabled" : "") + "></label></div>";
+        "<label>Pie de foto <input type='text' class='ts-texto' value='" + esc(texto) + "' placeholder='Nombre · Tienda'" + (t && t.pie === false ? " disabled" : "") + "></label>" +
+        "<label>Cita textual (opcional) <input type='text' class='ts-cita' value='" + esc(cita) + "' placeholder='Lo que dijo, textual'></label>" +
+        "<label>Autor de la cita <input type='text' class='ts-autor' value='" + esc(autor) + "' placeholder='Nombre · Tienda'></label></div>";
     }
     caja.innerHTML = "<div class='a-portada'><h3>Testimonios de la página principal</h3>" +
       "<p class='bajada'>El carrusel de fotos verticales (9:16) de la portada. Hasta 5 fotos; el nombre de la sección también se puede cambiar.</p>" +
@@ -682,7 +686,7 @@
       var nuevos = [];
       caja.querySelectorAll(".at-fila").forEach(function (card) {
         var url = card.querySelector(".ts-url").value.trim();
-        if (url) nuevos.push({ imagen_url: url, texto: card.querySelector(".ts-texto").value.trim(), pie: card.querySelector(".ts-pie-check").checked });
+        if (url) nuevos.push({ imagen_url: url, texto: card.querySelector(".ts-texto").value.trim(), pie: card.querySelector(".ts-pie-check").checked, cita: card.querySelector(".ts-cita").value.trim(), autor: card.querySelector(".ts-autor").value.trim() });
       });
       var titulo = $("#a-testis-titulo").value.trim();
       var r1 = await TW.sb.from("config_plataforma").upsert({ clave: "testimonios", valor: JSON.stringify(nuevos) }, { onConflict: "clave" });

@@ -1,7 +1,6 @@
 /* Hallmark · rediseño claro corporativo · genre: corporate · brand: plataforma (claro, azul corporativo, dorado solo Premium, Poppins) · job: sign up · signature: una tienda luminosa enmarcada con la tarjeta de un sitio real encima · v2.1.0
  * Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: la tarjeta del hero es HTML estático y se declara como muestra en su pie */
-@import url("./tokens.css");
-@import url("./base.css");
+/* tokens.css y base.css se cargan en paralelo desde el HTML (sin cadena @import) */
 
 /* Tokens de página: la landing va en modo claro corporativo; el resto de la
  * plataforma (panel, admin) sigue con los tokens oscuros de tokens.css. */
@@ -291,3 +290,6 @@ html { scroll-behavior: smooth; }
 .digital-card .dc-btn { display: block; text-align: center; background: var(--color-accent); color: var(--color-accent-ink); font-weight: 600; padding: 11px; border-radius: 10px; }
 .digital-card .dc-nota { font-size: 13px; color: var(--color-muted); margin: 10px 0 0; }
 @media (max-width: 700px) { .digital-fotos { grid-template-columns: 1fr; } }
+
+.pie-compartir { margin: 0 0 8px; }
+.pie-copiar { background: none; border: none; padding: 0; font: inherit; color: var(--color-accent-hi); cursor: pointer; text-decoration: underline; }

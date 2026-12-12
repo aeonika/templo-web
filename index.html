@@ -26,6 +26,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://zmzvrtojrvgqsummglxh.supabase.co">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/portada-hero-800.webp" imagesrcset="/portada-hero-480.webp 480w, /portada-hero-800.webp 800w, /portada-hero-1200.webp 1200w" imagesizes="(max-width: 860px) calc(100vw - 48px), 520px" fetchpriority="high">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
 <link rel="stylesheet" href="assets/plataforma.css">
 <script>
 window.__finSplash = function () {
@@ -37,15 +40,15 @@ window.__finSplash = function () {
 setTimeout(window.__finSplash, 8000);
 </script>
 <noscript><style>#splash{display:none}</style></noscript>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿La plata de mis ventas pasa por Emprendika?", "acceptedAnswer": {"@type": "Answer", "text": "No. Conectás tu propio Mercado Pago o tu propio PayPal y cada cobro va directo a tu cuenta. Emprendika no toca tu dinero ni cobra comisión por tus ventas: solo pagás tu plan."}}, {"@type": "Question", "name": "¿Necesito saber programar?", "acceptedAnswer": {"@type": "Answer", "text": "No. Todo se carga desde un panel simple: productos, cursos, servicios, artículos y documentos, con vista previa de cómo queda tu sitio."}}, {"@type": "Question", "name": "¿Hay permanencia o débito automático?", "acceptedAnswer": {"@type": "Answer", "text": "No. Tu plan dura el período que pagaste (un mes, o 3, 6 o 12 meses si elegís un período con descuento) y no se renueva solo: cuando vence, volvés a pagar únicamente si querés seguir."}}, {"@type": "Question", "name": "¿Qué pasa con mi sitio si no renuevo?", "acceptedAnswer": {"@type": "Answer", "text": "Nada se cobra y nada se borra en el momento: renovás cuando quieras desde tu panel y tu sitio sigue desde donde estaba."}}, {"@type": "Question", "name": "¿Puedo vender cursos y documentos protegidos?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, con los planes Premium y Pro: lecciones en video y audio con acceso solo para tus alumnos, documentos con entrega segura tras el pago y accesos de cortesía con cupo según tu plan."}}, {"@type": "Question", "name": "¿Cómo se entrega un producto digital que vendo?", "acceptedAnswer": {"@type": "Answer", "text": "Automáticamente: cuando el pago con Mercado Pago o PayPal se confirma, el comprador accede o descarga en el instante, sin que tengas que hacer nada. Si el cliente paga por un medio manual, como una transferencia, la entrega se libera cuando aprobás el comprobante desde tu panel."}}, {"@type": "Question", "name": "¿Mi sitio tiene dirección propia?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: tu dirección es emprendika.vercel.app/tu-sitio, lista para compartir en tus redes y tu WhatsApp."}}, {"@type": "Question", "name": "¿Cuánto cuesta crear una tienda online en Argentina?", "acceptedAnswer": {"@type": "Answer", "text": "Con Emprendika, desde $ 10.000 ARS por mes y sin comisión por venta: lo que vendés es tuyo. En el mercado, los abonos de las plataformas llegan a $ 85.000 por mes y algunas suman entre 1% y 2% de cada venta si no usás su medio de pago. Tenés la cuenta completa en nuestra guía de cuánto cuesta una tienda online."}}, {"@type": "Question", "name": "¿Emprendika cobra comisión por venta?", "acceptedAnswer": {"@type": "Answer", "text": "No. Emprendika cobra 0% de comisión por venta en todos los planes: pagás tu plan y cada cobro entra entero a tu Mercado Pago o tu PayPal. La única comisión es la del medio de pago que elijas, como en cualquier plataforma."}}, {"@type": "Question", "name": "¿Puedo vender en México y en otros países de habla hispana?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Emprendika funciona en todo el mundo hispanohablante: cobrás en tu moneda con Mercado Pago y en dólares con PayPal, y tu sitio puede mostrar precios en varias monedas a la vez."}}, {"@type": "Question", "name": "¿Qué hago si mi tienda estaba en Mercado Shops?", "acceptedAnswer": {"@type": "Answer", "text": "Mercado Shops cerró el 31 de diciembre de 2025. En Emprendika volvés a tener tu tienda propia en minutos: creás tu sitio, cargás tus productos y cobrás con tu Mercado Pago, sin comisión por venta. Tenés la explicación completa en nuestra página para ex Mercado Shops."}}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://emprendika.vercel.app/#organizacion", "name": "Emprendika", "url": "https://emprendika.vercel.app/", "logo": "https://emprendika.vercel.app/android-chrome-512x512.png", "description": "Plataforma en español para crear tu propio sitio web y vender online sin comisión por venta: tiendas, servicios con turnos, cursos en video y documentos digitales."}, {"@type": "WebSite", "@id": "https://emprendika.vercel.app/#sitio", "name": "Emprendika", "url": "https://emprendika.vercel.app/", "inLanguage": "es", "publisher": {"@id": "https://emprendika.vercel.app/#organizacion"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿La plata de mis ventas pasa por Emprendika?", "acceptedAnswer": {"@type": "Answer", "text": "No. Conectás tu propio Mercado Pago o tu propio PayPal y cada cobro va directo a tu cuenta. Emprendika no toca tu dinero ni cobra comisión por tus ventas: solo pagás tu plan. Condiciones: https://emprendika.vercel.app/terminos.html#ventas-pagos"}}, {"@type": "Question", "name": "¿Necesito saber programar?", "acceptedAnswer": {"@type": "Answer", "text": "No. Todo se carga desde un panel simple: productos, cursos, servicios, artículos y documentos, con vista previa de cómo queda tu sitio."}}, {"@type": "Question", "name": "¿Hay permanencia o débito automático?", "acceptedAnswer": {"@type": "Answer", "text": "No. Tu plan dura el período que pagaste (un mes, o 3, 6 o 12 meses si elegís un período con descuento) y no se renueva solo: cuando vence, volvés a pagar únicamente si querés seguir."}}, {"@type": "Question", "name": "¿Qué pasa con mi sitio si no renuevo?", "acceptedAnswer": {"@type": "Answer", "text": "Nada se cobra y nada se borra en el momento: renovás cuando quieras desde tu panel y tu sitio sigue desde donde estaba."}}, {"@type": "Question", "name": "¿Puedo vender cursos y documentos protegidos?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, con los planes Premium y Pro: lecciones en video y audio con acceso solo para tus alumnos, documentos con entrega segura tras el pago y accesos de cortesía con cupo según tu plan."}}, {"@type": "Question", "name": "¿Cómo se entrega un producto digital que vendo?", "acceptedAnswer": {"@type": "Answer", "text": "Automáticamente: cuando el pago con Mercado Pago o PayPal se confirma, el comprador accede o descarga en el instante, sin que tengas que hacer nada. Si el cliente paga por un medio manual, como una transferencia, la entrega se libera cuando aprobás el comprobante desde tu panel."}}, {"@type": "Question", "name": "¿Mi sitio tiene dirección propia?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: tu dirección es emprendika.vercel.app/tu-sitio, lista para compartir en tus redes y tu WhatsApp."}}, {"@type": "Question", "name": "¿Cuánto cuesta crear una tienda online en Argentina?", "acceptedAnswer": {"@type": "Answer", "text": "Con Emprendika, desde $ 10.000 ARS por mes y sin comisión por venta: lo que vendés es tuyo. En el mercado, los abonos de las plataformas llegan a $ 85.000 por mes y algunas suman entre 1% y 2% de cada venta si no usás su medio de pago. Tenés la cuenta completa en nuestra guía de cuánto cuesta una tienda online."}}, {"@type": "Question", "name": "¿Emprendika cobra comisión por venta?", "acceptedAnswer": {"@type": "Answer", "text": "No. Emprendika cobra 0% de comisión por venta en todos los planes: pagás tu plan y cada cobro entra entero a tu Mercado Pago o tu PayPal. La única comisión es la del medio de pago que elijas, que aplica sus propias tarifas, como en cualquier plataforma. Condiciones: https://emprendika.vercel.app/terminos.html#ventas-pagos"}}, {"@type": "Question", "name": "¿Puedo vender en México y en otros países de habla hispana?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Emprendika funciona en todo el mundo hispanohablante: cobrás en tu moneda con Mercado Pago y en dólares con PayPal, y tu sitio puede mostrar precios en varias monedas a la vez."}}, {"@type": "Question", "name": "¿Qué hago si mi tienda estaba en Mercado Shops?", "acceptedAnswer": {"@type": "Answer", "text": "Mercado Shops cerró el 31 de diciembre de 2025. En Emprendika volvés a tener tu tienda propia en minutos: creás tu sitio, cargás tus productos y cobrás con tu Mercado Pago, sin comisión por venta. Tenés la explicación completa en nuestra página para ex Mercado Shops."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://emprendika.vercel.app/#organizacion", "name": "Emprendika", "url": "https://emprendika.vercel.app/", "logo": "https://emprendika.vercel.app/android-chrome-512x512.png", "description": "Plataforma en español para crear tu propio sitio web y vender online sin comisión por venta: tiendas, servicios con turnos, cursos en video y documentos digitales.", "email": "aeonika.online@gmail.com", "parentOrganization": {"@type": "Organization", "name": "Aeonika"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "aeonika.online@gmail.com", "availableLanguage": "es"}}, {"@type": "WebSite", "@id": "https://emprendika.vercel.app/#sitio", "name": "Emprendika", "url": "https://emprendika.vercel.app/", "inLanguage": "es", "publisher": {"@id": "https://emprendika.vercel.app/#organizacion"}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Emprendika", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "es", "description": "Creá tu tienda online en Argentina y México sin comisión por venta: cobrá con Mercado Pago y PayPal, vendé cursos y servicios con turnos. Desde $10.000/mes.", "url": "https://emprendika.vercel.app/", "image": "https://emprendika.vercel.app/emprendika-og.jpg", "publisher": {"@id": "https://emprendika.vercel.app/#organizacion"}, "featureList": ["Tienda online con productos y carrito por WhatsApp", "Servicios con reserva de turnos", "Cursos en video con acceso protegido", "Documentos digitales con entrega automática", "Blog y artículos", "Cobros con Mercado Pago y PayPal propios", "0% de comisión por venta", "Multi-moneda"], "offers": [{"@type": "Offer", "name": "Plan Básico", "price": 10000, "priceCurrency": "ARS", "url": "https://emprendika.vercel.app/#planes", "priceSpecification": {"@type": "UnitPriceSpecification", "price": 10000, "priceCurrency": "ARS", "billingDuration": "P1M", "unitText": "mes"}, "description": "Plan Básico de Emprendika: $10.000 ARS por mes (US$12 con PayPal). 0% de comisión por venta."}, {"@type": "Offer", "name": "Plan Premium", "price": 20000, "priceCurrency": "ARS", "url": "https://emprendika.vercel.app/#planes", "priceSpecification": {"@type": "UnitPriceSpecification", "price": 20000, "priceCurrency": "ARS", "billingDuration": "P1M", "unitText": "mes"}, "description": "Plan Premium de Emprendika: $20.000 ARS por mes (US$20 con PayPal). 0% de comisión por venta."}, {"@type": "Offer", "name": "Plan Pro", "price": 40000, "priceCurrency": "ARS", "url": "https://emprendika.vercel.app/#planes", "priceSpecification": {"@type": "UnitPriceSpecification", "price": 40000, "priceCurrency": "ARS", "billingDuration": "P1M", "unitText": "mes"}, "description": "Plan Pro de Emprendika: $40.000 ARS por mes (US$40 con PayPal). 0% de comisión por venta."}]}</script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img class="splash-marca" src="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/logo-giro-icono.png" alt=""><div class="splash-barra"><span></span></div></div>
+<div id="splash" aria-hidden="true"><img class="splash-marca" src="/android-chrome-192x192.png" width="96" height="96" alt="Emprendika"><div class="splash-barra"><span></span></div></div>
 
 <header class="nav">
-  <a class="marca" href="index.html"><svg class="marca-signo" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span class="marca-nombre"></span></a>
+  <a class="marca" href="index.html" aria-label="Emprendika, inicio"><svg class="marca-signo" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span class="marca-nombre"></span></a>
   <nav class="nav-links">
     <a href="#para-quien">Para quién</a>
     <a href="#herramientas">Herramientas</a>
@@ -55,7 +58,7 @@ setTimeout(window.__finSplash, 8000);
   </nav>
   <div class="nav-acciones" id="nav-acciones">
     <a class="btn btn-fantasma" href="panel.html">Ingresar</a>
-    <a class="btn btn-primario" href="panel.html#registro">Crear mi sitio</a>
+    <a class="btn btn-primario" href="panel.html#registro" aria-label="Crear mi sitio en Emprendika">Crear mi sitio</a>
   </div>
 </header>
 
@@ -65,13 +68,13 @@ setTimeout(window.__finSplash, 8000);
       <h1>Creá tu tienda online <span class="h1-acento">sin comisión</span> por venta</h1>
       <p class="hero-bajada">Creá tu tienda online, vendé cursos y servicios con turnos y cobrá con Mercado Pago y PayPal: la plata entra directo a tu cuenta y Emprendika cobra 0% de comisión por venta. Sin saber programar.</p>
       <div class="hero-acciones">
-        <a class="btn btn-primario btn-grande" href="panel.html#registro">Crear mi sitio</a>
+        <a class="btn btn-primario btn-grande" href="panel.html#registro" aria-label="Crear mi tienda online en Emprendika">Crear mi sitio</a>
         <a class="hero-link" href="#planes">Ver planes y precios</a>
       </div>
       <p class="hero-micro">Planes desde <span id="hero-desde">$ 10.000 ARS por mes</span> · Registrate sin tarjeta: elegís tu plan al crear tu sitio.</p>
     </div>
     <div class="hero-lado">
-      <figure class="hero-imagen"><img id="hero-img" src="https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/portada-corporativa.jpg" alt="Interior luminoso de una tienda local moderna, con estanterías de productos y luz natural"></figure>
+      <figure class="hero-imagen"><img id="hero-img" src="/portada-hero-800.webp" srcset="/portada-hero-480.webp 480w, /portada-hero-800.webp 800w, /portada-hero-1200.webp 1200w" sizes="(max-width: 860px) calc(100vw - 48px), 520px" width="1200" height="900" fetchpriority="high" decoding="async" alt="Interior luminoso de una tienda local moderna, con estanterías de productos y luz natural"></figure>
       <div class="hero-vidrio" aria-hidden="true">
       <div class="vidrio-barra"><span class="vidrio-nombre">Tienda Aurora</span><span class="vidrio-link">emprendika.vercel.app/aurora</span></div>
       <div class="vidrio-cuerpo">
@@ -176,7 +179,7 @@ setTimeout(window.__finSplash, 8000);
             <li>Testimonios, equipo y contacto</li>
             <li>SEO y vista previa social configurables</li>
           </ul>
-          <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
+          <a class="btn btn-fantasma" href="panel.html#registro" aria-label="Crear mi sitio con el plan Básico">Crear mi sitio</a>
         </div>
         <div class="plan plan-premium">
           <span class="plan-badge">El más elegido</span>
@@ -192,7 +195,7 @@ setTimeout(window.__finSplash, 8000);
             <li>Hasta 20 accesos manuales de cortesía</li>
             <li>Blog, miembros y notificaciones</li>
           </ul>
-          <a class="btn btn-premium" href="panel.html#registro">Crear mi sitio</a>
+          <a class="btn btn-premium" href="panel.html#registro" aria-label="Crear mi sitio con el plan Premium">Crear mi sitio</a>
         </div>
         <div class="plan">
           <h3>Pro</h3>
@@ -205,7 +208,7 @@ setTimeout(window.__finSplash, 8000);
             <li>Hasta 100 accesos manuales de cortesía</li>
             <li>Soporte prioritario</li>
           </ul>
-          <a class="btn btn-fantasma" href="panel.html#registro">Crear mi sitio</a>
+          <a class="btn btn-fantasma" href="panel.html#registro" aria-label="Crear mi sitio con el plan Pro">Crear mi sitio</a>
         </div>
       </div>
       <p class="planes-nota">Cobrás con tu Mercado Pago o tu PayPal, directo a tu cuenta: la plataforma no toca tu plata. Sin débito automático: tu plan dura el período que pagaste y se renueva solo si volvés a pagar.</p>
@@ -266,7 +269,7 @@ setTimeout(window.__finSplash, 8000);
   <section id="testimonios" class="banda" hidden>
     <div class="contenedor">
       <h2 id="testis-titulo">Testimonios</h2>
-      <p class="banda-bajada">Capturas y fotos de quienes ya venden con su propio sitio.</p>
+      <p class="banda-bajada">Capturas y fotos de quienes ya venden con su propio sitio, con su nombre al pie de cada imagen.</p>
       <div class="l-testis" id="l-testis">
         <div class="l-testis-track" id="l-testis-track"></div>
         <div class="l-testis-dots" id="l-testis-dots"></div>
@@ -277,12 +280,12 @@ setTimeout(window.__finSplash, 8000);
     <div class="contenedor">
       <h2>Preguntas frecuentes</h2>
       <div class="faq-lista">
-        <details class="faq-item"><summary>¿La plata de mis ventas pasa por Emprendika?</summary><p>No. Conectás tu propio Mercado Pago o tu propio PayPal y cada cobro va directo a tu cuenta. Emprendika no toca tu dinero ni cobra comisión por tus ventas: solo pagás tu plan.</p></details>
+        <details class="faq-item"><summary>¿La plata de mis ventas pasa por Emprendika?</summary><p>No. Conectás tu propio Mercado Pago o tu propio PayPal y cada cobro va directo a tu cuenta. Emprendika no toca tu dinero ni cobra comisión por tus ventas: solo pagás tu plan. Está escrito en las <a href="/terminos.html#ventas-pagos">Condiciones del Servicio, sección Ventas y pagos</a>.</p></details>
         <details class="faq-item"><summary>¿Necesito saber programar?</summary><p>No. Todo se carga desde un panel simple: productos, cursos, servicios, artículos y documentos, con vista previa de cómo queda tu sitio.</p></details>
         <details class="faq-item"><summary>¿Hay permanencia o débito automático?</summary><p>No. Tu plan dura el período que pagaste (un mes, o 3, 6 o 12 meses si elegís un período con descuento) y no se renueva solo: cuando vence, volvés a pagar únicamente si querés seguir.</p></details>
         <details class="faq-item"><summary>¿Qué pasa con mi sitio si no renuevo?</summary><p>Nada se cobra y nada se borra en el momento: renovás cuando quieras desde tu panel y tu sitio sigue desde donde estaba.</p></details>
         <details class="faq-item"><summary>¿Puedo vender cursos y documentos protegidos?</summary><p>Sí, con los planes Premium y Pro: lecciones en video y audio con acceso solo para tus alumnos, documentos con entrega segura tras el pago y accesos de cortesía con cupo según tu plan.</p></details><details class="faq-item"><summary>¿Cómo se entrega un producto digital que vendo?</summary><p>Automáticamente: cuando el pago con Mercado Pago o PayPal se confirma, el comprador accede o descarga en el instante, sin que tengas que hacer nada. Si el cliente paga por un medio manual, como una transferencia, la entrega se libera cuando aprobás el comprobante desde tu panel.</p></details>
-        <details class="faq-item"><summary>¿Mi sitio tiene dirección propia?</summary><p>Sí: tu dirección es emprendika.vercel.app/tu-sitio, lista para compartir en tus redes y tu WhatsApp.</p></details><details class="faq-item"><summary>¿Cuánto cuesta crear una tienda online en Argentina?</summary><p>Con Emprendika, desde $ 10.000 ARS por mes y sin comisión por venta: lo que vendés es tuyo. En el mercado, los abonos de las plataformas llegan a $ 85.000 por mes y algunas suman entre 1% y 2% de cada venta si no usás su medio de pago. Tenés la cuenta completa en nuestra <a href="/cuanto-cuesta-una-tienda-online">guía de cuánto cuesta una tienda online</a>.</p></details><details class="faq-item"><summary>¿Emprendika cobra comisión por venta?</summary><p>No. Emprendika cobra 0% de comisión por venta en todos los planes: pagás tu plan y cada cobro entra entero a tu Mercado Pago o tu PayPal. La única comisión es la del medio de pago que elijas, como en cualquier plataforma.</p></details><details class="faq-item"><summary>¿Puedo vender en México y en otros países de habla hispana?</summary><p>Sí. Emprendika funciona en todo el mundo hispanohablante: cobrás en tu moneda con Mercado Pago y en dólares con PayPal, y tu sitio puede mostrar precios en varias monedas a la vez.</p></details><details class="faq-item"><summary>¿Qué hago si mi tienda estaba en Mercado Shops?</summary><p>Mercado Shops cerró el 31 de diciembre de 2025. En Emprendika volvés a tener tu tienda propia en minutos: creás tu sitio, cargás tus productos y cobrás con tu Mercado Pago, sin comisión por venta. Tenés la explicación completa en nuestra <a href="/alternativa-a-mercado-shops">página para ex Mercado Shops</a>.</p></details>
+        <details class="faq-item"><summary>¿Mi sitio tiene dirección propia?</summary><p>Sí: tu dirección es emprendika.vercel.app/tu-sitio, lista para compartir en tus redes y tu WhatsApp.</p></details><details class="faq-item"><summary>¿Cuánto cuesta crear una tienda online en Argentina?</summary><p>Con Emprendika, desde $ 10.000 ARS por mes y sin comisión por venta: lo que vendés es tuyo. En el mercado, los abonos de las plataformas llegan a $ 85.000 por mes y algunas suman entre 1% y 2% de cada venta si no usás su medio de pago. Tenés la cuenta completa en nuestra <a href="/cuanto-cuesta-una-tienda-online">guía de cuánto cuesta una tienda online</a>.</p></details><details class="faq-item"><summary>¿Emprendika cobra comisión por venta?</summary><p>No. Emprendika cobra 0% de comisión por venta en todos los planes: pagás tu plan y cada cobro entra entero a tu Mercado Pago o tu PayPal. La única comisión es la del medio de pago que elijas —<a href="https://www.mercadopago.com.ar" rel="noopener">Mercado Pago</a> o <a href="https://www.paypal.com" rel="noopener">PayPal</a> aplican sus propias tarifas—, como en cualquier plataforma. El detalle está en las <a href="/terminos.html#ventas-pagos">Condiciones del Servicio</a>.</p></details><details class="faq-item"><summary>¿Puedo vender en México y en otros países de habla hispana?</summary><p>Sí. Emprendika funciona en todo el mundo hispanohablante: cobrás en tu moneda con Mercado Pago y en dólares con PayPal, y tu sitio puede mostrar precios en varias monedas a la vez.</p></details><details class="faq-item"><summary>¿Qué hago si mi tienda estaba en Mercado Shops?</summary><p>Mercado Shops cerró el 31 de diciembre de 2025. En Emprendika volvés a tener tu tienda propia en minutos: creás tu sitio, cargás tus productos y cobrás con tu Mercado Pago, sin comisión por venta. Tenés la explicación completa en nuestra <a href="/alternativa-a-mercado-shops">página para ex Mercado Shops</a> y la fecha en <a href="https://academia.nubimetrics.com/cambios-mercado-libre-argentina" rel="noopener">esta fuente pública sobre los cambios de Mercado Libre</a>.</p></details>
       </div>
     </div>
   </section>
@@ -298,7 +301,7 @@ setTimeout(window.__finSplash, 8000);
   <section class="cierre">
     <div class="contenedor">
       <h2>Tu sitio te está esperando</h2>
-      <a class="btn btn-primario btn-grande" href="panel.html#registro">Crear mi sitio</a>
+      <a class="btn btn-primario btn-grande" href="panel.html#registro" aria-label="Empezar ahora creando mi sitio en Emprendika">Crear mi sitio</a>
       <p class="cierre-nota">Registrate sin tarjeta: elegís tu plan al crear tu sitio.</p>
     </div>
   </section>
@@ -316,11 +319,25 @@ setTimeout(window.__finSplash, 8000);
 <footer class="pie">
   <div class="contenedor pie-contenido">
     <p class="marca marca-nombre"></p>
-    <p class="pie-linea">Una plataforma de Aeonika para negocios, maestros y profesionales.</p>
+    <p class="pie-linea">Emprendika es una plataforma operada por Aeonika para negocios, maestros y profesionales. Contacto: <a href="mailto:aeonika.online@gmail.com">aeonika.online@gmail.com</a></p>
     <p class="pie-linea">Guías: <a href="/cuanto-cuesta-una-tienda-online">Cuánto cuesta una tienda online</a> · <a href="/emprendika-vs-tiendanube">Emprendika vs Tiendanube</a> · <a href="/alternativa-a-mercado-shops">Alternativa a Mercado Shops</a></p>
+    <p class="pie-compartir">Compartir Emprendika:
+      <a href="https://wa.me/?text=Cre%C3%A1%20tu%20tienda%20online%20sin%20comisi%C3%B3n%20por%20venta%3A%20https%3A%2F%2Femprendika.vercel.app%2F" target="_blank" rel="noopener">WhatsApp</a> ·
+      <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Femprendika.vercel.app%2F" target="_blank" rel="noopener">Facebook</a> ·
+      <a href="https://twitter.com/intent/tweet?text=Cre%C3%A1%20tu%20tienda%20online%20sin%20comisi%C3%B3n%20por%20venta&url=https%3A%2F%2Femprendika.vercel.app%2F" target="_blank" rel="noopener">X</a> ·
+      <button type="button" class="pie-copiar" id="pie-copiar">Copiar enlace</button>
+    </p>
     <p class="pie-creditos">© 2026 Emprendika — Todos los derechos reservados. · <a href="/terminos.html">Condiciones del Servicio</a> · <a href="/privacidad.html">Política de Privacidad</a></p>
   </div>
 </footer>
+<script>
+document.getElementById("pie-copiar").addEventListener("click", function () {
+  var b = this;
+  function listo() { b.textContent = "¡Enlace copiado!"; setTimeout(function () { b.textContent = "Copiar enlace"; }, 2000); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText("https://emprendika.vercel.app/").then(listo, listo);
+  else listo();
+});
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -331,7 +348,7 @@ setTimeout(window.__finSplash, 8000);
   if (TW.registrarVisita) TW.registrarVisita(null, "visita", null);
   await TW.aplicarMarca();
   var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "portada_url").maybeSingle();
-  if (r.data && r.data.valor) document.getElementById("hero-img").src = r.data.valor;
+  if (r.data && r.data.valor && r.data.valor.indexOf("portada-corporativa.jpg") === -1) { var hi = document.getElementById("hero-img"); hi.removeAttribute("srcset"); hi.removeAttribute("sizes"); hi.src = r.data.valor; }
   var rt = await TW.sb.from("config_plataforma").select("clave, valor").in("clave", ["testimonios_titulo", "testimonios", "orden_secciones", "contenido", "planes_precios", "planes_precios_usd", "planes_config", "seo_landing", "planes_periodos"]);
   var cfgT = {};
   (rt.data || []).forEach(function (f) { cfgT[f.clave] = f.valor; });
@@ -342,8 +359,9 @@ setTimeout(window.__finSplash, 8000);
     if (cfgT.testimonios_titulo) document.getElementById("testis-titulo").textContent = cfgT.testimonios_titulo;
     document.getElementById("testimonios").hidden = false;
     document.getElementById("l-testis-track").innerHTML = itemsT.map(function (t) {
-      return '<figure class="l-testi"><img src="' + TW.esc(t.imagen_url) + '" alt="' + TW.esc(t.texto || "Testimonio") + '" loading="lazy">' +
-        (t.texto && t.pie !== false ? "<figcaption>" + TW.esc(t.texto) + "</figcaption>" : "") + "</figure>";
+      var pieT = t.cita ? "“" + TW.esc(t.cita) + "”" + (t.autor ? " — " + TW.esc(t.autor) : "") : TW.esc(t.texto || "");
+      return '<figure class="l-testi"><img src="' + TW.esc(t.imagen_url) + '" alt="' + TW.esc(t.texto || t.autor || "Testimonio") + '" loading="lazy">' +
+        (pieT ? "<figcaption>" + pieT + "</figcaption>" : "") + "</figure>";
     }).join("");
     document.getElementById("l-testis-dots").innerHTML = itemsT.length > 1 ? itemsT.map(function (t, i) {
       return '<button type="button" aria-label="Ir a la foto ' + (i + 1) + '"></button>';

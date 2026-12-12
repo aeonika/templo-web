@@ -175,12 +175,17 @@ export default async function middleware(req) {
     // ya trae el HTML — nada de duplicarlas — y si algo falla, la
     // pagina sale tal cual esta escrita.
     if (url.pathname === "/") {
-      var seoF = await fila("config_plataforma", "clave=eq.seo_landing&select=valor");
+      // En paralelo: la consulta del SEO y el HTML no dependen entre
+      // si; en serie sumaban dos viajes al TTFB de la portada.
+      var parL = await Promise.all([
+        fila("config_plataforma", "clave=eq.seo_landing&select=valor"),
+        fetch(new URL("/index.html", url.origin)).then(function (r) {
+          return r.ok ? r.text() : null;
+        }).catch(function () { return null; })
+      ]);
+      var seoF = parL[0], htmlL = parL[1];
       var seoL = null;
       try { seoL = JSON.parse((seoF && seoF.valor) || "null"); } catch (e) { seoL = null; }
-      var htmlL = await fetch(new URL("/index.html", url.origin)).then(function (r) {
-        return r.ok ? r.text() : null;
-      }).catch(function () { return null; });
       if (!htmlL) return;
       var titL = (seoL && plano(seoL.titulo)) || "Emprendika: tu proyecto, en tu propio sitio";
       var desL = (seoL && cortar(plano(seoL.descripcion), 200)) ||
