@@ -482,6 +482,17 @@
   ordenSitio.filter(function (k) { return ORDEN_DEF.indexOf(k) >= 0; })
     .concat(ORDEN_DEF.filter(function (k) { return ordenSitio.indexOf(k) < 0; }))
     .forEach(function (k) { if (BLOQUES[k]) html += BLOQUES[k]; });
+  // Enlaces a secciones que este sitio no tiene (ej. Cursos sin
+  // cursos publicados) no se muestran: ancla muerta = friccion.
+  setTimeout(function () {
+    document.querySelectorAll('a[href^="#"], a[href*="#"]').forEach(function (a) {
+      var h = a.getAttribute("href") || "";
+      var id = h.split("#")[1];
+      if (!id) return;
+      var enEstaPagina = h.charAt(0) === "#" || h.indexOf(base + "#") === 0;
+      if (enEstaPagina && !document.getElementById(id)) a.remove();
+    });
+  }, 0);
 
   // Carrusel de testimonios: avanza solo cada 4 s, se pausa al
   // tocarlo o pasar el cursor, los puntos saltan a cada foto, las

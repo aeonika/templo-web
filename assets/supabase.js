@@ -1084,7 +1084,11 @@
     // si no el del sitio, si no el de siempre. Ese boton abre WhatsApp.
     textoBotonServicio: function (sitio, prod) {
       var t = (prod && prod.boton_texto) || (sitio && sitio.config && sitio.config.texto_boton_servicio) || "";
-      return String(t).trim() || "Consultar por WhatsApp";
+      if (String(t).trim()) return String(t).trim();
+      // Con turnos online el boton abre la reserva, no WhatsApp:
+      // el texto tiene que decir lo que hace.
+      if (prod && prod.turnos && (prod.turnos_modo || "pago") !== "whatsapp" && (prod.turnos_modo || "pago") !== "directo") return "Reservar turno";
+      return "Consultar por WhatsApp";
     },
     // Dominio de cada servicio para traer su icono (favicon). Si el
     // servicio no esta en el mapa, se muestra la inicial como icono.
