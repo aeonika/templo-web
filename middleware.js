@@ -186,7 +186,7 @@ export default async function middleware(req) {
       var desL = (seoL && cortar(plano(seoL.descripcion), 200)) ||
         "Cada negocio con su propio sitio web: tiendas, productos, cursos en video protegidos, servicios, blog y documentos. Sin saber programar.";
       var imgL = (seoL && seoL.imagen_url) ||
-        "https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg";
+        "https://emprendika.vercel.app/emprendika-og.jpg";
       htmlL = htmlL.replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(titL) + "</title>");
       htmlL = htmlL.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + esc(desL) + '">');
       htmlL = htmlL.replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + esc(titL) + '">');

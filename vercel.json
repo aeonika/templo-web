@@ -117,6 +117,10 @@
       "source": "/site.webmanifest"
     },
     {
+      "destination": "/api/sitemap?icono=emprendika-og.jpg",
+      "source": "/emprendika-og.jpg"
+    },
+    {
       "destination": "/sitio.html?s=:slug",
       "source": "/:slug"
     }

@@ -367,7 +367,7 @@
     var r = await TW.sb.from("config_plataforma").select("valor").eq("clave", "seo_landing").maybeSingle();
     var seo = {};
     try { seo = JSON.parse((r.data && r.data.valor) || "{}") || {}; } catch (e) { seo = {}; }
-    var OG_DEF = "https://zmzvrtojrvgqsummglxh.supabase.co/storage/v1/object/public/fondos/emprendika-og.jpg";
+    var OG_DEF = "https://emprendika.vercel.app/emprendika-og.jpg";
     caja.innerHTML = "<div class='a-portada'>" +
       "<h3>SEO de la página principal</h3>" +
       "<p class='bajada'>El título y la descripción que muestran Google y las vistas previas cuando alguien comparte la portada. La imagen ideal mide 1200 × 630 y pesa menos de 300 KB. Los cambios se ven en las vistas previas en unos minutos.</p>" +
