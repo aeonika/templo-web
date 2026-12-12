@@ -343,6 +343,13 @@
       if (sitio.email) contacto.push('<a href="mailto:' + TW.esc(sitio.email) + '">' + ico(ICO_MAIL) + "<span>" + TW.esc(sitio.email) + "</span></a>");
       var colContacto = contacto.length ? '<div class="s-pie-col"><span class="s-pie-titulo">Contacto</span>' + contacto.join("") + "</div>" : "";
       var anio = new Date().getFullYear();
+      // Sin cursos publicados, el enlace «Cursos» del pie apunta a
+      // una seccion que no existe: se retira al confirmar el dato.
+      if (mod.cursos !== false && sitio.id && TW.sb) {
+        TW.sb.from("cursos").select("id", { count: "exact", head: true }).eq("sitio_id", sitio.id).eq("publicado", true).then(function (r) {
+          if (!r.error && !r.count) document.querySelectorAll('a[href$="#cursos"]').forEach(function (a) { a.remove(); });
+        }).catch(function () {});
+      }
       return '<div class="contenedor"><div class="s-pie-grid">' + marca + colSecs + colContacto + "</div>" +
         '<div class="s-pie-base"><span class="s-pie-copy">© ' + anio + " " + TW.esc(sitio.nombre) + "</span>" +
         '<span class="s-pie-legal"><a href="/terminos.html">Condiciones</a><a href="/privacidad.html">Privacidad</a></span>' +
@@ -1001,6 +1008,40 @@
     promesaLandingHtml: function (item) {
       return item && item.landing_promesa ? '<p class="ld-promesa">' + TW.esc(item.landing_promesa) + "</p>" : "";
     },
+    // Titulo y descripcion SEO en la vista humana: el JS no pisa
+    // con el generico lo que el dueno cargo en seo_titulo /
+    // seo_descripcion (lo mismo que ya inyecta el middleware).
+    aplicarSeo: function (titulo, descripcion) {
+      if (titulo) document.title = titulo;
+      if (!descripcion) return;
+      var poner = function (sel, attr) {
+        var el = document.head.querySelector(sel);
+        if (el) el.setAttribute(attr, descripcion);
+      };
+      poner('meta[name="description"]', "content");
+      poner('meta[property="og:description"]', "content");
+      poner('meta[name="twitter:description"]', "content");
+      if (titulo) {
+        var ogT = document.head.querySelector('meta[property="og:title"]');
+        if (ogT) ogT.setAttribute("content", titulo);
+        var twT = document.head.querySelector('meta[name="twitter:title"]');
+        if (twT) twT.setAttribute("content", titulo);
+      }
+    },
+    // FAQ sola, para la pagina clasica: si el dueno cargo preguntas
+    // frecuentes se ven igual, no solo en la landing de ventas
+    // (y el FAQPage del middleware refleja contenido visible).
+    faqLandingHtml: function (item) {
+      if (!item || item.landing_ver_faq === false || !item.landing_faq) return "";
+      var faq = String(item.landing_faq).split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean);
+      if (!faq.length) return "";
+      return '<section class="ld-sec"><h2>Preguntas frecuentes</h2>' + faq.map(function (b) {
+        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        var preg = ls[0] || "";
+        var resp = ls.slice(1).join("\n");
+        return '<details class="ld-faq"><summary>' + TW.esc(preg) + "</summary>" + (resp ? '<div class="ld-faq-r">' + TW.textoRico(resp) + "</div>" : "") + "</details>";
+      }).join("") + "</section>";
+    },
     // Testimonios de la landing: acepta el JSON estructurado
     // [{texto, nombre, foto}] que guarda el editor nuevo y el
     // formato texto legado (bloques separados por linea en blanco,
@@ -1025,7 +1066,6 @@
     bloquesLandingHtml: function (item) {
       if (!item) return "";
       var lineas = function (t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
-      var bloques = function (t) { return String(t || "").split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean); };
       var h = "";
       var ben = lineas(item.landing_beneficios);
       if (item.landing_ver_beneficios !== false && ben.length) h += '<section class="ld-sec"><h2>Beneficios</h2><ul class="ld-checks">' + ben.map(function (x) { return "<li>" + TW.esc(x) + "</li>"; }).join("") + "</ul></section>";
@@ -1038,13 +1078,7 @@
         return '<figure class="ld-testi"><div class="ld-testi-cab">' + avatar + (t.nombre ? "<figcaption>" + TW.esc(t.nombre) + "</figcaption>" : "") + "</div><blockquote>" + TW.esc(t.texto) + "</blockquote></figure>";
       }).join("") + "</div></section>";
       if (item.landing_ver_garantia !== false && item.landing_garantia) h += '<section class="ld-sec ld-garantia"><h2>\u{1F6E1}️ Garantía</h2><div class="ld-garantia-txt">' + TW.textoRico(item.landing_garantia) + "</div></section>";
-      var faq = bloques(item.landing_faq);
-      if (item.landing_ver_faq !== false && faq.length) h += '<section class="ld-sec"><h2>Preguntas frecuentes</h2>' + faq.map(function (b) {
-        var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-        var preg = ls[0] || "";
-        var resp = ls.slice(1).join("\n");
-        return '<details class="ld-faq"><summary>' + TW.esc(preg) + "</summary>" + (resp ? '<div class="ld-faq-r">' + TW.textoRico(resp) + "</div>" : "") + "</details>";
-      }).join("") + "</section>";
+      h += TW.faqLandingHtml(item);
       return h;
     },
     ctaFinalLandingHtml: function (precioTxt) {
