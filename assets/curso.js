@@ -68,7 +68,8 @@
     } catch (e) {}
   }
 
-  document.title = curso.titulo + " · " + sitio.nombre;
+  if (TW.aplicarSeo) TW.aplicarSeo(curso.seo_titulo || (curso.titulo + " · " + sitio.nombre), curso.seo_descripcion);
+  else document.title = curso.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
   var esDueno = usuario && usuario.id === sitio.dueno_id;
@@ -209,6 +210,11 @@
       var btnCtaC = main.querySelector(".ld-ir-arriba");
       if (btnCtaC) btnCtaC.addEventListener("click", function () { var z = main.querySelector(".aula-estado"); if (z) z.scrollIntoView({ behavior: "smooth", block: "center" }); });
     }
+  }
+  if (!TW.esLandingItem(sitio, curso) && TW.faqLandingHtml) {
+    var faqC = TW.faqLandingHtml(curso);
+    var lecCF = main.querySelector(".aula-lecciones");
+    if (lecCF && faqC) lecCF.insertAdjacentHTML("afterend", '<div class="ld-wrap">' + faqC + "</div>");
   }
   var avisoMpC = TW.avisoRetornoMP(sitio);
   if (avisoMpC) main.insertAdjacentHTML("afterbegin", avisoMpC);

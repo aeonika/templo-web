@@ -45,7 +45,8 @@
   if (!ra2.data) { error("Este artículo no existe."); return; }
   var a = ra2.data;
   if (TW.registrarVisita) TW.registrarVisita(sitio.id, "articulo", a.id);
-  document.title = a.titulo + " · " + sitio.nombre;
+  if (TW.aplicarSeo) TW.aplicarSeo(a.seo_titulo || (a.titulo + " · " + sitio.nombre), a.seo_descripcion || a.extracto);
+  else document.title = a.titulo + " · " + sitio.nombre;
   main.innerHTML = '<section class="s-articulo-portada' + (a.imagen_url ? "" : " sin-imagen") + '">' +
     (a.imagen_url ? '<img class="s-articulo-portada-img" src="' + TW.esc(TW.imgUrl(a.imagen_url, 1920)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '" fetchpriority="high"><div class="s-articulo-portada-velo"></div>' : "") +
     '<div class="s-articulo-portada-in"><a class="s-articulo-volver" href="/' + encodeURIComponent(slug) + '#articulos">← Volver</a>' +

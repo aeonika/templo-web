@@ -43,6 +43,14 @@ function plano(html) {
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    // Markdown crudo de las descripciones viejas: el prerender y los
+    // metadatos salen en texto limpio, sin ** ni [texto](url).
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1").replace(/`([^`]+)`/g, "$1")
+    .replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/^\s*[-*]\s+/gm, "")
+    .replace(/^\s*>\s?/gm, "").replace(/^\s*-{3,}\s*$/gm, " ")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -91,17 +99,129 @@ function seccionLinks(titulo, lis) {
   return "<h2>" + esc(titulo) + "</h2><ul>" + lis + "</ul>";
 }
 
+// Precio que realmente paga el visitante: la oferta vigente manda
+// sobre el precio de lista (JSON-LD, prerender y relacionados).
+function precioEfectivo(p) {
+  if (!p) return null;
+  if (p.precio_oferta != null && p.precio != null &&
+      Number(p.precio_oferta) < Number(p.precio) &&
+      (!p.oferta_hasta || new Date(p.oferta_hasta).getTime() > Date.now())) {
+    return p.precio_oferta;
+  }
+  return p.precio;
+}
+
+// Texto de un parrafo con sus enlaces internos/externos vivos: el
+// enlazado interno de las descripciones tambien cuenta para bots e
+// IA, no solo el texto pelado. Solo http(s) y rutas propias.
+function ricoEnLinea(texto) {
+  var enlaces = [];
+  var guardar = function (href, txt) {
+    var destino = String(href || "").trim();
+    if (!/^(https?:\/\/|\/)/i.test(destino)) return plano(txt);
+    enlaces.push('<a href="' + esc(destino) + '">' + esc(plano(txt) || destino) + "</a>");
+    return "\u0001" + (enlaces.length - 1) + "\u0002";
+  };
+  var t = String(texto == null ? "" : texto)
+    .replace(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      function (mm, href, txt) { return guardar(href, txt); })
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,
+      function (mm, txt, href) { return guardar(href, txt); });
+  return esc(plano(t)).replace(/\u0001(\d+)\u0002/g, function (mm, i) {
+    return enlaces[Number(i)] || "";
+  });
+}
+
 function parrafos(texto, tope) {
-  var crudo = String(texto == null ? "" : texto);
-  var partes = crudo.split(/\n\s*\n/).map(function (p) { return plano(p); }).filter(Boolean);
-  if (!partes.length && crudo) { var u = plano(crudo); if (u) partes = [u]; }
+  // HTML del editor y Markdown viejo conviven: se normalizan los
+  // cierres de bloque a lineas en blanco y cada bloque sale como
+  // parrafo, titulo o lista segun su marca.
+  var crudo = String(texto == null ? "" : texto)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h2|h3|blockquote)>/gi, "\n\n")
+    .replace(/<li[^>]*>/gi, "\n- ").replace(/<\/li>/gi, "")
+    .replace(/<h[23][^>]*>/gi, "\n\n## ");
+  var partes = crudo.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(function (p) { return plano(p); });
   var salida = "", total = 0;
   for (var i = 0; i < partes.length; i++) {
-    total += partes[i].length;
-    if (total > tope) { salida += "<p>" + esc(cortar(partes[i], Math.max(200, tope - (total - partes[i].length)))) + "</p>"; break; }
-    salida += "<p>" + esc(partes[i]) + "</p>";
+    var limpio = plano(partes[i]);
+    total += limpio.length;
+    if (total > tope) {
+      salida += "<p>" + esc(cortar(limpio, Math.max(200, tope - (total - limpio.length)))) + "</p>";
+      break;
+    }
+    // Linea por linea: un titulo o una lista pueden compartir
+    // bloque con el parrafo siguiente en el Markdown viejo.
+    var lineas = partes[i].split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return plano(l); });
+    var enLista = false, buffer = [];
+    var cerrarBuffer = function () {
+      if (buffer.length) { salida += "<p>" + ricoEnLinea(buffer.join(" ")) + "</p>"; buffer = []; }
+    };
+    lineas.forEach(function (l) {
+      if (/^#{2,3}\s+/.test(l)) {
+        cerrarBuffer();
+        if (enLista) { salida += "</ul>"; enLista = false; }
+        salida += "<h2>" + ricoEnLinea(l.replace(/^#{2,3}\s+/, "")) + "</h2>";
+      } else if (/^[-*]\s+/.test(l)) {
+        cerrarBuffer();
+        if (!enLista) { salida += "<ul>"; enLista = true; }
+        salida += "<li>" + ricoEnLinea(l.replace(/^[-*]\s+/, "")) + "</li>";
+      } else {
+        if (enLista) { salida += "</ul>"; enLista = false; }
+        buffer.push(l);
+      }
+    });
+    cerrarBuffer();
+    if (enLista) salida += "</ul>";
   }
   return salida;
+}
+
+// FAQ de la landing (landing_faq: pregunta y respuesta por bloque,
+// separados por linea en blanco), solo si el dueno la muestra.
+function faqDe(item) {
+  if (!item || item.landing_ver_faq === false || !item.landing_faq) return [];
+  return String(item.landing_faq).split(/\n\s*\n/).map(function (b) {
+    var ls = b.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    return { preg: plano(ls[0] || ""), resp: plano(ls.slice(1).join(" ")) };
+  }).filter(function (f) { return f.preg && f.resp; });
+}
+
+// Bloques de la landing de ventas en el prerender: promesa,
+// beneficios, que incluye, garantia y FAQ. Antes el bot solo veia
+// la descripcion y la FAQ (la parte mas citable) quedaba invisible.
+function bloquesPrerender(item) {
+  if (!item) return "";
+  var lineas = function (t) {
+    return String(t || "").split("\n").map(function (x) { return plano(x); }).filter(Boolean);
+  };
+  var h = "";
+  if (plano(item.landing_promesa)) h += "<p>" + esc(plano(item.landing_promesa)) + "</p>";
+  var ben = lineas(item.landing_beneficios);
+  if (item.landing_ver_beneficios !== false && ben.length) {
+    h += "<h2>Beneficios</h2><ul>" + ben.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+  }
+  var inc = lineas(item.landing_incluye);
+  if (item.landing_ver_incluye !== false && inc.length) {
+    h += "<h2>Qué incluye</h2><ul>" + inc.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+  }
+  if (item.landing_ver_garantia !== false && plano(item.landing_garantia)) {
+    h += "<h2>Garantía</h2>" + parrafos(item.landing_garantia, 2000);
+  }
+  var faq = faqDe(item);
+  if (faq.length) {
+    h += "<h2>Preguntas frecuentes</h2>" + faq.map(function (f) {
+      return "<h3>" + esc(f.preg) + "</h3><p>" + esc(f.resp) + "</p>";
+    }).join("");
+  }
+  return h;
+}
+
+// Redes cargadas del sitio (sitios.redes) como sameAs de la entidad.
+function sameAsDe(sitio) {
+  var redes = (sitio && sitio.redes) || {};
+  return Object.keys(redes).map(function (k) { return redes[k]; })
+    .filter(function (u) { return typeof u === "string" && /^https?:\/\//i.test(u); });
 }
 
 function inyectar(html, m) {
@@ -133,13 +253,23 @@ function inyectar(html, m) {
   ];
   if (m.imagen) {
     tags.push('<meta property="og:image" content="' + esc(m.imagen) + '">');
+    // Alt y dimensiones solo cuando se conocen: el alt del item y
+    // el w_/h_ que la propia URL de Cloudinary declara. Nada de
+    // inventar un 1200x630 que la imagen puede no tener.
+    if (m.imagenAlt) tags.push('<meta property="og:image:alt" content="' + esc(m.imagenAlt) + '">');
+    var dimW = /[,/]w_(\d+)[,/]/.exec(m.imagen), dimH = /[,/]h_(\d+)[,/]/.exec(m.imagen);
+    if (dimW) tags.push('<meta property="og:image:width" content="' + dimW[1] + '">');
+    if (dimH) tags.push('<meta property="og:image:height" content="' + dimH[1] + '">');
     tags.push('<meta name="twitter:card" content="summary_large_image">');
   } else {
     tags.push('<meta name="twitter:card" content="summary">');
   }
   tags.push('<meta name="twitter:title" content="' + esc(m.titulo) + '">');
   tags.push('<meta name="twitter:description" content="' + esc(m.desc) + '">');
-  if (m.imagen) tags.push('<meta name="twitter:image" content="' + esc(m.imagen) + '">');
+  if (m.imagen) {
+    tags.push('<meta name="twitter:image" content="' + esc(m.imagen) + '">');
+    if (m.imagenAlt) tags.push('<meta name="twitter:image:alt" content="' + esc(m.imagenAlt) + '">');
+  }
   // Favicon para bots: el del sitio (con tamanos si los genero el
   // constructor) o su logo; si no hay ninguno, queda el set de la
   // plataforma que ya declara el HTML. Las etiquetas de plataforma
@@ -188,7 +318,7 @@ export default async function middleware(req) {
       try { seoL = JSON.parse((seoF && seoF.valor) || "null"); } catch (e) { seoL = null; }
       if (!htmlL) return;
       var titL = (seoL && plano(seoL.titulo)) || "Emprendika: tu proyecto, en tu propio sitio";
-      var desL = (seoL && cortar(plano(seoL.descripcion), 200)) ||
+      var desL = (seoL && cortar(plano(seoL.descripcion), 160)) ||
         "Cada negocio con su propio sitio web: tiendas, productos, cursos en video protegidos, servicios, blog y documentos. Sin saber programar.";
       var imgL = (seoL && seoL.imagen_url) ||
         "https://emprendika.vercel.app/emprendika-og.jpg";
@@ -221,7 +351,7 @@ export default async function middleware(req) {
 
     var marcaFila = fila("config_plataforma", "clave=eq.marca_nombre&select=valor");
     var sitioFila = fila("sitios", "slug=eq." + encodeURIComponent(slug) +
-      "&select=id,nombre,descripcion,quienes_somos,logo_url,avatar_url,foto_url,rubro,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta,config");
+      "&select=id,nombre,descripcion,quienes_somos,logo_url,avatar_url,foto_url,rubro,redes,seo_titulo,seo_descripcion,og_imagen_url,og_usar_portada,tema,maqueta,config");
     var destino = esSitio ? "/sitio.html?s=" + encodeURIComponent(slug)
       : "/" + seccion + ".html?s=" + encodeURIComponent(slug) + "&" +
         (seccion === "producto" ? "p" : seccion === "curso" ? "c" : seccion === "documento" ? "d" : "a") + "=" + encodeURIComponent(itemId);
@@ -240,11 +370,12 @@ export default async function middleware(req) {
     var item = null;
     if (esItem) {
       var tablaItem = seccion === "producto" ? "productos" : seccion === "curso" ? "cursos" : seccion === "articulo" ? "articulos" : "documentos_indice";
+      var colsLanding = ",imagen_alt,landing_promesa,landing_beneficios,landing_incluye,landing_garantia,landing_faq,landing_ver_beneficios,landing_ver_incluye,landing_ver_garantia,landing_ver_faq";
       var colsItem = seccion === "producto"
-        ? "sitio_id,slug,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion,og_imagen_url"
+        ? "sitio_id,slug,nombre,descripcion,imagen_url,precio,precio_oferta,oferta_hasta,moneda,tipo,stock,seo_titulo,seo_descripcion,og_imagen_url" + colsLanding
         : seccion === "articulo"
-        ? "sitio_id,slug,titulo,extracto,cuerpo,imagen_url,creado,seo_titulo,seo_descripcion,og_imagen_url"
-        : "sitio_id,slug,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion,og_imagen_url";
+        ? "sitio_id,slug,titulo,extracto,cuerpo,imagen_url,creado,seo_titulo,seo_descripcion,og_imagen_url,imagen_alt"
+        : "sitio_id,slug,titulo,descripcion,imagen_url,precio,moneda,seo_titulo,seo_descripcion,og_imagen_url" + colsLanding;
       item = await fila(tablaItem, "sitio_id=eq." + encodeURIComponent(sitio.id) +
         "&slug=eq." + encodeURIComponent(itemId) + "&select=" + colsItem);
       if (!item && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) {
@@ -275,28 +406,38 @@ export default async function middleware(req) {
       m.iconos.push({ rel: "apple-touch-icon", href: urlFavSitio });
     }
 
+    // Entidad del sitio para el JSON-LD: sameAs desde sus redes y,
+    // si el sitio se declara de una persona (config.seo_entidad =
+    // "persona"), autor/proveedor Person en vez de Organization.
+    var redesSitio = sameAsDe(sitio);
+    var esPersona = cfgSitio.seo_entidad === "persona";
+    var entidadSitio = { "@type": esPersona ? "Person" : "Organization",
+      name: sitio.nombre, url: url.origin + "/" + slug };
+    if (redesSitio.length) entidadSitio.sameAs = redesSitio;
+    if (esPersona && (sitio.avatar_url || sitio.foto_url)) {
+      entidadSitio.image = sitio.avatar_url || sitio.foto_url;
+    }
     if (esSitio) {
       m.titulo = plano(sitio.seo_titulo) || (sitio.nombre + " · " + marca);
-      m.desc = sitio.seo_descripcion ? cortar(plano(sitio.seo_descripcion), 200)
+      m.desc = sitio.seo_descripcion ? cortar(plano(sitio.seo_descripcion), 160)
         : cortar(plano(sitio.descripcion) ||
-          ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 170);
+          ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 160);
       m.imagen = imgSitio;
+      m.imagenAlt = sitio.nombre;
       m.jsonld = { "@context": "https://schema.org", "@type": "Store",
         name: sitio.nombre, description: m.desc, url: canon,
         parentOrganization: { "@type": "Organization", name: marca, url: url.origin + "/" } };
+      if (redesSitio.length) m.jsonld.sameAs = redesSitio;
+      if (esPersona) m.jsonld.founder = entidadSitio;
       if (m.imagen) m.jsonld.image = m.imagen;
       if (sitio.logo_url) m.jsonld.logo = sitio.logo_url;
     } else if (seccion === "producto") {
-      var precio = item.precio;
-      if (item.precio_oferta != null && item.precio != null &&
-          Number(item.precio_oferta) < Number(item.precio) &&
-          (!item.oferta_hasta || new Date(item.oferta_hasta).getTime() > Date.now())) {
-        precio = item.precio_oferta;
-      }
+      var precio = precioEfectivo(item);
       m.titulo = plano(item.seo_titulo) || (item.nombre + " · " + sitio.nombre);
-      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
-        : cortar(plano(item.descripcion) || (item.nombre + " en " + sitio.nombre + "."), 170);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 160)
+        : cortar(plano(item.descripcion) || (item.nombre + " en " + sitio.nombre + "."), 160);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
+      m.imagenAlt = plano(item.imagen_alt) || plano(item.nombre || item.titulo) || sitio.nombre;
       m.tipoOg = "product";
       // Sin precio no hay offers: un Product sin offers/review/
       // aggregateRating es error critico en Search Console, asi que
@@ -305,7 +446,7 @@ export default async function middleware(req) {
       if (item.tipo === "servicio") {
         m.jsonld = { "@context": "https://schema.org", "@type": "Service",
           name: item.nombre, description: m.desc, url: canon,
-          provider: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug } };
+          provider: entidadSitio };
         if (m.imagen) m.jsonld.image = m.imagen;
         if (precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
           price: Number(precio), priceCurrency: item.moneda || "ARS",
@@ -317,18 +458,19 @@ export default async function middleware(req) {
         if (m.imagen) m.jsonld.image = m.imagen;
         m.jsonld.offers = { "@type": "Offer", url: canon,
           price: Number(precio), priceCurrency: item.moneda || "ARS",
-          seller: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+          seller: entidadSitio,
           availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
             ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
       }
     } else if (seccion === "curso") {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
-      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
-        : cortar(plano(item.descripcion) || (item.titulo + " — un curso de " + sitio.nombre + "."), 170);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 160)
+        : cortar(plano(item.descripcion) || (item.titulo + " — un curso de " + sitio.nombre + "."), 160);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
+      m.imagenAlt = plano(item.imagen_alt) || plano(item.nombre || item.titulo) || sitio.nombre;
       m.jsonld = { "@context": "https://schema.org", "@type": "Course",
         name: item.titulo, description: m.desc, url: canon,
-        provider: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+        provider: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug, sameAs: redesSitio.length ? redesSitio : undefined },
         hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" } };
       if (m.imagen) m.jsonld.image = m.imagen;
       if (item.precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
@@ -336,45 +478,60 @@ export default async function middleware(req) {
         availability: "https://schema.org/InStock" };
     } else if (seccion === "articulo") {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
-      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
-        : cortar(plano(item.extracto) || plano(item.cuerpo) || (item.titulo + " — un artículo de " + sitio.nombre + "."), 170);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 160)
+        : cortar(plano(item.extracto) || plano(item.cuerpo) || (item.titulo + " — un artículo de " + sitio.nombre + "."), 160);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
+      m.imagenAlt = plano(item.imagen_alt) || plano(item.nombre || item.titulo) || sitio.nombre;
       m.tipoOg = "article";
       m.jsonld = { "@context": "https://schema.org", "@type": "Article",
         headline: item.titulo, description: m.desc, url: canon,
-        author: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
-        publisher: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+        author: entidadSitio,
+        publisher: entidadSitio,
         mainEntityOfPage: { "@type": "WebPage", "@id": canon }, inLanguage: "es" };
       if (m.imagen) m.jsonld.image = m.imagen;
       if (item.creado) m.jsonld.datePublished = item.creado;
     } else {
       m.titulo = plano(item.seo_titulo) || (item.titulo + " · " + sitio.nombre);
-      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 200)
-        : cortar(plano(item.descripcion) || (item.titulo + " — un documento de " + sitio.nombre + "."), 170);
+      m.desc = item.seo_descripcion ? cortar(plano(item.seo_descripcion), 160)
+        : cortar(plano(item.descripcion) || (item.titulo + " — un documento de " + sitio.nombre + "."), 160);
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
+      m.imagenAlt = plano(item.imagen_alt) || plano(item.nombre || item.titulo) || sitio.nombre;
       m.tipoOg = "product";
       // Igual que en productos: sin precio no emitimos el Product
       // (quedaria sin offers y Search Console lo marca critico).
       if (item.precio != null) {
         m.jsonld = { "@context": "https://schema.org", "@type": "Product",
-          name: item.titulo, description: m.desc, url: canon };
+          name: item.titulo, description: m.desc, url: canon,
+          brand: { "@type": "Brand", name: sitio.nombre } };
         if (m.imagen) m.jsonld.image = m.imagen;
         m.jsonld.offers = { "@type": "Offer", url: canon,
           price: Number(item.precio), priceCurrency: item.moneda || "ARS",
+          seller: entidadSitio,
           availability: "https://schema.org/InStock" };
       }
     }
 
 
-    // BreadcrumbList: ayuda a buscadores e IA a ubicar cada pagina
-    // dentro del sitio y de la plataforma.
-    if (m.jsonld) {
+    // BreadcrumbList + FAQPage: ayudan a buscadores e IA a ubicar
+    // cada pagina y a citar sus respuestas directas. La FAQ sale
+    // del mismo campo que ve el visitante en la pagina.
+    var grafo = m.jsonld ? [m.jsonld] : [];
+    var faqItem = esSitio ? [] : faqDe(item);
+    if (faqItem.length) {
+      grafo.push({ "@context": "https://schema.org", "@type": "FAQPage",
+        mainEntity: faqItem.map(function (f) {
+          return { "@type": "Question", name: f.preg,
+            acceptedAnswer: { "@type": "Answer", text: f.resp } };
+        }) });
+    }
+    if (grafo.length) {
       var migas = [{ "@type": "ListItem", position: 1, name: marca, item: url.origin + "/" },
         { "@type": "ListItem", position: 2, name: sitio.nombre, item: url.origin + "/" + slug }];
       if (!esSitio) migas.push({ "@type": "ListItem", position: 3,
         name: item.nombre || item.titulo || "", item: canon });
-      m.jsonld = [m.jsonld, { "@context": "https://schema.org",
-        "@type": "BreadcrumbList", itemListElement: migas }];
+      grafo.push({ "@context": "https://schema.org",
+        "@type": "BreadcrumbList", itemListElement: migas });
+      m.jsonld = grafo;
     }
 
     async function armarPrerender() {
@@ -388,10 +545,7 @@ export default async function middleware(req) {
         ]);
         var lisProd = "", lisServ = "";
         listas[0].forEach(function (p) {
-          var precioP = p.precio;
-          if (p.precio_oferta != null && p.precio != null && Number(p.precio_oferta) < Number(p.precio) &&
-              (!p.oferta_hasta || new Date(p.oferta_hasta).getTime() > Date.now())) precioP = p.precio_oferta;
-          var li = itemLi(origen + "/producto/" + slug + "/" + (p.slug || p.id || ""), p.nombre, precioP, p.moneda);
+          var li = itemLi(origen + "/producto/" + slug + "/" + (p.slug || p.id || ""), p.nombre, precioEfectivo(p), p.moneda);
           if (p.tipo === "servicio") lisServ += li; else lisProd += li;
         });
         var lisCur = "", lisDoc = "", lisArt = "";
@@ -409,24 +563,42 @@ export default async function middleware(req) {
         b += '<p><a href="' + origen + '/explorar">M\u00e1s tiendas y proyectos en Emprendika</a></p></div>';
         return b;
       }
-      // Detalle: el item actual + enlaces a los demas items de la tienda.
-      var tablaRel = seccion === "producto" ? "productos" : seccion === "curso" ? "cursos" : seccion === "articulo" ? "articulos" : "documentos_indice";
-      var colsRel = seccion === "producto" ? "id,slug,nombre,precio,moneda" : seccion === "articulo" ? "id,slug,titulo" : "id,slug,titulo,precio,moneda";
-      var filtroRel = seccion === "documento" ? "" : "&publicado=eq.true";
-      var rels = await filas(tablaRel, "sitio_id=eq." + encodeURIComponent(sitio.id) + filtroRel + "&select=" + colsRel + "&limit=30");
-      var lisRel = "";
-      rels.forEach(function (r) {
-        var relId = r.slug || r.id; if (!relId || (item && r.slug && r.slug === item.slug)) return;
-        lisRel += itemLi(origen + "/" + seccion + "/" + slug + "/" + relId, r.nombre || r.titulo, r.precio, r.moneda);
+      // Detalle: el item completo (descripcion + bloques de la
+      // landing + FAQ) y enlaces cruzados a todo el sitio, con el
+      // precio de oferta vigente, no el de lista.
+      var listasRel = await Promise.all([
+        filas("productos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,nombre,precio,precio_oferta,oferta_hasta,moneda,tipo&order=orden&limit=30"),
+        filas("cursos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,titulo,precio,moneda&limit=30"),
+        filas("documentos_indice", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&select=id,slug,titulo,precio,moneda&limit=30"),
+        filas("articulos", "sitio_id=eq." + encodeURIComponent(sitio.id) + "&publicado=eq.true&select=id,slug,titulo&order=creado.desc&limit=30")
+      ]);
+      var esActual = function (sec, r) {
+        return sec === seccion && item && r.slug && r.slug === item.slug;
+      };
+      var lisProdR = "", lisServR = "", lisCurR = "", lisDocR = "", lisArtR = "";
+      listasRel[0].forEach(function (p) {
+        if (esActual("producto", p)) return;
+        var li = itemLi(origen + "/producto/" + slug + "/" + (p.slug || p.id || ""), p.nombre, precioEfectivo(p), p.moneda);
+        if (p.tipo === "servicio") lisServR += li; else lisProdR += li;
       });
+      listasRel[1].forEach(function (c) { if (!esActual("curso", c)) lisCurR += itemLi(origen + "/curso/" + slug + "/" + (c.slug || c.id || ""), c.titulo, c.precio, c.moneda); });
+      listasRel[2].forEach(function (d) { if (!esActual("documento", d)) lisDocR += itemLi(origen + "/documento/" + slug + "/" + (d.slug || d.id || ""), d.titulo, d.precio, d.moneda); });
+      listasRel[3].forEach(function (a) { if (!esActual("articulo", a)) lisArtR += itemLi(origen + "/articulo/" + slug + "/" + (a.slug || a.id || ""), a.titulo, null, null); });
       var nombreItem = item.nombre || item.titulo || "";
       var d2 = '<div id="prerender-seo"><p><a href="' + origen + "/" + esc(slug) + '">\u2190 ' + esc(plano(sitio.nombre)) + "</a></p>";
       d2 += "<h1>" + esc(plano(nombreItem)) + "</h1>";
       var precioItem = seccion === "producto" ? precio : item.precio;
       if (precioItem != null && !isNaN(Number(precioItem))) d2 += "<p>" + esc(precioTxt(precioItem, item.moneda || "ARS").replace(/^ \u2014 /, "")) + "</p>";
       if (seccion === "articulo") d2 += parrafos(item.cuerpo || item.extracto || "", 9000);
-      else if (item.descripcion || item.extracto) d2 += parrafos(item.descripcion || item.extracto, 6000);
-      d2 += seccionLinks("M\u00e1s de " + plano(sitio.nombre), lisRel);
+      else {
+        if (item.descripcion || item.extracto) d2 += parrafos(item.descripcion || item.extracto, 6000);
+        d2 += bloquesPrerender(item);
+      }
+      d2 += seccionLinks("Productos", lisProdR);
+      d2 += seccionLinks("Servicios", lisServR);
+      d2 += seccionLinks("Cursos", lisCurR);
+      d2 += seccionLinks("Documentos", lisDocR);
+      d2 += seccionLinks("Art\u00edculos", lisArtR);
       d2 += "</div>";
       return d2;
     }

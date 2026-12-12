@@ -47,7 +47,8 @@
   if (!rp.data) { error("Este producto no existe."); return; }
   var p = rp.data;
   if (p && TW.registrarVisita) TW.registrarVisita(sitio.id, "producto", p.id);
-  document.title = p.nombre + " · " + sitio.nombre;
+  if (TW.aplicarSeo) TW.aplicarSeo(p.seo_titulo || (p.nombre + " · " + sitio.nombre), p.seo_descripcion);
+  else document.title = p.nombre + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
   var wa = sitio.whatsapp ? "https://wa.me/" + String(sitio.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent("Hola, me interesa: " + p.nombre) : "";
@@ -255,6 +256,11 @@
         if (infoP) infoP.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
+  } else if (TW.faqLandingHtml) {
+    // Pagina clasica con FAQ cargada: se muestra igual (AEO).
+    var faqP = TW.faqLandingHtml(p);
+    var detPF = main.querySelector(".s-detalle");
+    if (detPF && faqP) detPF.insertAdjacentHTML("afterend", '<div class="ld-wrap">' + faqP + "</div>");
   }
   var btnDesc = document.getElementById("prod-descargar");
   if (btnDesc) {

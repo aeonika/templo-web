@@ -67,7 +67,8 @@
     } catch (e) {}
   }
 
-  document.title = doc.titulo + " · " + sitio.nombre;
+  if (TW.aplicarSeo) TW.aplicarSeo(doc.seo_titulo || (doc.titulo + " · " + sitio.nombre), doc.seo_descripcion);
+  else document.title = doc.titulo + " · " + sitio.nombre;
 
   var usuario = await TW.usuario();
   var esDueno = usuario && usuario.id === sitio.dueno_id;
@@ -152,6 +153,11 @@
       var btnCtaD = main.querySelector(".ld-ir-arriba");
       if (btnCtaD) btnCtaD.addEventListener("click", function () { var z = main.querySelector(".s-detalle-info") || main.querySelector("section"); if (z) z.scrollIntoView({ behavior: "smooth", block: "start" }); });
     }
+  }
+  if (!TW.esLandingItem(sitio, doc) && TW.faqLandingHtml) {
+    var faqD = TW.faqLandingHtml(doc);
+    var contDF = main.querySelector("section .contenedor");
+    if (contDF && faqD) contDF.insertAdjacentHTML("beforeend", '<div class="ld-wrap">' + faqD + "</div>");
   }
   var avisoMpD = TW.avisoRetornoMP(sitio);
   if (avisoMpD) main.insertAdjacentHTML("afterbegin", avisoMpD);

@@ -38,7 +38,8 @@
   // de carga (la sesion de la barra y el boton de membresia del hero):
   // si llegaran despues, la barra y el hero se moverian a la vista.
   var pendientes = [];
-  document.title = sitio.nombre + (TW.marcaNombre && TW.marcaNombre() ? " · " + TW.marcaNombre() : "");
+  if (TW.aplicarSeo) TW.aplicarSeo(sitio.seo_titulo || (sitio.nombre + (TW.marcaNombre && TW.marcaNombre() ? " · " + TW.marcaNombre() : "")), sitio.seo_descripcion);
+  else document.title = sitio.nombre;
   document.documentElement.dataset.tema = sitio.tema || "dorado";
   var MAQUETA_PREMIUM = ["dorado", "medianoche", "violeta", "esmeralda", "terracota"];
   var esPremium = sitio.maqueta ? sitio.maqueta === "premium" : MAQUETA_PREMIUM.indexOf(sitio.tema || "dorado") !== -1;
@@ -123,7 +124,8 @@
     if (!ra.data) { error("Ese artículo no existe."); return; }
     var a = ra.data;
     if (TW.registrarVisita) TW.registrarVisita(sitio.id, "articulo", a.id);
-    document.title = a.titulo + " · " + sitio.nombre;
+    if (TW.aplicarSeo) TW.aplicarSeo(a.seo_titulo || (a.titulo + " · " + sitio.nombre), a.seo_descripcion || a.extracto);
+    else document.title = a.titulo + " · " + sitio.nombre;
     main.innerHTML = '<section class="s-articulo-portada' + (a.imagen_url ? "" : " sin-imagen") + '">' +
       (a.imagen_url ? '<img class="s-articulo-portada-img" src="' + TW.esc(TW.imgUrl(a.imagen_url, 1920)) + '" alt="' + TW.esc(a.imagen_alt || a.titulo) + '" fetchpriority="high"><div class="s-articulo-portada-velo"></div>' : "") +
       '<div class="s-articulo-portada-in"><a class="s-articulo-volver" href="' + base + '#articulos">← Volver</a>' +
