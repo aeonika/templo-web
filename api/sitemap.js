@@ -1969,8 +1969,33 @@ const MANIFEST_PLATAFORMA = JSON.stringify({
   ]
 });
 
+// IndexNow: aviso instantaneo a Bing/Yandex (y de ahi a las IA que
+// los usan) cuando se publica o actualiza una pagina. Plegado en
+// esta funcion por el tope de 12 de Vercel. Solo acepta direcciones
+// del propio dominio, asi que no sirve para avisar sitios ajenos.
+// La clave se verifica con el archivo /<clave>.txt de la raiz.
+const INDEXNOW_KEY = "64ae9ef51acbedfa2c76b2fa578ea837";
+async function avisarIndexNow(req, res) {
+  if (req.method !== "POST") return res.status(405).send("metodo no permitido");
+  let cuerpo = req.body;
+  if (typeof cuerpo === "string") { try { cuerpo = JSON.parse(cuerpo); } catch (e) { cuerpo = null; } }
+  const host = req.headers.host || "emprendika.vercel.app";
+  const urls = ((cuerpo && cuerpo.urls) || []).filter(function (u) {
+    try { const x = new URL(u); return x.protocol === "https:" && x.host === host; }
+    catch (e) { return false; }
+  }).slice(0, 100);
+  if (!urls.length) return res.status(400).json({ ok: false, error: "sin urls validas" });
+  const r = await fetch("https://api.indexnow.org/indexnow", {
+    method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify({ host: host, key: INDEXNOW_KEY,
+      keyLocation: "https://" + host + "/" + INDEXNOW_KEY + ".txt", urlList: urls })
+  });
+  return res.status(200).json({ ok: r.ok || r.status === 202, estado: r.status, avisadas: urls.length });
+}
+
 module.exports = async (req, res) => {
   try {
+    if (req.query && req.query.indexnow) return await avisarIndexNow(req, res);
     const iconoPedido = (req.query && req.query.icono) || "";
     if (iconoPedido === "site.webmanifest") {
       res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");

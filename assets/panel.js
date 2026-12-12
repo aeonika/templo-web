@@ -3288,6 +3288,15 @@
             : await TW.sb.from(cfg.tabla).insert(obj);
           if (r.error) throw new Error(r.error.message);
           if (cfg.tabla === "productos") await asegurarCategoria(obj.categoria);
+          // IndexNow: si el item quedo publicado, avisar su direccion
+          // (y la del sitio) a los motores que lo soportan.
+          try {
+            var secIdx = { productos: "producto", cursos: "curso", articulos: "articulo", documentos_indice: "documento" }[cfg.tabla];
+            if (secIdx && obj.slug && sitio.slug && obj.publicado !== false && TW.avisarIndexNow) {
+              TW.avisarIndexNow([location.origin + "/" + secIdx + "/" + sitio.slug + "/" + obj.slug,
+                location.origin + "/" + sitio.slug]);
+            }
+          } catch (eIdx) {}
           editando = null;
           formVisible = false;
           pintarForm();

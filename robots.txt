@@ -1,4 +1,80 @@
+# Emprendika: rastreo publico abierto, incluidos los motores de IA
+# que citan fuentes (ChatGPT, Claude, Perplexity, Gemini). El panel,
+# la administracion y la API quedan fuera para todos.
+
 User-agent: *
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: CCBot
+Allow: /
+Disallow: /panel.html
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Bingbot
 Allow: /
 Disallow: /panel.html
 Disallow: /admin.html

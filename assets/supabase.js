@@ -14,6 +14,15 @@
     // lo impone con un trigger; esto es el aviso amable en el panel.
     SLUGS_RESERVADOS: ["panel", "admin", "sitio", "producto", "curso", "documento", "articulo", "s", "api", "assets", "sitemap", "index", "inicio", "home", "ingresar", "login", "registro", "cuenta", "salir", "crear", "planes", "precios", "ayuda", "soporte", "contacto", "blog", "novedades", "afiliados", "explorar", "buscar", "directorio", "comunidad", "terminos", "privacidad", "pagos", "app", "oficial", "emprendika", "tienda", "nosotros", "www", "mail"],
     slugReservado: function (s) { return this.SLUGS_RESERVADOS.indexOf(String(s || "").toLowerCase()) !== -1; },
+    // IndexNow: avisa a Bing/Yandex (y a las IA que los usan) que una
+    // pagina se publico o cambio. Silencioso: nunca frena el guardado.
+    avisarIndexNow: function (urls) {
+      try {
+        fetch("/api/sitemap?indexnow=1", { method: "POST", keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls: urls }) }).catch(function () {});
+      } catch (e) {}
+    },
     // Catalogo de monedas: simbolo y formato regional de cada una.
     // El sitio elige sus monedas en config (moneda = la nativa, en la
     // que viven los precios; monedas = las que acepta; cotizaciones =

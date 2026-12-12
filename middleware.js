@@ -277,8 +277,10 @@ export default async function middleware(req) {
           ("Productos, cursos, artículos y documentos de " + sitio.nombre + "."), 170);
       m.imagen = imgSitio;
       m.jsonld = { "@context": "https://schema.org", "@type": "Store",
-        name: sitio.nombre, description: m.desc, url: canon };
+        name: sitio.nombre, description: m.desc, url: canon,
+        parentOrganization: { "@type": "Organization", name: marca, url: url.origin + "/" } };
       if (m.imagen) m.jsonld.image = m.imagen;
+      if (sitio.logo_url) m.jsonld.logo = sitio.logo_url;
     } else if (seccion === "producto") {
       var precio = item.precio;
       if (item.precio_oferta != null && item.precio != null &&
@@ -295,12 +297,22 @@ export default async function middleware(req) {
       // aggregateRating es error critico en Search Console, asi que
       // directamente no emitimos JSON-LD (la pagina conserva igual
       // su titulo, descripcion y Open Graph).
-      if (precio != null) {
+      if (item.tipo === "servicio") {
+        m.jsonld = { "@context": "https://schema.org", "@type": "Service",
+          name: item.nombre, description: m.desc, url: canon,
+          provider: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug } };
+        if (m.imagen) m.jsonld.image = m.imagen;
+        if (precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
+          price: Number(precio), priceCurrency: item.moneda || "ARS",
+          availability: "https://schema.org/InStock" };
+      } else if (precio != null) {
         m.jsonld = { "@context": "https://schema.org", "@type": "Product",
-          name: item.nombre, description: m.desc, url: canon };
+          name: item.nombre, description: m.desc, url: canon,
+          brand: { "@type": "Brand", name: sitio.nombre } };
         if (m.imagen) m.jsonld.image = m.imagen;
         m.jsonld.offers = { "@type": "Offer", url: canon,
           price: Number(precio), priceCurrency: item.moneda || "ARS",
+          seller: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
           availability: (item.tipo === "fisico" && item.stock != null && Number(item.stock) <= 0)
             ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" };
       }
@@ -311,9 +323,10 @@ export default async function middleware(req) {
       m.imagen = item.og_imagen_url || item.imagen_url || imgSitio;
       m.jsonld = { "@context": "https://schema.org", "@type": "Course",
         name: item.titulo, description: m.desc, url: canon,
-        provider: { "@type": "Organization", name: sitio.nombre } };
+        provider: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+        hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" } };
       if (m.imagen) m.jsonld.image = m.imagen;
-      if (item.precio != null) m.jsonld.offers = { "@type": "Offer",
+      if (item.precio != null) m.jsonld.offers = { "@type": "Offer", url: canon,
         price: Number(item.precio), priceCurrency: item.moneda || "ARS",
         availability: "https://schema.org/InStock" };
     } else if (seccion === "articulo") {
@@ -324,7 +337,9 @@ export default async function middleware(req) {
       m.tipoOg = "article";
       m.jsonld = { "@context": "https://schema.org", "@type": "Article",
         headline: item.titulo, description: m.desc, url: canon,
-        author: { "@type": "Organization", name: sitio.nombre } };
+        author: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+        publisher: { "@type": "Organization", name: sitio.nombre, url: url.origin + "/" + slug },
+        mainEntityOfPage: { "@type": "WebPage", "@id": canon }, inLanguage: "es" };
       if (m.imagen) m.jsonld.image = m.imagen;
       if (item.creado) m.jsonld.datePublished = item.creado;
     } else {
@@ -345,6 +360,17 @@ export default async function middleware(req) {
       }
     }
 
+
+    // BreadcrumbList: ayuda a buscadores e IA a ubicar cada pagina
+    // dentro del sitio y de la plataforma.
+    if (m.jsonld) {
+      var migas = [{ "@type": "ListItem", position: 1, name: marca, item: url.origin + "/" },
+        { "@type": "ListItem", position: 2, name: sitio.nombre, item: url.origin + "/" + slug }];
+      if (!esSitio) migas.push({ "@type": "ListItem", position: 3,
+        name: item.nombre || item.titulo || "", item: canon });
+      m.jsonld = [m.jsonld, { "@context": "https://schema.org",
+        "@type": "BreadcrumbList", itemListElement: migas }];
+    }
 
     async function armarPrerender() {
       var origen = url.origin;
