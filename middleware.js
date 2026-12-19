@@ -281,6 +281,7 @@ function inyectar(html, m) {
         ' href="' + esc(ic.href) + '">');
     });
   }
+  if (m.noindex) tags.push('<meta name="robots" content="noindex, nofollow">');
   if (m.jsonld) tags.push('<script type="application/ld+json">' +
     JSON.stringify(m.jsonld).replace(/</g, "\\u003c") + "</script>");
   return salida.replace("</head>", tags.join("\n") + "\n</head>");
@@ -392,6 +393,11 @@ export default async function middleware(req) {
     var imgSitio = (sitio.og_usar_portada === false && sitio.og_imagen_url) ? sitio.og_imagen_url
       : (sitio.foto_url || sitio.avatar_url || sitio.logo_url || "");
     var cfgSitio = sitio.config || {};
+    // Sitios de ejemplo y sitios que el dueno apaga: noindex en toda
+    // pagina del sitio (portada e items). Robots.txt NO los bloquea:
+    // Google tiene que poder entrar y leer el noindex para sacarlos.
+    m.noindex = cfgSitio.indexable === false || cfgSitio.es_ejemplo === true;
+    m.esEjemplo = cfgSitio.es_ejemplo === true;
     var tamsSitio = cfgSitio.favicon_tamanos || {};
     var urlFavSitio = cfgSitio.favicon_url || sitio.logo_url || "";
     m.iconos = [];
@@ -613,6 +619,10 @@ export default async function middleware(req) {
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("cache-control", "public, s-maxage=600, stale-while-revalidate=86400");
     var htmlFinal = inyectar(html, m);
+    if (m.esEjemplo) {
+      var banda = '<div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#211e68;color:#fff;text-align:center;padding:8px 12px;font:500 13px/1.4 system-ui,sans-serif">Sitio de ejemplo creado con <a href="/" style="color:#fff;text-decoration:underline">Emprendika</a></div>';
+      htmlFinal = htmlFinal.replace("</body>", banda + "</body>");
+    }
     if (preHtml) {
       htmlFinal = htmlFinal.replace(/(<main id="s-main">)[\s\S]*?(<\/main>)/,
         function (mm, abre, cierra) { return abre + preHtml + cierra; });

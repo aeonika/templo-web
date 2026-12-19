@@ -4080,21 +4080,27 @@ module.exports = async (req, res) => {
     }
     const base = "https://" + (req.headers.host || "emprendika.vercel.app");
     const [sitios, productos, cursos, documentos, articulos] = await Promise.all([
-      filas("sitios", "select=id,slug,creado&publicado=eq.true&order=creado.asc&limit=5000"),
+      filas("sitios", "select=id,slug,creado,config&publicado=eq.true&order=creado.asc&limit=5000"),
       filas("productos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
       filas("cursos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000"),
       filas("documentos_indice", "select=id,slug,sitio_id,creado&limit=5000"),
       filas("articulos", "select=id,slug,sitio_id,creado&publicado=eq.true&limit=5000")
     ]);
     const slugPorId = {};
-    sitios.forEach(function (s) { slugPorId[s.id] = s.slug; });
+    // Fuera del sitemap: ejemplos y sitios con indexacion apagada
+    // por su dueno (config.indexable === false). Sus items tampoco.
+    const indexables = sitios.filter(function (s) {
+      const c = s.config || {};
+      return c.indexable !== false && c.es_ejemplo !== true;
+    });
+    indexables.forEach(function (s) { slugPorId[s.id] = s.slug; });
     const urls = [{ loc: base + "/", pri: "1.0", mod: null }];
     urls.push({ loc: base + "/alternativa-a-mercado-shops", pri: "0.9", mod: null });
     urls.push({ loc: base + "/emprendika-vs-tiendanube", pri: "0.9", mod: null });
     urls.push({ loc: base + "/cuanto-cuesta-una-tienda-online", pri: "0.9", mod: null });
     urls.push({ loc: base + "/como-crear-una-tienda-online", pri: "0.9", mod: null });
     urls.push({ loc: base + "/emprendika-vs-empretienda", pri: "0.9", mod: null });
-    sitios.forEach(function (s) {
+    indexables.forEach(function (s) {
       urls.push({ loc: base + "/" + s.slug, pri: "0.8", mod: s.creado });
     });
     const agregar = function (lista, seccion) {

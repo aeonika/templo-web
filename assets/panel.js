@@ -4074,6 +4074,8 @@
       "<label>Título para buscadores y redes (opcional) <input type='text' name='seo_titulo' value='" + esc(sitio.seo_titulo || "") + "' placeholder='Vacío = el nombre de tu sitio'></label>" +
       "<label>Descripción corta (opcional) <textarea name='seo_descripcion' rows='3' placeholder='Vacío = el comienzo de la descripción de tu sitio'>" + esc(sitio.seo_descripcion || "") + "</textarea></label>" +
       "<span class='c-ayuda'>La frase que acompaña al título al compartir: unas 160 letras alcanzan.</span>" +
+      "<label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Aparecer en Google</span><span class='mod-desc'>Si lo apagás, tu sitio sigue visible para quien tenga el enlace, pero Google no lo indexa ni lo muestra en búsquedas.</span></span>" +
+      "<input type='checkbox' class='mod-switch' name='indexable'" + (configSitio.indexable !== false && configSitio.es_ejemplo !== true ? " checked" : "") + "></label>" +
       "<label class='mod-fila'><span class='mod-info'><span class='mod-nombre'>Usar mi portada como imagen al compartir</span><span class='mod-desc'>Es la imagen de la vista previa en WhatsApp, Facebook y Google. Apagalo si querés una imagen distinta, solo para compartir.</span></span>" +
       "<input type='checkbox' class='mod-switch' name='og_usar_portada' id='c-og-tilde'" + (sitio.og_usar_portada !== false ? " checked" : "") + "></label>" +
       "<div class='c-imgbloque' id='c-og-bloque'" + (sitio.og_usar_portada !== false ? " hidden" : "") + "><span class='c-imgb-et'>Imagen para compartir</span>" +
@@ -4766,6 +4768,7 @@
         config: Object.assign({}, sitio.config || {}, {
           orden: Array.prototype.map.call(document.querySelectorAll("#c-modulos [data-orden]"), function (f2) { return f2.dataset.orden; }),
           avatar_visible: !!f.get("avatar_visible"),
+          indexable: !!f.get("indexable"),
           favicon_url: (f.get("favicon_url") || "").trim() || null,
           favicon_tamanos: (function () { try { var t = JSON.parse(f.get("favicon_tamanos") || "{}"); return (t && Object.keys(t).length) ? t : null; } catch (e) { return null; } })(),
           talle_sistema: f.get("talle_sistema") || "letras",
